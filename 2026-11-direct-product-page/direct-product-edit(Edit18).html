@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--
-  DemoShares 交接對照 | 後台產品基本資訊・分區提案
+  DemoShares 交接對照 | 後台產品編輯頁・產地直送設定提案
   改的是既有介面：產品編輯頁（GoX 後台）  route /GoX/Product/Edit18?fun_id={fun_id}&id={id}
   真相來源：D:\GreenBox\fruit_web 分支 origin/dev（9dce60758）
            HuashanCRM/Areas/GoX/Views/Product/Edit18.cshtml:105-462「產品基本資訊」卡
@@ -20,30 +20,77 @@
     [只參考] fruit_web HuashanCRM/Areas/GoX/Controllers/ProductController.cs:332、397
                Edit18 的 GET／POST
 
-  這一頁是什麼：現況 1:1 的底，加上這次需求的新欄位，再把整張卡照用途重新分區。
+  這一頁是什麼：現況 1:1 的底，加上這次需求的新欄位。
   markup 與 class 逐字來自 Edit18.cshtml，Razor 換成靜態值（資料用梨山蜜蘋果 74987）。
 
-  ⚠ 這張卡整個重新分區了，而且新區塊沒有照原需求的擺法。以下都是 demo 的提案，需求端要確認。
+  ⚠ 整頁三張卡，左右切齊、外框同一套：
+       產品基本資訊（不收）／文案（預設收合）／產地直送設定（類別＝產地直送才展開）
 
-     (1) 新區塊的擺法：原需求是副標題放產品名稱下面、產季放產地小農下面、大小對照放產季下面，
-         三塊散在卡片各處。這一版改成一個可收合的「產地直送設定」：
-           收進去的欄位：產地、小農、食農卡片、上架提醒事項（既有）＋ 副標題、產季、大小對照（新）
-           類別＝產地直送 → 展開；選別條產線 → 收合並轉灰，欄位留在 DOM 裡，資料保留
-           「前台重點區預覽」同一套開合規則，位置留在它要讀的三個欄位之後
-         理由是產地直送專屬的欄位集中在一起，別條產線的人不用一路捲過用不到的欄位。
+  ⚠ 產品基本資訊卡照用途分成四段，段與段之間一條分隔線：
+       基本／檢驗報告／販售規則／物流與倉儲
+     基本段三排：
+       1 產品名稱(1/2)、類別(1/4)、一般子分類(1/4)
+       2 排序、產品圖標籤、產品基本銷售數(各 1/6)、產品部落格連結(1/4)、關鍵字子分類(1/4)
+         後兩欄跟第一排的類別、一般子分類切齊
+       3 標籤（按鈕靠右，點開是拖移面板）
+     物流與倉儲那一段，配送溫層留在左邊，儲位三欄與產品國際條碼靠右。
+     段落只是分隔，不收合也不會把欄位藏起來。
+     欄位的 name、型別與存檔行為全部沒動，ViewModel 與 ProductModel 都不用改。
 
-     (2) 其餘欄位也照用途分成八組，每一組是一個可收合的區塊，綠框＝產地直送才用得到、灰框＝都要填：
-           基本／產地直送設定／檢驗報告／商品文案／販售規則／通知文案／物流與倉儲／前台顯示
-         分區不改任何欄位的 name、型別或存檔行為，ViewModel 與 ProductModel 都不用動。
-         三件順手解掉的事：規格說明與保存方法（同一個 Product.Remarks 的前後段）並排了；
-         「溫層配送」與「配送溫層」拆到不同區塊；上架提醒事項從 display:none 的容器裡拿出來。
+  ⚠ 文案獨立成一張卡，位置在產品基本資訊之後、產地直送設定之前，預設收合。
+     裡面兩段：商品文案（規格說明、保存方法、置底商品標示、貼心叮嚀、溫層配送、多盒優惠、
+     產品描述）與簡訊文案（簡訊內容、延遲出貨簡訊）。這九欄真站都散在產品基本資訊裡。
+     攤開來佔掉整頁一半高度，收起來整頁從 3300px 降到 2560px。
 
-     (3) 拿掉兩項：A/B Test副產品Id（OptimizeTestProductIdList，只進不出，沒有任何地方讀它）、
-         電腦版／手機版圖側文字（真站已經整組 display:none）。
-         A/B Test 那一欄正式拿掉之前，要先查資料表裡有幾筆非空值。
+  ⚠ 新欄位沒有照原需求的擺法。原需求是副標題放產品名稱下面、產季放產地小農下面、
+     大小對照放產季下面，三塊散在產品基本資訊卡各處。這一版改成獨立一張卡：
+       卡名「產地直送設定」，位置在產品基本資訊之下
+       收進來：上下架標籤、上架提醒文字、產地、小農、食農卡片（既有）
+               ＋ 副標題、產季、大小對照（新）
+               ＋ 前台重點區預覽（不是欄位，讀保存方法、貼心叮嚀、多盒優惠）
+       類別＝產地直送 → 展開；選別條產線 → 整張卡收合並轉灰，欄位留在 DOM 裡，資料保留
+       卡裡的區塊順序：
+         上下架標籤 → 上架提醒文字（這兩塊中間不分隔，都在講上下架）
+         → 副標題 → 產地、小農 → 食農卡片 → 產季 → 大小對照 → 前台重點區預覽
+     理由是這些欄位只有產地直送用得到，留在基本資訊卡裡會讓別條產線的人
+     一路捲過用不到的欄位。這是 demo 的提案，需求端要確認。
 
-     分區的完整對照表在 _交接對照.md 的 D 節。
-  樣式是那一頁實際載的 10 支 CSS，整包放在 assets/：
+  ⚠ 這一版改了四個欄位／區塊的中文名，欄位的 name 都沒動：
+       產品標籤     → 上下架標籤（跟「標籤」撞名，看不出差別）
+       上架提醒事項 → 上架提醒文字（ViewModel 的 [DisplayName] 還是「上架提醒事項」）
+       快速到貨-類別 → 一般子分類（Type2，對到 ProductSubCategory.ProductType，跟快速到貨無關）
+       產品關鍵字   → 關鍵字子分類（ProductKeyWord，前台拿它跟 Type=KeyWord(2) 的子分類做比對）
+       （產品圖標籤維持原名，只是從 display:none 放出來了）
+
+  ⚠ 產品基本銷售數（BaseSoldAmount）有在用，不要拿掉：前台「已售出 N 箱」會把它加進去
+     （ItemDetail.cshtml:786、ProductsModel.cs:1833），而且快速到貨把規格銷售數歸零時，
+     排程會把數字累加回這一欄（ScheduleModel.cs:236），是那些商品累積銷量的唯一保存處。
+
+  ⚠ 兩張卡（產品基本資訊、產地直送設定）的外框是同一套：內容區 1px 灰框（#dcdfe6）、
+     6px 圓角、綠底白字 15px/700 的標題列、左右內距 24px。
+     產地直送那張多一個三角形與收合行為，收起來的時候標題列轉灰。
+     真站的卡是 Bootstrap 預設的 2.5px 圓角、14px 標題、12.5px 內距，這一版統一調整過。
+
+  ⚠ 這一版從基本資訊卡拿掉兩項：
+       A/B Test副產品Id（OptimizeTestProductIdList）——只進不出。ProductModel.cs:353-355 讀出來
+         顯示、:1631-1635 存回去，就這樣；前台、Service、API、react-component-export
+         都沒有任何地方讀它。正式拿掉之前要先查資料表裡有幾筆非空值。
+       電腦版／手機版圖側文字（ImgSideContextWeb / ImgSideContextMobile）——真站已經整組藏起來。
+
+  ⚠ 產品圖標籤（ProductIcon → Product.ProductIconId）真站是 display:none，這一版放出來了。
+     它是活的：前台列表頁與活動頁會依它在商品卡上蓋一張小圖
+     （Views/Activity/PartialView/_PartialProduct.cshtml:7、Views/Products/SingleProduct.cshtml:107），
+     圖本身在 /GoX/ProductIcon 另一頁管理。只有「這個商品要用哪一張」的選單被藏起來，所以沒人設得了。
+     ⚠⚠ 它藏著也會隨表單送出，ProductModel.cs:1570 會把值寫回 ProductIconId。
+         工程若把這個欄位從 view 刪掉，每次存檔都會把既有的圖洗成空的；顯示出來就沒這問題。
+  ⚠ 標籤（Edit18.cshtml:398-421）照真站還原成兩個清單，拖過去就是貼上。
+     左欄 sortable1 是 Tag 資料表的全部標籤，右欄 sortable2 是這個商品已經貼的，
+     拖曳當下就打 /api/Tag/CreateProductTag、DeleteProductTag，不跟著表單送出。
+     ⚠⚠ 真站左欄沒有扣掉已經貼上的那些（ProductController.cs:353 給全部、:355 給已貼的），
+         所以已貼的標籤左右兩邊都會出現。這裡照實還原，產地直送兩邊都看得到。
+     標籤名稱是假資料，真名在 Tag 資料表。
+
+  樣式是那一頁實際載的 CSS，整包放在 assets/：
     01 Bootstrap 3.1.1（GoX 版型用）        Scripts/plugin/bootstrap/css/bootstrap.css
     02 bootstrap-reset                      Content/Admin/Bucket/bootstrap-reset.css
     03 Bucket 後台主題                      Content/Admin/Bucket/style.css
@@ -52,13 +99,18 @@
     06-08 Bootstrap 4（這一頁自己額外載的）  Content/plugin/bootstrap-4/*.css
     09 product-update                       Content/Admin/Web/Product/product-update.css
     10 Admin Content                        Content/Admin/Content.css
+    12 jQuery UI 主題                       Content/jQuery/jquery-ui.css
+                                            （標籤那兩個清單的 ui-state-default／ui-state-highlight 靠它上色）
   ⚠ 這一頁是 Bootstrap 3 的版型上再載 Bootstrap 4，form-row 與 col-6 來自 BS4，別當成純 BS3 或純 BS4。
+  ⚠ 真站還載了 slick、AlbumUpload、TimePicker、alertify 幾支，那些是日期選擇器、相簿上傳、
+     對話框用的，這張卡的靜止畫面看不到，沒有打包進來。
 
   外殼（header、左側選單）沿用加購品 demo 那一套：2026-09-product-addon/backend/，
-     樣式在 assets/11-gox-shell.css。選單項目與麵包屑換成這一頁的位置。
-     「產品標籤・上下架果況紀錄」（_ProductTagBlock）標成佔位，不在這張卡的需求範圍。
+     樣式在 assets/11-gox-shell.css（11 是 demo 自己的，不是真站檔案）。
+     選單項目與麵包屑換成這一頁的位置。
 
-  這張卡裡兩個另外還原的區塊：
+  這張卡裡另外還原的區塊：
+    標籤          Edit18.cshtml:398-421 的兩欄清單，拖曳接了（見上面那條 ⚠）
     食農卡片      _FoodCardPicker.cshtml 逐字還原，選卡顯示縮圖、加一張、移除都接了
     購物車搶購    Razor 只有空的掛載點，畫面是 React：
                   react-component-export src/pages/productSetting/ProductRushBuySettings.tsx
@@ -74,7 +126,7 @@
     RemindText      ↔ RemindText        上架提醒事項（前台「預計 X 採收」用這個）
   完整名稱對照見同資料夾 _交接對照.md
 -->
-<title>後台產品基本資訊・分區提案</title>
+<title>後台產品編輯頁・產地直送設定提案</title>
 <link rel="stylesheet" href="assets/01-bootstrap3.css">
 <link rel="stylesheet" href="assets/02-bootstrap-reset.css">
 <link rel="stylesheet" href="assets/03-bucket-style.css">
@@ -87,6 +139,7 @@
 <link rel="stylesheet" href="assets/09-product-update.css">
 <link rel="stylesheet" href="assets/10-admin-content.css">
 <!-- GoX 外殼：沿用加購品 demo 那一套（2026-09-product-addon），header 與左側選單同一份 -->
+<link rel="stylesheet" href="assets/12-jquery-ui.css">
 <link rel="stylesheet" href="assets/11-gox-shell.css">
 <style>
   /* 購物車搶購：真站是 antd 元件（ProductRushBuySettings.tsx），這裡照它的版面手刻近似，
@@ -138,12 +191,146 @@
   .ds.is-off > summary { background: #f4f4f5; }
   .ds.is-off .ds-title, .ds.is-off .ds-caret { color: var(--ds-muted); }
 
-  /* 一般分組用灰框，跟「選了產地直送才用得到」的綠框分開 */
-  .ds.ds-grp { border-color: var(--ds-border); }
-  .ds.ds-grp > summary { background: #f5f7fa; }
-  .ds.ds-grp .ds-title { color: #303133; }
-  .ds.ds-grp .ds-caret { color: var(--ds-muted); }
-  .fs-narrow { max-width: 180px; }
+  /* ───── 兩張卡同一套外框 ─────
+     產品基本資訊與產地直送設定長得一樣：綠框、6px 圓角、綠底白字的標題列、同樣的內距。
+     產地直送那張多一個三角形與收合行為，其餘一致。 */
+  /* 卡片外層的 .row 帶著 Bootstrap 預設的 -15px 負邊距，卡會比內容區往左右各多撐 15px。
+     這個 demo 的外殼樣式（assets/11-gox-shell.css）只把 product-info-wrap 那一條歸零，
+     產地直送那張卡就比上面那張寬 30px、右邊只剩 16px 貼著視窗、左邊壓到側邊選單。
+     這裡把內容區裡的 row 一起歸零，兩張卡才對得齊。
+     這是 demo 外殼自己的問題，真站沒有 product-info-wrap 的 CSS，兩個 row 本來就一樣寬。 */
+  .gox-content > form > .row,
+  .gox-content > .row { margin-left: 0; margin-right: 0; }
+
+  .product-info-wrap > .card,
+  .ds.card {
+    border: 1px solid #dcdfe6;
+    border-radius: 6px;
+    box-shadow: none;
+  }
+  .product-info-wrap > .card > .card-header,
+  .ds.card > summary {
+    padding: 10px 20px;
+    border-radius: 5px 5px 0 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .ds.card > summary { background: #28a745; }
+  .ds.card:not([open]) > summary { border-radius: 5px; }
+  /* 左右留白：1200px 寬的卡，12px 等於沒有留 */
+  .product-info-wrap > .card > .card-body,
+  .ds.card > .card-body { padding: 20px 24px 12px; }
+  /* form-row 自己有負邊距，會把上面那 20px 吃掉一半，補回來 */
+  .product-info-wrap > .card > .card-body .form-row,
+  .ds.card > .card-body > .form-row { margin-left: 0; margin-right: 0; }
+
+  .ds.card > summary .ds-title, .ds.card > summary .ds-caret { color: #fff; }
+  .ds.card > summary .ds-sub { color: rgba(255,255,255,.85); }
+  .ds.card > summary .ds-hint { color: rgba(255,255,255,.8); }
+  /* 標題列掛著 Bootstrap 的 bg-success，那條是 !important，轉灰要壓過它 */
+  .ds.card.is-off > summary { background-color: #909399 !important; }
+  .ds.card.is-off > summary .ds-title, .ds.card.is-off > summary .ds-caret { color: #fff; }
+  .ds.card:not([open]) > .card-body { display: none; }
+
+  /* 產品標籤（_ProductTagBlock.cshtml 的樣式，只留這一段用得到的幾條） */
+  #pt-block .pt-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  #pt-block .pt-title { font-size: 13px; font-weight: 700; color: #1da93b; letter-spacing: .5px; }
+  #pt-block .pt-head .pt-btn { margin-left: auto; }
+  #pt-block .pt-latest { display: flex; align-items: center; column-gap: 12px; row-gap: 0; flex-wrap: wrap; }
+  #pt-block .pt-date { font-weight: 700; font-size: 15px; white-space: nowrap; }
+  #pt-block .pt-meta { color: #6c757d; font-size: 12px; margin-top: 0; width: 100%; }
+  #pt-block .pt-actions { margin-left: auto; display: flex; gap: 8px; white-space: nowrap; }
+  .pt-btn { border: 1px solid transparent; border-radius: 4px; padding: 8px 18px; font-size: 14px; font-weight: 700; cursor: pointer; line-height: 1.4; }
+  .pt-btn-green { background: #28a745; color: #fff; }
+  .pt-btn-outline { background: #fff; color: #343a40; border-color: #adb5bd; }
+  .pt-btn-sm { padding: 5px 13px; font-size: 13px; font-weight: 700; }
+  .pt-badge { display: inline-block; border-radius: 3px; padding: 3px 10px; font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; }
+  .pt-b-on { background: #28a745; }
+  .pt-b-off { background: #868e96; }
+  .pt-b-eon { background: #007bff; }
+  .pt-b-eoff { background: #fd7e14; }
+  .pt-b-none { background: #adb5bd; }
+  .pt-btn-grey { background: #6c757d; color: #fff; }
+  .pt-btn-red { background: #fff; color: #dc3545; border-color: #dc3545; }
+  /* 紀錄清單彈窗 */
+  .pt-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none;
+    align-items: flex-start; justify-content: center; padding: 40px 16px; overflow: auto; z-index: 1050; }
+  .pt-mask.pt-show { display: flex; }
+  .pt-modal { background: #fff; border-radius: 5px; width: 100%; max-width: 820px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.25); font-size: 14px; }
+  .pt-modal .pt-head { padding: 13px 18px; border-bottom: 1px solid #dee2e6; display: flex;
+    align-items: center; justify-content: space-between; font-weight: 700; }
+  .pt-modal .pt-body { padding: 18px; }
+  .pt-modal .pt-foot { padding: 12px 18px; border-top: 1px solid #dee2e6;
+    display: flex; justify-content: flex-end; gap: 8px; }
+  .pt-x { background: none; border: none; font-size: 20px; line-height: 1; cursor: pointer; color: #6c757d; }
+  .pt-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .pt-tbl th, .pt-tbl td { border-bottom: 1px solid #dee2e6; padding: 9px 8px; text-align: left; vertical-align: top; }
+  .pt-tbl th { background: #f8f9fa; font-size: 12.5px; color: #495057; white-space: nowrap; }
+  .pt-tbl td .pt-btn + .pt-btn { margin-left: 4px; }
+  .pt-nw { white-space: nowrap; }
+  .pt-hint { color: #6c757d; font-size: 12px; }
+  .pt-chip { display: inline-block; border: 1px solid #dee2e6; border-radius: 12px; padding: 2px 10px; font-size: 12px; margin: 0 4px 4px 0; background: #fff; color: #495057; }
+
+  /* 分段：段落之間一條分隔線，段落本身不收合 */
+  .sec + .sec { border-top: 1px solid #e4e7ed; margin-top: 20px; padding-top: 16px; }
+  .sec-h { font-size: 13px; font-weight: 700; color: #1da93b; letter-spacing: .5px; margin-bottom: 12px; }
+  .sec-narrow { max-width: 180px; }
+  /* 勾選項／單選項：方框跟文字對齊，選項之間拉開 */
+  .opt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+  .opt { display: inline-flex; align-items: center; gap: 6px; }
+  .opt input[type="checkbox"], .opt input[type="radio"] { width: 15px; height: 15px; margin: 0; flex: 0 0 auto; }
+  .opt label { margin: 0; font-weight: 400; cursor: pointer; }
+  /* 限購數量總和跟首購同一行，隔開一段固定距離（不是靠右，右邊留白） */
+  .opt-total { margin-left: 60px; gap: 10px; }
+  .opt-total label { white-space: nowrap; }
+  .opt-total input { width: 90px; }
+  /* 儲位那幾欄靠右，配送溫層留在左邊 */
+  .form-row > .ml-auto { margin-left: auto; }
+  /* 必填星號放在文字後面。真站是 <span class="star">*</span> 擺在 label 前面，
+     .star 自己帶 margin-left:10px，所以標籤文字會整個往右退 10px。 */
+  .sec label .star, label .star { margin-left: 4px; font-weight: 400; }
+
+  /* 後台按鈕：真站這幾顆是瀏覽器預設樣式或行內紅底，這一版統一成外框式 */
+  .gb-btn { display: inline-block; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff;
+    color: #606266; font-size: 13px; line-height: 1.4; padding: 6px 14px; cursor: pointer; }
+  .gb-btn:hover { border-color: #67c23a; color: #1da93b; }
+  .gb-btn-danger { border-color: #f56c6c; color: #f56c6c; }
+  /* 選擇檔案是瀏覽器內建的按鈕，只能用 ::file-selector-button 改 */
+  .form-control-file { font-size: 13px; color: #909399; }
+  .form-control-file::file-selector-button {
+    border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; color: #606266;
+    font: inherit; font-size: 13px; line-height: 1.4; padding: 6px 14px; margin-right: 10px; cursor: pointer; }
+  .form-control-file::file-selector-button:hover { border-color: #67c23a; color: #1da93b; }
+  .gb-btn-danger:hover { background: #f56c6c; border-color: #f56c6c; color: #fff; }
+
+  /* 標籤：按鈕靠右，拖移面板縮小 */
+  .tag-col { text-align: right; }
+  /* 兩個清單是 float 的，外框要自己收浮動，不然盒子高度會塌成一條 */
+  .tag-col #Tagform { max-width: 380px; margin-left: auto; margin-top: 8px; overflow: hidden;
+    border: 1px solid #e4e7ed; border-radius: 4px; padding: 8px; background: #fafafa; }
+  .tag-col #Tagform > .col-xs-12 { padding: 0; font-size: 12px; color: #909399; }
+  /* 產地直送卡裡的大段落標題 */
+  .sec-h-lg { font-size: 14px; }
+  .ds-body > .form-row.ds-sec { margin-bottom: 0; padding-bottom: 0; }
+  .ds-body > .form-row.ds-sec + .form-row { margin-top: 0; padding-top: 0; }
+  /* 文案卡裡的兩段：商品文案、簡訊文案 */
+  .sec-part + .sec-part { border-top: 1px solid #e4e7ed; margin-top: 20px; padding-top: 16px; }
+  /* 產地直送卡裡的區塊也用同一條線分段 */
+  .ds-body > .form-row + .form-row { border-top: 1px solid #e4e7ed; margin-top: 20px; padding-top: 16px; }
+  .ds-body > .ds-preview { margin-top: 20px; }
+  /* 預覽是 details 不是 form-row，後面那一塊的分隔線要另外給 */
+  .ds-body > .ds-preview + .form-row { border-top: 1px solid #e4e7ed; margin-top: 20px; padding-top: 16px; }
+  /* 上下架標籤與上架提醒文字之間不斷開。這條要排在上面那條之後，兩者權重一樣 */
+  .ds-body > .form-row.no-rule { border-top: 0; margin-top: 10px; padding-top: 0; }
+
+  /* 標籤的兩個清單，照 Edit18.cshtml:78-92 */
+  #sortable1, #sortable2 { border: 1px solid #eee; width: 50%; min-height: 40px; background: #fff;
+    list-style-type: none; margin: 0; padding: 4px 0 0 0; float: left; }
+  #sortable1 li, #sortable2 li { margin: 0 4px 4px 4px; padding: 3px 8px; font-size: 13px; cursor: move; }
+  #sortable1 li.dragging, #sortable2 li.dragging { opacity: .6; }
+  #Tagform .connectedSortable.over { background: #f0f9eb; }
+  #Tagform .col-xs-12[style*="groove"] { overflow: hidden; }
 
   .ds label { font-size: 14px; }
   .ds-ck { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 0 12px; font-weight: 400; cursor: pointer; }
@@ -240,500 +427,642 @@
       <div class="card-header bg-success text-white">產品基本資訊</div>
       <div class="card-body">
 
-        <!-- 分區：這一版把「產品基本資訊」卡裡散著的欄位照用途分組，每一組是一個可收合的區塊。
-             分組不改任何欄位的名稱、型別或存檔行為，只改擺放位置與加上群組標題。
-             綠框＝選了產地直送才用得到；灰框＝每條產線都要填。
-             這一版拿掉兩項：
-               A/B Test副產品Id（OptimizeTestProductIdList）——只進不出，前台、Service、API、
-                 react-component-export 都沒有任何地方讀它，填了不會發生事。
-               電腦版／手機版圖側文字（ImgSideContextWeb / ImgSideContextMobile）——真站已經整組藏起來。 -->
+                <div class="sec">
+          <div class="sec-h">基本</div>
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label for="Name">產品名稱<span class="star">＊</span></label>
+              <input class="form-control" placeholder="品名" id="Name" name="Name" type="text" value="蘋果季【梨山蜜蘋果】雲頂果園">
+            </div>
+            <div class="form-group col-3">
+              <label for="Type">類別<span class="star">＊</span></label>
+              <select class="form-control fix-h-34" id="Type" name="Type">
+                <option value="0" selected>產地直送</option>
+                <option value="1">冷凍超市</option>
+                <option value="2">蔬果乾貨</option>
+                <option value="5">週配水果箱</option>
+                <option value="9">粥寶寶</option>
+              </select>
+            </div>
+            <!-- 既有欄位 Type2。真站的標籤是「快速到貨-類別」，這一版改名「一般子分類」。
+                 它對到 ProductSubCategory.ProductType（不是 Id），是前台列表頁的子分類。 -->
+            <div class="form-group col-3">
+              <label for="Type2">一般子分類</label>
+              <select class="form-control fix-h-34" id="Type2" name="Type2">
+                <option value="0" selected>不分類</option>
+                <option value="1">水果</option>
+                <option value="2">水產</option>
+                <option value="6">不顯示</option>
+              </select>
+            </div>
+          </div>
 
-        <details class="ds ds-grp" open>
-          <summary>
-            <span class="ds-caret">&#9656;</span>
-            <span class="ds-title">基本</span>
-            <span class="ds-sub">產品名稱、類別、快速到貨-類別、排序</span>
-          </summary>
-          <div class="ds-body">
-            <div class="form-row">
-              <div class="form-group col-5">
-                <span class="star">*</span><label for="Name">產品名稱</label>
-                <input class="form-control" placeholder="品名" id="Name" name="Name" type="text" value="蘋果季【梨山蜜蘋果】雲頂果園">
+          <div class="form-row">
+            <div class="form-group col-2">
+              <label for="Sort">排序</label>
+              <input class="form-control" id="Sort" name="Sort" type="text" value="0">
+            </div>
+            <!-- 既有欄位 ProductIcon（存進 Product.ProductIconId）。真站是 display:none，
+                 這一版把它顯示出來——藏著就沒人設得了。
+                 選項由 ProductIconMain 依產線過濾（ProductModel.cs:3717-3743），
+                 第一個固定是「不顯示」(value -1)。下面那幾個是假資料，真名在 ProductIconMain。 -->
+            <div class="form-group col-2" id="pd-icon">
+              <label for="ProductIcon">產品圖標籤</label>
+              <select class="form-control fix-h-34" id="ProductIcon" name="ProductIcon">
+                <option value="-1" selected>不顯示</option>
+                <option value="11">新品(產地直送)</option>
+                <option value="12">限量(產地直送)</option>
+                <option value="13">預購(產地直送)</option>
+              </select>
+            </div>
+            <!-- 產品基本銷售數有在用：前台商品頁的「已售出 N 箱」會把它加進去
+                 （ItemDetail.cshtml:786、ProductsModel.cs:1833），
+                 而且快速到貨把規格銷售數歸零時，排程會把數字累加回這一欄
+                 （ScheduleModel.cs:236），所以不能直接拿掉。 -->
+            <div class="form-group col-2">
+              <label for="ProductBaseSoldAmount">產品基本銷售數</label>
+              <textarea class="form-control" rows="1" cols="10" id="ProductBaseSoldAmount" name="ProductBaseSoldAmount">0</textarea>
+            </div>
+            <div class="form-group col-3">
+              <label for="ProductDetailMsg">產品部落格連結</label>
+              <input placeholder="https://greenbox/xx/xx/x" class="form-control" id="ProductDetailMsg" name="ProductDetailMsg" type="text" value="">
+            </div>
+            <!-- 既有欄位 ProductKeyWord。真站的標籤是「產品關鍵字」，這一版改名「關鍵字子分類」。
+                 前台拿它跟 ProductSubCategory 裡 Type = KeyWord(2) 的那些做 Contains 比對
+                 （ProductService.cs:625、ProductsModel.cs:1096），所以它就是關鍵字型的子分類。 -->
+            <div class="form-group col-3">
+              <label for="ProductKeyWord">關鍵字子分類 <b class="fw-normal text-muted">(半形逗號分隔)</b></label>
+              <input class="form-control" id="ProductKeyWord" name="ProductKeyWord" type="text" value="蜜蘋果,梨山,高山蘋果">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-12 tag-col">
+              <!-- 既有區塊：標籤，Edit18.cshtml:398-421。
+                   左欄 sortable1 是 Tag 資料表的全部標籤，右欄 sortable2 是這個商品已經貼的，
+                   拖過去就立刻打 /api/Tag/CreateProductTag，拖回來打 DeleteProductTag，
+                   不跟著表單送出（Edit18.cshtml:610-630、691-712）。
+                   標籤名稱是假資料，真名在 Tag 資料表。
+                   ⚠ 真站左欄是「全部標籤」、右欄是「已貼的」，所以已貼的標籤會同時出現在兩邊
+                      （ProductController.cs:353 給全部、:355 給已貼的，左欄沒有扣掉已貼的）。
+                      這裡照實還原，產地直送兩邊都看得到。 -->
+              <button id="TagBtn" type="button" class="gb-btn">標籤 ▾</button>
+              <div id="Tagform" style=" display: none;text-align: center">
+                <div class="col-xs-12 ">
+                  拖曳至右標記
+                </div>
+                <div class="col-xs-12" style="border: groove;">
+                  <ul id="sortable1" class="connectedSortable">
+                    <li class="ui-state-default" value="1" draggable="true">當季</li>
+                    <li class="ui-state-default" value="2" draggable="true">熱銷</li>
+                    <li class="ui-state-default" value="3" draggable="true">產地直送</li>
+                    <li class="ui-state-default" value="4" draggable="true">免運</li>
+                    <li class="ui-state-default" value="5" draggable="true">預購</li>
+                  </ul>
+                  <ul id="sortable2" class="connectedSortable">
+                    <li class="ui-state-highlight" value="3" draggable="true">產地直送</li>
+                  </ul>
+                </div>
               </div>
-              <div class="form-group col-3">
-                <span class="star">*</span><label for="Type">類別</label>
-                <select class="form-control fix-h-34" id="Type" name="Type">
-                  <option value="0" selected>產地直送</option>
-                  <option value="1">冷凍超市</option>
-                  <option value="2">蔬果乾貨</option>
-                  <option value="5">週配水果箱</option>
-                  <option value="9">粥寶寶</option>
-                </select>
-              </div>
-              <div class="form-group col-2">
-                <label for="Type2">快速到貨-類別</label>
-                <select class="form-control fix-h-34" id="Type2" name="Type2">
-                  <option value="0" selected>不分類</option>
-                  <option value="1">水果</option>
-                  <option value="2">水產</option>
-                  <option value="6">不顯示</option>
-                </select>
-              </div>
-              <div class="form-group col-2">
-                <label for="Sort">排序</label>
+            </div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-h">檢驗報告</div>
+          <div class="form-row">
+            <div class="form-group d-inline-flex col-6">
+              <div class="col-6 pr-0">
+                <label for="TestReportsCreate">第三方檢驗報告</label>
                 <br>
-                <input class="form-control" id="Sort" name="Sort" type="text" value="0">
+                <div class="report_banner"></div>
+                <input class="form-control-file" accept="image/*" multiple="multiple" id="TestReportsCreate" name="TestReportsCreate" type="file">
+                <button id="Remove-TextReport-Url" class="gb-btn gb-btn-danger" style="float:right" type="button">移除第三方檢驗報告</button>
+                <br>
+                <label for="TestReportExpiredTime">第三方檢驗到期日</label>
+                <input class="date_search form-control" id="test_report_expired_time" name="TestReportExpiredTime" type="text" value="">
+                <br>
               </div>
             </div>
-          </div>
-        </details>
-
-        <details class="ds" id="dsBlock" open>
-          <summary>
-            <span class="ds-caret">▸</span>
-            <span class="ds-title">產地直送設定</span>
-            <span class="ds-sub" id="dsSub">產地、小農、食農卡片、副標題、產季、大小對照、上架提醒</span>
-            <span class="ds-hint" id="dsHint"></span>
-          </summary>
-          <div class="ds-body">
-
-            <!-- 既有欄位：產地、小農 -->
-            <div class="form-row">
-              <div class="form-group col-3">
-                <label for="Place">產地</label>
-                <input class="form-control" id="Place" name="Place" type="text" value="台中和平（梨山）">
+            <div class="form-group d-inline-flex flex-wrap align-content-start col-6">
+              <!-- 既有區塊：DEV-3977 無毒農檢驗報告。標籤三種狀態之一，這裡示意「前台顯示檢驗紀錄」 -->
+              <style>
+                .self-report { --admin-success: #67c23a; --admin-primary: #409eff; --admin-danger: #f56c6c; --admin-text: #606266; --admin-text-muted: #909399; --admin-border: #dcdfe6; --admin-radius: 4px; }
+                .self-report .srn-tag { display: inline-block; margin-left: 8px; padding: 0 8px; border: 1px solid; border-radius: var(--admin-radius); font-size: 13px; line-height: 22px; font-weight: 400; }
+                .self-report .srn-tag.is-record { color: var(--admin-success); border-color: var(--admin-success); background: #f0f9eb; }
+                .self-report .srn-tag.is-manual { color: var(--admin-primary); border-color: var(--admin-primary); background: #ecf5ff; }
+                .self-report .srn-tag.is-off { color: var(--admin-text-muted); border-color: var(--admin-border); background: #f4f4f5; }
+                .self-report .srn-why { margin-left: 8px; color: var(--admin-text-muted); font-size: 13px; font-weight: 400; }
+                .self-report .srn-box { border: 1px solid var(--admin-border); border-radius: var(--admin-radius); padding: 12px; font-size: 14px; line-height: 1.7; color: var(--admin-text); }
+                .self-report .srn-box-ttl { font-weight: 700; color: #212529; }
+                .self-report .srn-box-line { margin-top: 4px; }
+                .self-report .srn-box-item + .srn-box-item { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--admin-border); }
+                .self-report .srn-box-item.is-expired { color: var(--admin-text-muted); }
+                .self-report .srn-fail { color: var(--admin-danger); font-weight: 700; }
+                .self-report .srn-box a { color: var(--admin-primary); margin-right: 12px; }
+                .self-report .srn-hint { font-size: 13px; color: var(--admin-text-muted); margin-top: 4px; }
+                .self-report .srn-readonly { background: #e9ecef; }
+              </style>
+              <div class="col-12 pr-0 self-report">
+                <label for="SelfTestReportsCreate">無毒農檢驗報告</label><span id="self_report_note"><span class="srn-tag is-record">前台顯示檢驗紀錄</span></span>
               </div>
-              <div class="form-group col-3">
-                <label for="CreateUser">小農</label>
-                <input class="form-control" id="CreateUser" name="CreateUser" type="text" value="雲頂果園">
-              </div>
-            </div>
-
-            <!-- 既有區塊：食農卡片，來自 Areas/GoX/Views/Product/_FoodCardPicker.cshtml（新增頁、編輯頁共用）
-                 原本在排序下面，這一版跟著收進產地直送設定（卡片綁的是產地直送的商品）。
-               一個商品可綁多張卡；選卡後顯示縮圖，點縮圖開原圖，「平台 ↗」直達食農卡片平台的編輯頁。
-               存檔由 ProductModel.SaveProductFoodCards 比對 OriginalFoodCardIds 與 FoodCardIds，只增刪差異。 -->
-          <div class="form-row" id="foodcard-picker" data-edit-base="https://enzo-gb.net/FoodCard/Edit/">
-            <div class="form-group col-12">
-              <label class="mb-1">食農卡片</label>
-              <a href="javascript:void(0)" class="ml-3 js-foodcard-add">＋加一張</a>
-              <a href="https://enzo-gb.net/FoodCard" target="_blank" rel="noopener noreferrer" class="ml-3">到食農卡片平台查看 ↗</a>
-              <input type="hidden" name="OriginalFoodCardIds" value="">
-              <div class="d-flex flex-wrap js-foodcard-slots">
-                <div class="d-flex align-items-center mr-4 mb-2 js-foodcard-slot">
-                  <select name="FoodCardIds" class="form-control fix-h-34 js-foodcard-select" style="width: 260px;">
-                    <option value="" selected>不綁定</option>
-                    <option value="101" data-img="https://greenboxcdn.azureedge.net/upload/Product_3033/202511180747401.jpg">梨山蜜蘋果・雲頂果園</option>
-                    <option value="102" data-img="https://greenboxcdn.azureedge.net/upload/Album_3035/File/202511210309331.jpg">高山水蜜桃・武陵</option>
-                  </select>
-                  <a class="ml-2 js-foodcard-thumb" target="_blank" rel="noopener" style="display: none;">
-                    <img alt="食農卡片縮圖" style="height: 80px; width: auto;">
-                  </a>
-                  <a class="ml-2 js-foodcard-edit" target="_blank" rel="noopener noreferrer" style="display: none;">平台 ↗</a>
-                  <button type="button" class="ml-2 btn btn-sm btn-outline-secondary js-foodcard-remove" title="移除這張">×</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-            <!-- 新欄位：Product.Subtitle nvarchar(20) -->
-            <div class="form-row">
-              <div class="form-group col-6">
-                <label for="Subtitle">副標題<span class="ds-count" id="subCount">0 / 20</span></label>
-                <input class="form-control" id="Subtitle" name="Subtitle" maxlength="20" placeholder="選填，沒填前台整行不出現">
-                <small class="text-muted">顯示在前台商品名稱下方，紅字一行，左邊有小芽圖示</small>
-              </div>
-              <div class="form-group col-6">
-                <div class="ds-pv">
-                  <div class="ds-pv-k">前台長這樣</div>
-                  <div class="ds-pv-sub" id="pvSub"></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 新欄位：Product.SeasonMonths char(12)、Product.SeasonHidden bit -->
-            <div class="form-row">
-              <div class="form-group col-6">
-                <label>產季
-                  <label class="ds-ck"><input type="checkbox" id="SeasonHidden" name="SeasonHidden"><span>前台不顯示產季</span></label>
-                  <span class="ds-src">資料來源：<b id="seasonSrc">由銷售資料補入</b></span>
-                </label>
-                <div class="ds-months" id="monGrid"></div>
-                <div class="ds-legend">
-                  <span><i data-lv="3"></i>盛產</span><span><i data-lv="2"></i>產季</span>
-                  <span><i data-lv="1"></i>少量</span><span><i data-lv="0"></i>沒有</span>
-                  <span class="text-muted">點月份切換等級</span>
-                </div>
-                <div class="ds-btns">
-                  <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCopySeason">從其他商品複製產季</button>
-                  <button type="button" class="btn btn-sm btn-outline-danger" id="btnClearSeason">全部清空</button>
-                </div>
-                <small class="text-muted">勾了不顯示資料會保留。既有商品一次性補入時全部預設勾起來，採購確認一個取消一個</small>
-              </div>
-              <div class="form-group col-6">
-                <div class="ds-pv">
-                  <div class="ds-pv-k">前台長這樣</div>
-                  <div class="ds-pv-v" id="pvSeasonV"></div>
-                  <div class="ds-pv-bar" id="pvSeasonBar"></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 新欄位：Product.SizeGuide nvarchar(MAX)，建議存 JSON -->
-            <div class="form-row">
-              <div class="form-group col-8">
-                <label>大小對照
-                  <label class="ds-ck"><input type="checkbox" id="SizeHidden"><span>前台不顯示大小</span></label>
-                  <span class="ds-count" id="sizeCount">0 / 6 列</span>
-                </label>
-                <div class="ds-icons" id="iconPick"></div>
-                <div class="ds-btns">
-                  <button type="button" class="btn btn-sm btn-outline-secondary" id="btnUploadIcon">上傳自訂圖示</button>
-                  <button type="button" class="btn btn-sm btn-outline-secondary" id="btnResetIcon">改回預設圖示</button>
-                </div>
-                <table class="ds-table">
-                  <thead><tr><th style="width:20%">規格</th><th>說明 1</th><th>說明 2</th><th>說明 3</th><th style="width:40px"></th></tr></thead>
-                  <tbody id="sizeBody"></tbody>
-                </table>
-                <div class="ds-btns">
-                  <button type="button" class="btn btn-sm btn-primary" id="btnAddRow">＋ 新增一列</button>
-                  <button type="button" class="btn btn-sm btn-outline-secondary" id="btnDerive">從規格說明帶入</button>
-                  <button type="button" class="btn btn-sm btn-outline-danger" id="btnClearSize">全部刪除</button>
-                </div>
-                <small class="text-muted">規格沒填的列前台不顯示；所有說明都沒填時前台只顯示規格。圖示由小到大依序放大</small>
-              </div>
-              <div class="form-group col-4">
-                <div class="ds-pv">
-                  <div class="ds-pv-k">前台長這樣</div>
-                  <div class="ds-pv-sizes" id="pvSizes"></div>
-                  <div class="ds-pv-empty" id="pvSizeEmpty" hidden></div>
-                </div>
-              </div>
-            </div>
-
-
-            <!-- 既有欄位：上架提醒事項 RemindText nvarchar(20)。
-                 前台 ItemDetail.cshtml:181 的條件是 ProductType == 0 && ProductSubType == 6，
-                 也就是「類別＝產地直送」且「快速到貨-類別＝不顯示」才會印出「預計 ○○ 採收」。
-                 真站這一欄被包在 id="ImgSideContext" 的 display:none !important 裡，後台改不到，
-                 這一版把它拿出來放進產地直送設定。要不要讓營運編輯由工程與營運決定。 -->
-            <div class="form-row">
-              <div class="form-group col-6">
-                <label for="RemindText">上架提醒事項</label>
-                <span style="display: flex;">預計 <textarea class="form-control" style="width: 116px;" rows="1" cols="10" id="RemindText" name="RemindText"></textarea> 採收</span>
-              </div>
-            </div>
-          </div>
-        </details>
-
-        <details class="ds ds-grp" open>
-          <summary>
-            <span class="ds-caret">&#9656;</span>
-            <span class="ds-title">檢驗報告</span>
-            <span class="ds-sub">第三方、無毒農，各自帶到期日</span>
-          </summary>
-          <div class="ds-body">
-            <div class="form-row">
-              <div class="form-group d-inline-flex col-6">
-                <div class="col-6 pr-0">
-                  <label for="TestReportsCreate">第三方檢驗報告</label>
-                  <br>
-                  <div class="report_banner"></div>
-                  <input class="form-control-file" accept="image/*" multiple="multiple" id="TestReportsCreate" name="TestReportsCreate" type="file">
-                  <button id="Remove-TextReport-Url" style="float:right; background-color:red;color:white" type="button">移除第三方檢驗報告</button>
-                  <br>
-                  <label for="TestReportExpiredTime">第三方檢驗到期日</label>
-                  <input class="date_search form-control" id="test_report_expired_time" name="TestReportExpiredTime" type="text" value="">
-                  <br>
-                </div>
-              </div>
-              <div class="form-group d-inline-flex flex-wrap align-content-start col-6">
-                <!-- 既有區塊：DEV-3977 無毒農檢驗報告。標籤三種狀態之一，這裡示意「前台顯示檢驗紀錄」 -->
-                <style>
-                  .self-report { --admin-success: #67c23a; --admin-primary: #409eff; --admin-danger: #f56c6c; --admin-text: #606266; --admin-text-muted: #909399; --admin-border: #dcdfe6; --admin-radius: 4px; }
-                  .self-report .srn-tag { display: inline-block; margin-left: 8px; padding: 0 8px; border: 1px solid; border-radius: var(--admin-radius); font-size: 13px; line-height: 22px; font-weight: 400; }
-                  .self-report .srn-tag.is-record { color: var(--admin-success); border-color: var(--admin-success); background: #f0f9eb; }
-                  .self-report .srn-tag.is-manual { color: var(--admin-primary); border-color: var(--admin-primary); background: #ecf5ff; }
-                  .self-report .srn-tag.is-off { color: var(--admin-text-muted); border-color: var(--admin-border); background: #f4f4f5; }
-                  .self-report .srn-why { margin-left: 8px; color: var(--admin-text-muted); font-size: 13px; font-weight: 400; }
-                  .self-report .srn-box { border: 1px solid var(--admin-border); border-radius: var(--admin-radius); padding: 12px; font-size: 14px; line-height: 1.7; color: var(--admin-text); }
-                  .self-report .srn-box-ttl { font-weight: 700; color: #212529; }
-                  .self-report .srn-box-line { margin-top: 4px; }
-                  .self-report .srn-box-item + .srn-box-item { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--admin-border); }
-                  .self-report .srn-box-item.is-expired { color: var(--admin-text-muted); }
-                  .self-report .srn-fail { color: var(--admin-danger); font-weight: 700; }
-                  .self-report .srn-box a { color: var(--admin-primary); margin-right: 12px; }
-                  .self-report .srn-hint { font-size: 13px; color: var(--admin-text-muted); margin-top: 4px; }
-                  .self-report .srn-readonly { background: #e9ecef; }
-                </style>
-                <div class="col-12 pr-0 self-report">
-                  <label for="SelfTestReportsCreate">無毒農檢驗報告</label><span id="self_report_note"><span class="srn-tag is-record">前台顯示檢驗紀錄</span></span>
-                </div>
-                <div class="col-6 pr-0 self-report">
-                  <div class="srn-box">
-                    <div class="srn-box-ttl">後台檢驗紀錄</div>
-                    <div class="srn-box-item">
-                      <div class="srn-box-line">檢驗紀錄 R2026110045</div>
-                      <div class="srn-box-line">檢驗 2026/11/05・有效至 2027/05/05</div>
-                    </div>
-                    <div class="srn-box-line">
-                      <a href="#" target="_blank">看前台報告</a><a href="#" target="_blank">到檢驗紀錄頁</a>
-                    </div>
+              <div class="col-6 pr-0 self-report">
+                <div class="srn-box">
+                  <div class="srn-box-ttl">後台檢驗紀錄</div>
+                  <div class="srn-box-item">
+                    <div class="srn-box-line">檢驗紀錄 R2026110045</div>
+                    <div class="srn-box-line">檢驗 2026/11/05・有效至 2027/05/05</div>
+                  </div>
+                  <div class="srn-box-line">
+                    <a href="#" target="_blank">看前台報告</a><a href="#" target="_blank">到檢驗紀錄頁</a>
                   </div>
                 </div>
-                <div class="col-6 pr-0 self-report" id="self_report_upload" data-state="record">
-                  <div class="report_banner_self"></div>
-                  <input class="form-control-file" accept="image/*" multiple="multiple" id="SelfTestReportsCreate" name="SelfTestReportsCreate" type="file">
-                  <button id="Remove-TextReportSelf-Url" style="float:right; background-color:red;color:white" type="button">移除無毒農檢驗報告</button>
-                  <br>
-                  <label for="SelfTestReportExpiredTime">無毒農檢驗到期日</label>
-                  <input type="text" class="form-control srn-readonly" id="self_test_report_expired_time" name="SelfTestReportExpiredTime" readonly value="2027/05/05">
-                  <div class="srn-hint" id="self_test_report_expired_hint">跟著檢驗紀錄的有效日期，上架時自動寫入</div>
-                  <br>
-                </div>
+              </div>
+              <div class="col-6 pr-0 self-report" id="self_report_upload" data-state="record">
+                <div class="report_banner_self"></div>
+                <input class="form-control-file" accept="image/*" multiple="multiple" id="SelfTestReportsCreate" name="SelfTestReportsCreate" type="file">
+                <button id="Remove-TextReportSelf-Url" class="gb-btn gb-btn-danger" style="float:right" type="button">移除無毒農檢驗報告</button>
+                <br>
+                <label for="SelfTestReportExpiredTime">無毒農檢驗到期日</label>
+                <input type="text" class="form-control srn-readonly" id="self_test_report_expired_time" name="SelfTestReportExpiredTime" readonly value="2027/05/05">
+                <div class="srn-hint" id="self_test_report_expired_hint">跟著檢驗紀錄的有效日期，上架時自動寫入</div>
+                <br>
               </div>
             </div>
           </div>
-        </details>
-
-        <details class="ds ds-grp" open>
-          <summary>
-            <span class="ds-caret">&#9656;</span>
-            <span class="ds-title">商品文案</span>
-            <span class="ds-sub">規格說明、保存方法、置底商品標示、貼心叮嚀、多盒優惠、溫層配送、描述與關鍵字</span>
-          </summary>
-          <div class="ds-body">
-            <!-- 規格說明與保存方法是同一個資料欄位 Product.Remarks 的前後兩段，中間用字串 "split" 隔開。
-                 真站把它們分在左右兩欄、中間還隔了四五個欄位，營運看不出是一組，這一版並排。 -->
-            <div class="form-row">
-              <div class="form-group d-inline-flex flex-column col-6">
-                <label for="Specification">規格說明</label>
-                <textarea class="form-control mb-3" rows="4" cols="50" id="Specification" name="Specification">6A(18粒裝)-3.8～4.6兩/顆
-7A(15粒裝)-4.6～5.4兩/顆
-8A(15粒裝)-5.4～6.2兩/顆
-9A(12粒裝)-6.2～7兩/顆
-10A(12粒裝)-7～7.8兩/顆</textarea>
+        </div>
+        <div class="sec">
+          <div class="sec-h">販售規則</div>
+          <div class="form-row">
+            <div class="form-group d-inline-flex flex-column col-6">
+              <!-- 勾選項與單選項：真站是 <input> 後面直接接 <label>，中間只有一個空白，
+                   所以選項擠在一起，而且方框跟文字不在同一條基線上。
+                   這一版把每一對包進 <span class="opt">，用 flex 對齊、用 gap 拉開間距，
+                   input 與 label 本身一個字都沒動。 -->
+              <div class="opt-row">
+                <span class="opt"><input id="IsShipping" name="IsShipping" type="checkbox" value="true"><label for="IsShipping">含運費</label></span>
+                <span class="opt"><input id="IsFakeTransform" name="IsFakeTransform" type="checkbox" value="true"><label for="IsFakeTransform">假單品</label></span>
+                <span class="opt"><input id="NoTax" name="NoTax" type="checkbox" value="true"><label for="NoTax">免稅</label></span>
+                <span class="opt"><input id="Hide" name="Hide" type="checkbox" value="true"><label for="Hide">前台隱藏(網頁、app)</label></span>
+                <span class="opt"><input id="AppOnly" name="AppOnly" type="checkbox" value="true"><label for="AppOnly">只在app顯示</label></span>
               </div>
-              <div class="form-group d-inline-flex flex-column col-6">
-                <label for="Remarks">保存方法</label>
-                <textarea class="form-control mb-3" rows="4" cols="50" id="Remarks" name="Remarks">本商品採常溫出貨，收到後建議立即冷藏，以維持最佳風味。常溫可保存約一週，冷藏則可保存約兩週。隨著保存時間拉長，蘋果口感可能逐漸變鬆，喜歡鮮脆口感的朋友，建議於收到後 3～5 天內享用，口感最佳！</textarea>
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group d-inline-flex flex-column col-6">
-                <label for="BottomProductLabeling">置底商品標示</label>
-                <textarea id="BottomProductLabeling" name="BottomProductLabeling" class="form-control mb-3" rows="4" cols="50" placeholder="商品品名：&#10;商品重(容)量： &#10;內容物名稱(成分)：&#10;食品添加物名稱：&#10;原產地(國)：&#10;製造廠商或國內負責廠商名稱：&#10;製造廠商或國內負責廠商地址：&#10;製造廠商或國內負責廠商電話：&#10;以消費者收受日算起，至少距有效日期前?日以上：&#10;食品業者登錄字號："></textarea>
-              </div>
-              <div class="form-group d-inline-flex flex-column col-6">
-                <label for="Remind">貼心叮嚀</label>
-                <textarea class="form-control mb-3" rows="4" cols="50" id="Remind" name="Remind">["台灣蘋果不會上蠟，果皮不會像進口蘋果一般漂亮，看起來比較平實不鮮豔，但可以直接清洗後連皮食用","蜜腺的產生容易受氣候影響，無法保證蜜腺的多寡，蜜腺的多寡不影響蘋果本身的甜度與美味","蘋果切開後若有果核中心黑黑的狀況，是因開花期遇到下雨，授粉受到影響加上用藥較少所致，完全不影響果肉，切除後即可放心食用。","若收到的商品有嚴重損傷，煩請於收到商品24小時內傳訊息至官方LINE，並拍下3張清楚的水果損傷處，將由專員為您處理。"]</textarea>
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group d-inline-flex flex-column col-6">
-                <label for="ProductDelivery">溫層配送</label>
-                <textarea class="form-control mb-3" rows="1" cols="50" id="ProductDelivery" name="ProductDelivery"></textarea>
-
-                <label for="LargeDiscount">多盒優惠</label>
-                <textarea class="form-control mb-3" rows="1" cols="50" id="LargeDiscount" name="LargeDiscount">團購10組以上另有優惠，歡迎來電洽詢：02-27712900</textarea>
-              </div>
-              <div class="form-group d-inline-flex flex-column col-6">
-                <label for="ProductDescription">產品描述</label>
-                <input class="form-control mb-3" id="ProductDescription" name="ProductDescription" type="text" value="">
-
-                <span> <label for="ProductKeyWord">產品關鍵字</label> <b>(格式:半形逗號分隔)</b> </span>
-                <input class="form-control mb-3" id="ProductKeyWord" name="ProductKeyWord" type="text" value="蜜蘋果,梨山,高山蘋果">
-
-                <label for="ProductDetailMsg">產品部落格連結</label>
-                <input placeholder="https://greenbox/xx/xx/x" class="form-control mb-3" id="ProductDetailMsg" name="ProductDetailMsg" type="text" value="">
-              </div>
-            </div>
-          </div>
-        </details>
-
-        <details class="ds ds-grp" open>
-          <summary>
-            <span class="ds-caret">&#9656;</span>
-            <span class="ds-title">販售規則</span>
-            <span class="ds-sub">含運費、免稅、前台隱藏、限定購買規則、限購數量總和、購物車搶購</span>
-          </summary>
-          <div class="ds-body">
-            <div class="form-row">
-              <div class="form-group d-inline-flex flex-column col-6">
-                <div>
-                  <input id="IsShipping" name="IsShipping" type="checkbox" value="true"><label for="IsShipping">含運費</label>
-                  <input id="IsFakeTransform" name="IsFakeTransform" type="checkbox" value="true"><label for="IsFakeTransform">假單品</label>
-                  <input id="NoTax" name="NoTax" type="checkbox" value="true"><label for="NoTax">免稅</label>
-                  <input id="Hide" name="Hide" type="checkbox" value="true"><label for="Hide">前台隱藏(網頁、app)</label>
-                  <input id="AppOnly" name="AppOnly" type="checkbox" value="true"><label for="AppOnly">只在app顯示</label>
-                </div>
-                <hr>
-                <span class="font-weight-bold text-primary"><label for="ProductPurchaseRule">限定購買規則</label></span>
-                <div>
-                  <input id="none_radio" name="ProductPurchaseRule" type="radio" value="0" checked><label for="ProductPurchaseRule">無</label>
-                  <input id="vipLevel_radio" name="ProductPurchaseRule" type="radio" value="1"><label for="ProductPurchaseRule">VIP等級</label>
-                  <input id="firstBuy_radio" name="ProductPurchaseRule" type="radio" value="2"><label for="ProductPurchaseRule">首購</label>
-                </div>
-                <div id="vipLevel_constraint_block" class="mt-1 mb-1" style="display: none">
-                  <span class="font-weight-bold text-primary">限定會員可購買等級：</span>
-                  <br>
-                  <div class="editor-label mt-0 d-inline-block"><input type="checkbox" name="SpecificMemberLevelOnly" value="1"> 限銅</div>
-                  <div class="editor-label mt-0 d-inline-block"><input type="checkbox" name="SpecificMemberLevelOnly" value="2"> 限銀</div>
-                  <div class="editor-label mt-0 d-inline-block"><input type="checkbox" name="SpecificMemberLevelOnly" value="3"> 限金</div>
-                </div>
-              </div>
-              <div class="form-group d-inline-flex flex-column col-6">
-                <div class="fs-narrow">
+              <hr>
+              <span class="font-weight-bold text-primary"><label for="ProductPurchaseRule">限定購買規則</label></span>
+              <!-- ⚠ 真站這三顆單選的 label 都寫 for="ProductPurchaseRule"，那不是任何一顆的 id，
+                      所以點文字選不到。這一版改成各自指向自己的 id。 -->
+              <div class="opt-row">
+                <span class="opt"><input id="none_radio" name="ProductPurchaseRule" type="radio" value="0" checked><label for="none_radio">無</label></span>
+                <span class="opt"><input id="vipLevel_radio" name="ProductPurchaseRule" type="radio" value="1"><label for="vipLevel_radio">VIP等級</label></span>
+                <span class="opt"><input id="firstBuy_radio" name="ProductPurchaseRule" type="radio" value="2"><label for="firstBuy_radio">首購</label></span>
+                <span class="opt opt-total">
                   <label for="TotalLimit">限購數量總和</label>
-                  <input class="form-control mb-3" id="TotalLimit" name="TotalLimit" type="text" value="0">
+                  <input class="form-control" id="TotalLimit" name="TotalLimit" type="text" value="0">
+                </span>
+              </div>
+              <!-- 等級名稱與 value 來自 VIPLevel 資料表（Edit18.cshtml:330-337 是 foreach
+                   跑 SpecificMemberLevelOnlyOptions，印的是「限」+ level.Abbreviation、value = level.Id）。
+                   對應 Constant.VipLevel：VIP=11、VVIP=12、SVIP=13。
+                   這一塊在選「VIP等級」時才出現，跟真站一樣（product-update.js:623）。 -->
+              <div id="vipLevel_constraint_block" class="mt-1 mb-2" style="display: none">
+                <span class="font-weight-bold text-primary">限定會員可購買等級：</span>
+                <div class="opt-row mt-1">
+                  <span class="opt"><input type="checkbox" id="lvVIP" name="SpecificMemberLevelOnly" value="11"><label for="lvVIP">限VIP</label></span>
+                  <span class="opt"><input type="checkbox" id="lvVVIP" name="SpecificMemberLevelOnly" value="12"><label for="lvVVIP">限VVIP</label></span>
+                  <span class="opt"><input type="checkbox" id="lvSVIP" name="SpecificMemberLevelOnly" value="13"><label for="lvSVIP">限SVIP</label></span>
                 </div>
-                <hr>
-                <!-- 既有區塊：購物車搶購。Razor 這裡只有一個空的掛載點 <div id="product-rush-buy-settings"></div>，
-                     真的畫面是 React 元件，工程要改的是那一支：
-                       react-component-export src/pages/productSetting/ProductRushBuySettings.tsx
-                       bundle product-rush-buy-settings.js（Edit18.cshtml:34 載入）
-                     元件用 antd（Checkbox / InputNumber / Select / Button / Popconfirm / Tooltip），
-                     這裡是照它的版面手刻的近似，不是 antd 本身。狀態是「未啟用」那一種。
-                     「數量加減」真站目前是 disabled（FB+1 專案後關掉，避免跟庫存比較時混淆）。 -->
-                <div id="product-rush-buy-settings" class="rb">
-                  <div class="rb-row rb-head">
-                    <label class="rb-ck"><input type="checkbox" name="EnableRushBuy"><span>購物車搶購</span></label>
-                    <span class="rb-info" title="開啟此功能此產品會顯示於獨立的購物車搶購頁面">ⓘ</span>
-                  </div>
-                  <div class="rb-row">
-                    <div class="rb-grid">
-                      <div class="rb-cell"><span class="rb-label">實際購物車數量</span><span class="rb-val is-off">未啟用</span></div>
-                      <div class="rb-cell"><span class="rb-label">數量加減</span>
-                        <span class="rb-input">
-                          <select class="rb-sign" disabled><option>＋</option><option>－</option></select>
-                          <input type="text" placeholder="未啟用" disabled>
-                        </span>
-                      </div>
+              </div>
+            </div>
+            <div class="form-group d-inline-flex flex-column col-6">
+                            <!-- 既有區塊：購物車搶購。Razor 這裡只有一個空的掛載點 <div id="product-rush-buy-settings"></div>，
+                   真的畫面是 React 元件，工程要改的是那一支：
+                     react-component-export src/pages/productSetting/ProductRushBuySettings.tsx
+                     bundle product-rush-buy-settings.js（Edit18.cshtml:34 載入）
+                   元件用 antd（Checkbox / InputNumber / Select / Button / Popconfirm / Tooltip），
+                   這裡是照它的版面手刻的近似，不是 antd 本身。狀態是「未啟用」那一種。
+                   「數量加減」真站目前是 disabled（FB+1 專案後關掉，避免跟庫存比較時混淆）。 -->
+              <div id="product-rush-buy-settings" class="rb">
+                <div class="rb-row rb-head">
+                  <label class="rb-ck"><input type="checkbox" name="EnableRushBuy"><span>購物車搶購</span></label>
+                  <span class="rb-info" title="開啟此功能此產品會顯示於獨立的購物車搶購頁面">ⓘ</span>
+                </div>
+                <div class="rb-row">
+                  <div class="rb-grid">
+                    <div class="rb-cell"><span class="rb-label">實際購物車數量</span><span class="rb-val is-off">未啟用</span></div>
+                    <div class="rb-cell"><span class="rb-label">數量加減</span>
+                      <span class="rb-input">
+                        <select class="rb-sign" disabled><option>＋</option><option>－</option></select>
+                        <input type="text" placeholder="未啟用" disabled>
+                      </span>
                     </div>
-                    <button type="button" class="rb-btn rb-btn-primary" disabled>⟳ 更新</button>
                   </div>
-                  <div class="rb-row">
-                    <div class="rb-total"><span class="rb-label">前台顯示總數</span><span class="rb-val is-off">未啟用</span></div>
-                    <button type="button" class="rb-btn" disabled>🗑 清空</button>
-                  </div>
-              </div>
-            </div>
-          </div>
-        </details>
-
-        <details class="ds ds-grp" open>
-          <summary>
-            <span class="ds-caret">&#9656;</span>
-            <span class="ds-title">通知文案</span>
-            <span class="ds-sub">簡訊內容、延遲出貨簡訊</span>
-          </summary>
-          <div class="ds-body">
-            <div class="form-row">
-              <div class="form-group d-inline-flex flex-column col-12">
-                <label class="sms-wrap" for="SMS">簡訊內容</label>
-                <span class="sms-wrap">無毒農貴賓您好，XXX已寄出，預計1-2天送達，再請您留意或請管理室代收，收到後 <input class="form-control" id="SMS" name="SMS" type="text" value="">，若有問題歡迎來電，謝謝！</span>
-
-                <label class="sms-wrap" for="DelaySms">延遲出貨簡訊</label>
-                <span class="sms-wrap">您好，感謝您訂購無毒農XXX，由於近期氣候影響， <input class="form-control" id="DelaySms" name="DelaySms" type="text" value="">，造成您的困擾真的很抱歉，誠心感謝您的耐心與體諒。透過Line聯絡我們→ http://go.greenbox.tw/2prUwDv</span>
-              </div>
-            </div>
-          </div>
-        </details>
-
-        <details class="ds ds-grp" open>
-          <summary>
-            <span class="ds-caret">&#9656;</span>
-            <span class="ds-title">物流與倉儲</span>
-            <span class="ds-sub">配送溫層、儲位、產品國際條碼</span>
-          </summary>
-          <div class="ds-body">
-            <!-- 這裡的「配送溫層」(TemperatureTypeId，下拉常溫／冷藏／冷凍) 跟商品文案那一組的
-                 「溫層配送」(ProductDelivery，自由文字) 是兩個不同欄位，名字只差字序。
-                 真站兩個離得遠又長得像，這一版拆到不同區塊。 -->
-            <div class="form-row">
-              <div class="form-group col-3">
-                <label for="TemperatureTypeId">配送溫層</label>
-                <div>
-                  <select id="TemperatureTypeId" name="TemperatureTypeId">
-                    <option value="1" selected>常溫</option>
-                    <option value="2">冷藏</option>
-                    <option value="3">冷凍</option>
-                  </select>
+                  <button type="button" class="rb-btn rb-btn-primary" disabled>⟳ 更新</button>
+                </div>
+                <div class="rb-row">
+                  <div class="rb-total"><span class="rb-label">前台顯示總數</span><span class="rb-val is-off">未啟用</span></div>
+                  <button type="button" class="rb-btn" disabled>🗑 清空</button>
                 </div>
               </div>
-              <div class="form-group col-1">
-                <label for="StorageFreezer">儲位庫號</label>
-                <input class="form-control fix-h-34" id="StorageFreezer" name="StorageFreezer" type="text" value="">
-              </div>
-              <div class="form-group col-1">
-                <label for="StorageShelf">儲位架號</label>
-                <input class="form-control fix-h-34" id="StorageShelf" name="StorageShelf" type="text" value="">
-              </div>
-              <div class="form-group col-1">
-                <label for="StorageNumber">儲位編號</label>
-                <input class="form-control fix-h-34" id="StorageNumber" name="StorageNumber" type="text" value="">
-              </div>
-              <div class="form-group col-3">
-                <label for="ProductBarcode">產品國際條碼</label>
-                <input class="form-control fix-h-34" maxlength="13" inputmode="numeric" placeholder="13 碼數字，選填" id="ProductBarcode" name="ProductBarcode" type="text" value="">
-                <small class="text-muted">設定後，底下尚未設定條碼的規格會自動帶入此條碼</small>
-              </div>
             </div>
           </div>
-        </details>
-
-        <details class="ds ds-grp" open>
-          <summary>
-            <span class="ds-caret">&#9656;</span>
-            <span class="ds-title">前台顯示</span>
-            <span class="ds-sub">標籤、產品圖標籤、產品基本銷售數</span>
-          </summary>
-          <div class="ds-body">
-            <div class="form-row">
-              <div class="form-group col-3">
-                <button id="TagBtn" type="button">標籤</button>
-                <div id="Tagform" style=" display: none;text-align: center">
-                  <div class="col-xs-12 ">拖曳至右標記</div>
-                  <div class="col-xs-12" style="border: groove;">
-                    <ul id="sortable1" class="connectedSortable">
-                      <li class="ui-state-default" value="1">當季</li>
-                      <li class="ui-state-default" value="2">熱銷</li>
-                    </ul>
-                    <ul id="sortable2" class="connectedSortable">
-                      <li class="ui-state-highlight" value="3">產地直送</li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-              <div class="form-group col-3" id="pd-icon" style="display:none">
-                <label for="ProductIcon">產品圖標籤</label>
-                <select class="form-control fix-h-34" id="ProductIcon" name="ProductIcon"><option value="">無</option></select>
-              </div>
-              <div class="form-group col-3">
-                <label for="ProductBaseSoldAmount">產品基本銷售數</label>
-                <textarea class="form-control" rows="1" cols="10" id="ProductBaseSoldAmount" name="ProductBaseSoldAmount">0</textarea>
-              </div>
+        </div>
+        <div class="sec">
+          <div class="sec-h">物流與倉儲</div>
+          <!-- 這裡的「配送溫層」(TemperatureTypeId，下拉) 跟商品文案那一段的「溫層配送」
+               (ProductDelivery，自由文字) 是兩個不同欄位，名字只差字序 -->
+          <div class="form-row">
+            <div class="form-group col-3">
+              <label for="TemperatureTypeId">配送溫層</label>
+              <!-- 真站這一顆下拉是裸的 <select>，跟旁邊的欄位長得不一樣：
+                   Edit18.cshtml:394 的 @Html.DropDownListFor 沒有帶 htmlAttributes。
+                   這一版補上跟其他下拉同一套的 class，工程那邊是加一個參數：
+                     @Html.DropDownListFor(model => model.TemperatureTypeId,
+                         Model.TemperatureTypeSelectListItem, new { @class = "form-control fix-h-34" })
+                   外層那個沒有 class 的 <div> 也一起拿掉。 -->
+              <select class="form-control fix-h-34" id="TemperatureTypeId" name="TemperatureTypeId">
+                <option value="1" selected>常溫</option>
+                <option value="2">冷藏</option>
+                <option value="3">冷凍</option>
+              </select>
+            </div>
+            <div class="form-group col-1 ml-auto">
+              <label for="StorageFreezer">儲位庫號</label>
+              <input class="form-control fix-h-34" id="StorageFreezer" name="StorageFreezer" type="text" value="">
+            </div>
+            <div class="form-group col-1">
+              <label for="StorageShelf">儲位架號</label>
+              <input class="form-control fix-h-34" id="StorageShelf" name="StorageShelf" type="text" value="">
+            </div>
+            <div class="form-group col-1">
+              <label for="StorageNumber">儲位編號</label>
+              <input class="form-control fix-h-34" id="StorageNumber" name="StorageNumber" type="text" value="">
+            </div>
+            <div class="form-group col-3">
+              <label for="ProductBarcode">產品國際條碼</label>
+              <input class="form-control fix-h-34" maxlength="13" inputmode="numeric" placeholder="13 碼數字，選填" id="ProductBarcode" name="ProductBarcode" type="text" value="">
+              <small class="text-muted">設定後，底下尚未設定條碼的規格會自動帶入此條碼</small>
             </div>
           </div>
-        </details>
-
-        <!-- 新增：本次需求。前台重點區預覽，不是新欄位，讀上面的保存方法、貼心叮嚀、多盒優惠。
-             跟「產地直送設定」一樣只在類別為產地直送時展開。放在這裡是因為它要讀的三個欄位在上面。 -->
-        <details class="ds ds-preview" id="dashPv">
-          <summary>
-            <span class="ds-caret">▸</span>
-            <span class="ds-title">前台重點區預覽</span>
-            <span class="ds-sub">抓到 <b id="catchN">0</b> / 5 項</span>
-            <span class="ds-hint ds-toggle"></span>
-          </summary>
-          <div class="ds-body" id="catchBody"></div>
-        </details>
-
+        </div>
       </div>
     </div>
   </div>
 
-  <div class="demo-placeholder">產品標籤（略）</div>
+  <!-- 新增：本次需求的版面提案。文案獨立成一張卡，放在產品基本資訊之後、產地直送設定之前。
+       裡面是商品文案與簡訊文案兩段，整張卡一起開合，**預設收合**。
+       理由是這兩段都是長文字欄位，攤開來佔掉整頁一半高度，平常不會每次都要改。
+       真站沒有這張卡，這些欄位散在「產品基本資訊」裡。 -->
+  <div class="row mt-4" id="copy-card">
+    <details class="card w-100 ds" id="copyBlock">
+      <summary class="card-header bg-success text-white">
+        <span class="ds-caret">&#9656;</span>
+        <span class="ds-title">文案</span>
+        <span class="ds-sub">商品文案、簡訊文案</span>
+      </summary>
+      <div class="card-body ds-body">
+                    <div class="sec-part">
+                      <div class="sec-h">商品文案</div>
+                                <!-- 規格說明與保存方法是同一個資料欄位 Product.Remarks 的前後兩段，中間用字串 "split" 隔開 -->
+                                <div class="form-row">
+                                  <div class="form-group d-inline-flex flex-column col-6">
+                                    <label for="Specification">規格說明</label>
+                                    <textarea class="form-control mb-3" rows="4" cols="50" id="Specification" name="Specification">6A(18粒裝)-3.8～4.6兩/顆
+7A(15粒裝)-4.6～5.4兩/顆
+8A(15粒裝)-5.4～6.2兩/顆
+9A(12粒裝)-6.2～7兩/顆
+10A(12粒裝)-7～7.8兩/顆</textarea>
+                                  </div>
+                                  <div class="form-group d-inline-flex flex-column col-6">
+                                    <label for="Remarks">保存方法</label>
+                                    <textarea class="form-control mb-3" rows="4" cols="50" id="Remarks" name="Remarks">本商品採常溫出貨，收到後建議立即冷藏，以維持最佳風味。常溫可保存約一週，冷藏則可保存約兩週。隨著保存時間拉長，蘋果口感可能逐漸變鬆，喜歡鮮脆口感的朋友，建議於收到後 3～5 天內享用，口感最佳！</textarea>
+                                  </div>
+                                </div>
+                                <div class="form-row">
+                                  <div class="form-group d-inline-flex flex-column col-6">
+                                    <label for="BottomProductLabeling">置底商品標示</label>
+                                    <textarea id="BottomProductLabeling" name="BottomProductLabeling" class="form-control mb-3" rows="4" cols="50" placeholder="商品品名：&#10;商品重(容)量： &#10;內容物名稱(成分)：&#10;食品添加物名稱：&#10;原產地(國)：&#10;製造廠商或國內負責廠商名稱：&#10;製造廠商或國內負責廠商地址：&#10;製造廠商或國內負責廠商電話：&#10;以消費者收受日算起，至少距有效日期前?日以上：&#10;食品業者登錄字號："></textarea>
+                                  </div>
+                                  <div class="form-group d-inline-flex flex-column col-6">
+                                    <label for="Remind">貼心叮嚀</label>
+                                    <textarea class="form-control mb-3" rows="4" cols="50" id="Remind" name="Remind">["台灣蘋果不會上蠟，果皮不會像進口蘋果一般漂亮，看起來比較平實不鮮豔，但可以直接清洗後連皮食用","蜜腺的產生容易受氣候影響，無法保證蜜腺的多寡，蜜腺的多寡不影響蘋果本身的甜度與美味","蘋果切開後若有果核中心黑黑的狀況，是因開花期遇到下雨，授粉受到影響加上用藥較少所致，完全不影響果肉，切除後即可放心食用。","若收到的商品有嚴重損傷，煩請於收到商品24小時內傳訊息至官方LINE，並拍下3張清楚的水果損傷處，將由專員為您處理。"]</textarea>
+                                  </div>
+                                </div>
+                                <div class="form-row">
+                                  <div class="form-group d-inline-flex flex-column col-6">
+                                    <label for="ProductDelivery">溫層配送</label>
+                                    <textarea class="form-control mb-3" rows="1" cols="50" id="ProductDelivery" name="ProductDelivery"></textarea>
+
+                                    <label for="LargeDiscount">多盒優惠</label>
+                                    <textarea class="form-control mb-3" rows="1" cols="50" id="LargeDiscount" name="LargeDiscount">團購10組以上另有優惠，歡迎來電洽詢：02-27712900</textarea>
+                                  </div>
+                                  <div class="form-group d-inline-flex flex-column col-6">
+                                    <label for="ProductDescription">產品描述</label>
+                                    <input class="form-control mb-3" id="ProductDescription" name="ProductDescription" type="text" value="">
+                                  </div>
+                                </div>
+
+                    </div>
+                    <div class="sec-part">
+                      <div class="sec-h">簡訊文案</div>
+                      <div class="form-row">
+                        <div class="form-group d-inline-flex flex-column col-12">
+                          <label class="sms-wrap" for="SMS">簡訊內容</label>
+                          <span class="sms-wrap">無毒農貴賓您好，XXX已寄出，預計1-2天送達，再請您留意或請管理室代收，收到後 <input class="form-control" id="SMS" name="SMS" type="text" value="">，若有問題歡迎來電，謝謝！</span>
+
+                          <label class="sms-wrap" for="DelaySms">延遲出貨簡訊</label>
+                          <span class="sms-wrap">您好，感謝您訂購無毒農XXX，由於近期氣候影響， <input class="form-control" id="DelaySms" name="DelaySms" type="text" value="">，造成您的困擾真的很抱歉，誠心感謝您的耐心與體諒。透過Line聯絡我們→ http://go.greenbox.tw/2prUwDv</span>
+                        </div>
+                      </div>
+
+                    </div>
+
+      </div>
+    </details>
+  </div>
+
+  <!-- 新增：本次需求。產地直送才有的欄位獨立成一張卡，移到產品基本資訊之下、產品標籤旁邊。
+       原需求是副標題放產品名稱下面、產季放產地小農下面、大小對照放產季下面，三塊散在基本資訊卡裡。
+       改成獨立一張卡的理由：這些欄位只有產地直送用得到，混在基本資訊卡裡會讓別條產線的人
+       一路捲過用不到的欄位。類別＝產地直送就展開，選別條產線就收起來轉灰，資料保留著。
+       收進來的欄位：產地、小農、食農卡片、上架提醒事項（既有）＋ 副標題、產季、大小對照（新）
+       ＋ 前台重點區預覽（不是欄位，讀保存方法、貼心叮嚀、多盒優惠）。 -->
+  <div class="row mt-4" id="ds-card">
+    <details class="card w-100 ds" id="dsBlock" open>
+      <summary class="card-header bg-success text-white">
+        <span class="ds-caret">▸</span>
+        <span class="ds-title">產地直送設定</span>
+        <span class="ds-sub" id="dsSub">上下架標籤、副標題、產地、小農、產季、大小對照、食農卡片</span>
+        <span class="ds-hint" id="dsHint"></span>
+      </summary>
+    <div class="card-body ds-body">
+      <!-- 區塊順序：
+           上下架標籤＋上架提醒文字（這兩塊都在講上下架，中間不分隔）
+           → 前台頁面顯示（副標題 → 產地、小農 → 產季 → 大小對照）
+           → 前台重點區預覽（預設收起來）→ 食農卡片。
+           段落之間一條分隔線，區塊本身沒有收合。 -->
+      <!-- 既有區塊：上下架標籤（真站叫「產品標籤」，這一版改名），來自 Areas/GoX/Views/Product/_ProductTagBlock.cshtml，
+           真站是 Edit18.cshtml:455 用 PartialAsync 叫進來的一張獨立卡，在產品基本資訊之下。
+           這一版收進產地直送設定裡，當成卡裡的一段。
+           ⚠ 那支 partial 的註解寫「全產線共用」。收進這張卡之後，選別條產線時它會跟著收起來，
+              要不要這樣請需求端確認；真的要全產線都看得到，就得留在外面當獨立卡。
+           真的畫面靠 GoX/ProductTag/* 的 AJAX 填，這裡還原的是「已經載好、有五筆紀錄」的樣子，
+           按右上「標籤紀錄（5）」會開出清單彈窗（在這個檔案的最下面）。五筆都是假資料。
+           狀態與原因分類不是編的，來自 ProductTagModel.cs:28-53。
+           「新增／編輯紀錄」那個表單彈窗沒有還原。 -->
+      <div class="form-row" id="pt-block">
+        <div class="form-group col-12">
+          <div class="pt-head">
+            <span class="pt-title">上下架標籤</span>
+            <button type="button" class="pt-btn pt-btn-outline pt-btn-sm" id="pt-list-btn">標籤紀錄（<span id="pt-count">5</span>）</button>
+          </div>
+          <div class="pt-latest" id="pt-latest">
+            <div class="pt-date">2026/11/20</div>
+            <div><span class="pt-badge pt-b-on">正常上架</span></div>
+            <div style="min-width:120px"><span class="pt-chip">產季開始</span><span class="pt-chip">果況良好</span></div>
+            <div class="pt-actions">
+              <button type="button" class="pt-btn pt-btn-outline pt-btn-sm">編輯</button>
+              <button type="button" class="pt-btn pt-btn-green pt-btn-sm">＋ 新增紀錄</button>
+            </div>
+            <div class="pt-meta">最近一筆 · 王小明 於 2026/11/20 14:32 填寫 ｜ 共 5 筆，按右上「標籤紀錄」看全部</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 既有欄位：上架提醒事項 RemindText nvarchar(20)。
+           前台 ItemDetail.cshtml:181 的條件是 ProductType == 0 && ProductSubType == 6，
+           也就是「類別＝產地直送」且「快速到貨-類別＝不顯示」才印出「預計 ○○ 採收」。
+           真站這一欄被包在 id="ImgSideContext" 的 display:none !important 裡，後台改不到。
+           這一版把它拿出來。要不要讓營運編輯由工程與營運決定。 -->
+      <div class="form-row no-rule">
+        <div class="form-group col-6">
+          <label for="RemindText">上架提醒文字</label>
+          <span style="display: flex;">預計 <textarea class="form-control" style="width: 116px;" rows="1" cols="10" id="RemindText" name="RemindText"></textarea> 採收</span>
+        </div>
+      </div>
+
+      <!-- 大段落：從這裡開始到大小對照，都是前台商品頁上看得到的欄位。
+           上面的上下架標籤與上架提醒文字是營運自己的紀錄，不算前台顯示。 -->
+      <div class="form-row ds-sec">
+        <div class="form-group col-12">
+          <div class="sec-h sec-h-lg">前台頁面顯示</div>
+        </div>
+      </div>
+
+      <!-- 新欄位：Product.Subtitle nvarchar(20) -->
+      <div class="form-row no-rule">
+        <div class="form-group col-6">
+          <label for="Subtitle">副標題<span class="ds-count" id="subCount">0 / 20</span></label>
+          <input class="form-control" id="Subtitle" name="Subtitle" maxlength="20" placeholder="選填，沒填前台整行不出現">
+          <small class="text-muted">顯示在前台商品名稱下方，紅字一行，左邊有小芽圖示</small>
+        </div>
+        <div class="form-group col-6">
+          <div class="ds-pv">
+            <div class="ds-pv-k">前台長這樣</div>
+            <div class="ds-pv-sub" id="pvSub"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 既有欄位：產地、小農 -->
+      <div class="form-row">
+        <div class="form-group col-3">
+          <label for="Place">產地</label>
+          <input class="form-control" id="Place" name="Place" type="text" value="台中和平（梨山）">
+        </div>
+        <div class="form-group col-3">
+          <label for="CreateUser">小農</label>
+          <input class="form-control" id="CreateUser" name="CreateUser" type="text" value="雲頂果園">
+        </div>
+      </div>
+
+
+      <!-- 新欄位：Product.SeasonMonths char(12)、Product.SeasonHidden bit -->
+      <div class="form-row">
+        <div class="form-group col-6">
+          <label>產季
+            <label class="ds-ck"><input type="checkbox" id="SeasonHidden" name="SeasonHidden"><span>前台不顯示產季</span></label>
+            <span class="ds-src">資料來源：<b id="seasonSrc">由銷售資料補入</b></span>
+          </label>
+          <div class="ds-months" id="monGrid"></div>
+          <div class="ds-legend">
+            <span><i data-lv="3"></i>盛產</span><span><i data-lv="2"></i>產季</span>
+            <span><i data-lv="1"></i>少量</span><span><i data-lv="0"></i>沒有</span>
+            <span class="text-muted">點月份切換等級</span>
+          </div>
+          <div class="ds-btns">
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCopySeason">從其他商品複製產季</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" id="btnClearSeason">全部清空</button>
+          </div>
+          <small class="text-muted">勾了不顯示資料會保留。既有商品一次性補入時全部預設勾起來，採購確認一個取消一個</small>
+        </div>
+        <div class="form-group col-6">
+          <div class="ds-pv">
+            <div class="ds-pv-k">前台長這樣</div>
+            <div class="ds-pv-v" id="pvSeasonV"></div>
+            <div class="ds-pv-bar" id="pvSeasonBar"></div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- 新欄位：Product.SizeGuide nvarchar(MAX)，建議存 JSON -->
+      <div class="form-row">
+        <div class="form-group col-8">
+          <label>大小對照
+            <label class="ds-ck"><input type="checkbox" id="SizeHidden"><span>前台不顯示大小</span></label>
+            <span class="ds-count" id="sizeCount">0 / 6 列</span>
+          </label>
+          <div class="ds-icons" id="iconPick"></div>
+          <div class="ds-btns">
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnUploadIcon">上傳自訂圖示</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnResetIcon">改回預設圖示</button>
+          </div>
+          <table class="ds-table">
+            <thead><tr><th style="width:20%">規格</th><th>說明 1</th><th>說明 2</th><th>說明 3</th><th style="width:40px"></th></tr></thead>
+            <tbody id="sizeBody"></tbody>
+          </table>
+          <div class="ds-btns">
+            <button type="button" class="btn btn-sm btn-primary" id="btnAddRow">＋ 新增一列</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnDerive">從規格說明帶入</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" id="btnClearSize">全部刪除</button>
+          </div>
+          <small class="text-muted">規格沒填的列前台不顯示；所有說明都沒填時前台只顯示規格。圖示由小到大依序放大</small>
+        </div>
+        <div class="form-group col-4">
+          <div class="ds-pv">
+            <div class="ds-pv-k">前台長這樣</div>
+            <div class="ds-pv-sizes" id="pvSizes"></div>
+            <div class="ds-pv-empty" id="pvSizeEmpty" hidden></div>
+          </div>
+        </div>
+      </div>
+
+
+
+
+
+      <details class="ds ds-preview" id="dashPv">
+        <summary>
+          <span class="ds-caret">▸</span>
+          <span class="ds-title">前台重點區預覽</span>
+          <span class="ds-sub">抓到 <b id="catchN">0</b> / 5 項</span>
+          <span class="ds-hint ds-toggle"></span>
+        </summary>
+        <div class="ds-body" id="catchBody"></div>
+      </details>
+
+      <!-- 既有區塊：食農卡片，來自 Areas/GoX/Views/Product/_FoodCardPicker.cshtml（新增頁、編輯頁共用）
+           原本在排序下面，這一版跟著收進產地直送設定（卡片綁的是產地直送的商品）。
+         一個商品可綁多張卡；選卡後顯示縮圖，點縮圖開原圖，「平台 ↗」直達食農卡片平台的編輯頁。
+         存檔由 ProductModel.SaveProductFoodCards 比對 OriginalFoodCardIds 與 FoodCardIds，只增刪差異。 -->
+                  <div class="form-row" id="foodcard-picker" data-edit-base="https://enzo-gb.net/FoodCard/Edit/">
+      <div class="form-group col-12">
+        <span class="sec-h d-inline-block mb-1">食農卡片</span>
+        <a href="javascript:void(0)" class="ml-3 js-foodcard-add">＋加一張</a>
+        <a href="https://enzo-gb.net/FoodCard" target="_blank" rel="noopener noreferrer" class="ml-3">到食農卡片平台查看 ↗</a>
+        <input type="hidden" name="OriginalFoodCardIds" value="">
+        <div class="d-flex flex-wrap js-foodcard-slots">
+          <div class="d-flex align-items-center mr-4 mb-2 js-foodcard-slot">
+            <select name="FoodCardIds" class="form-control fix-h-34 js-foodcard-select" style="width: 260px;">
+              <option value="" selected>不綁定</option>
+              <option value="101" data-img="https://greenboxcdn.azureedge.net/upload/Product_3033/202511180747401.jpg">梨山蜜蘋果・雲頂果園</option>
+              <option value="102" data-img="https://greenboxcdn.azureedge.net/upload/Album_3035/File/202511210309331.jpg">高山水蜜桃・武陵</option>
+            </select>
+            <a class="ml-2 js-foodcard-thumb" target="_blank" rel="noopener" style="display: none;">
+              <img alt="食農卡片縮圖" style="height: 80px; width: auto;">
+            </a>
+            <a class="ml-2 js-foodcard-edit" target="_blank" rel="noopener noreferrer" style="display: none;">平台 ↗</a>
+            <button type="button" class="ml-2 btn btn-sm btn-outline-secondary js-foodcard-remove" title="移除這張">×</button>
+          </div>
+        </div>
+      </div>
+                  </div>
+    </div>
+    </details>
+  </div>
+
+  <!-- 既有區塊：上下架標籤的「標籤紀錄」彈窗，_ProductTagBlock.cshtml:137-163。
+       真站的列是 JS 依 GoX/ProductTag/ 回來的資料畫的，這裡五筆寫死在 HTML 裡。
+       狀態五選一（正常上架／正常下架／提早上架／提早下架／未上架）與原因的七大分類
+       都來自 ProductTagModel.cs:28-53，不是自己編的。紀錄內容是假資料。
+       「新增／編輯」那個表單彈窗沒有還原。 -->
+  <div class="pt-mask" id="pt-list-modal">
+    <div class="pt-modal">
+      <div class="pt-head">
+        <span>標籤紀錄</span>
+        <button type="button" class="pt-x" data-pt-close="pt-list-modal">×</button>
+      </div>
+      <div class="pt-body">
+        <table class="pt-tbl">
+          <thead>
+            <tr>
+              <th class="pt-nw" style="width:110px">日期</th>
+              <th class="pt-nw" style="width:96px">狀態</th>
+              <th>原因</th>
+              <th class="pt-nw" style="width:130px">填寫人 / 時間</th>
+              <th class="pt-nw" style="width:100px"></th>
+            </tr>
+          </thead>
+          <tbody id="pt-rows">
+            <tr>
+              <td class="pt-nw">2026/11/20</td>
+              <td class="pt-nw"><span class="pt-badge pt-b-on">正常上架</span></td>
+              <td><span class="pt-chip">產季開始</span><span class="pt-chip">果況良好</span></td>
+              <td class="pt-nw" style="color:#6c757d;font-size:12px">王小明<br>2026/11/20 14:32</td>
+              <td class="pt-nw">
+                <button type="button" class="pt-btn pt-btn-outline pt-btn-sm">編輯</button>
+                <button type="button" class="pt-btn pt-btn-red pt-btn-sm">刪除</button>
+              </td>
+            </tr>
+            <tr>
+              <td class="pt-nw">2026/10/28</td>
+              <td class="pt-nw"><span class="pt-badge pt-b-eoff">提早下架</span></td>
+              <td><span class="pt-chip">連日降雨</span><span class="pt-chip">裂果</span></td>
+              <td class="pt-nw" style="color:#6c757d;font-size:12px">陳怡君<br>2026/10/28 09:15</td>
+              <td class="pt-nw">
+                <button type="button" class="pt-btn pt-btn-outline pt-btn-sm">編輯</button>
+                <button type="button" class="pt-btn pt-btn-red pt-btn-sm">刪除</button>
+              </td>
+            </tr>
+            <tr>
+              <td class="pt-nw">2026/10/05</td>
+              <td class="pt-nw"><span class="pt-badge pt-b-eon">提早上架</span></td>
+              <td><span class="pt-chip">提前轉色</span></td>
+              <td class="pt-nw" style="color:#6c757d;font-size:12px">王小明<br>2026/10/06 11:02（已修改）</td>
+              <td class="pt-nw">
+                <button type="button" class="pt-btn pt-btn-outline pt-btn-sm">編輯</button>
+                <button type="button" class="pt-btn pt-btn-red pt-btn-sm">刪除</button>
+              </td>
+            </tr>
+            <tr>
+              <td class="pt-nw">2026/08/14</td>
+              <td class="pt-nw"><span class="pt-badge pt-b-off">正常下架</span></td>
+              <td><span class="pt-chip">產季結束</span></td>
+              <td class="pt-nw" style="color:#6c757d;font-size:12px">林大維<br>2026/08/14 17:40</td>
+              <td class="pt-nw">
+                <button type="button" class="pt-btn pt-btn-outline pt-btn-sm">編輯</button>
+                <button type="button" class="pt-btn pt-btn-red pt-btn-sm">刪除</button>
+              </td>
+            </tr>
+            <tr>
+              <td class="pt-nw">2026/05/02</td>
+              <td class="pt-nw"><span class="pt-badge pt-b-none">未上架</span></td>
+              <td><span class="pt-chip">農友調整出貨量</span></td>
+              <td class="pt-nw" style="color:#6c757d;font-size:12px">陳怡君<br>2026/05/02 10:20</td>
+              <td class="pt-nw">
+                <button type="button" class="pt-btn pt-btn-outline pt-btn-sm">編輯</button>
+                <button type="button" class="pt-btn pt-btn-red pt-btn-sm">刪除</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="pt-hint" style="margin-top:12px">依日期新到舊排序。每一筆都可編輯，舊資料填錯或事後補登都可以。</div>
+      </div>
+      <div class="pt-foot">
+        <button type="button" class="pt-btn pt-btn-grey" data-pt-close="pt-list-modal">關閉</button>
+        <button type="button" class="pt-btn pt-btn-green">＋ 新增紀錄</button>
+      </div>
+    </div>
+  </div>
+
   <div class="demo-placeholder">產品規格設定（略）</div>
   <div class="demo-placeholder">產品圖片、商品描述、產地故事、追蹤碼設定（略）</div>
 </form>
@@ -742,12 +1071,85 @@
 </div><!-- /gox-page -->
 
 <script>
+/* demo 專用：選「VIP等級」才顯示限定會員等級那一塊，跟真站一樣
+   （product-update.js:623）。工程不用抄，站上已經有這段。 */
+(function () {
+  var blk = document.getElementById('vipLevel_constraint_block');
+  if (!blk) return;
+  document.querySelectorAll('input[name="ProductPurchaseRule"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      blk.style.display = (r.id === 'vipLevel_radio' && r.checked) ? 'block' : 'none';
+    });
+  });
+})();
+
+/* demo 專用：真站的標籤紀錄彈窗由 PT.openList() / PT.close() 開關，這裡補最小一段。
+   工程不用抄，照 _ProductTagBlock.cshtml 的那一套即可。 */
+(function () {
+  var mask = document.getElementById('pt-list-modal');
+  var btn = document.getElementById('pt-list-btn');
+  if (!mask || !btn) return;
+  btn.addEventListener('click', function () { mask.classList.add('pt-show'); });
+  mask.addEventListener('click', function (e) {
+    if (e.target === mask || e.target.dataset.ptClose) mask.classList.remove('pt-show');
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') mask.classList.remove('pt-show');
+  });
+})();
+
 /* demo 專用：真站的「標籤」按鈕由站上 jQuery 負責，這裡補最小一段讓它開得起來。
    工程不用抄這段。 */
 document.getElementById('TagBtn').addEventListener('click', function () {
   var f = document.getElementById('Tagform');
   f.style.display = f.style.display === 'none' ? 'block' : 'none';
 });
+
+/* demo 專用：真站用 jQuery UI 的 sortable 做拖曳，這裡沒載 jQuery UI，
+   改用瀏覽器原生的拖放做出同一個行為。工程不用抄這段，照真站的 sortable 寫法即可。
+   行為對齊 Edit18.cshtml:610-630：
+     往右拖 → 變 ui-state-highlight，真站這時打 /api/Tag/CreateProductTag
+     往左拖 → 變 ui-state-default，真站這時打 /api/Tag/DeleteProductTag
+     兩邊都是立刻存，不等表單送出
+   真站 CreateProductTag 會先查有沒有貼過（TagModel.cs:48-54），重複拖不會變成兩筆，
+   這裡也照做。 */
+(function () {
+  var L1 = document.getElementById('sortable1');
+  var L2 = document.getElementById('sortable2');
+  if (!L1 || !L2) return;
+  var dragging = null;
+
+  function wire(li) {
+    li.setAttribute('draggable', 'true');
+    li.addEventListener('dragstart', function (e) {
+      dragging = li;
+      li.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', li.getAttribute('value'));
+    });
+    li.addEventListener('dragend', function () {
+      li.classList.remove('dragging');
+      dragging = null;
+      L1.classList.remove('over');
+      L2.classList.remove('over');
+    });
+  }
+  [L1, L2].forEach(function (ul) {
+    [].forEach.call(ul.children, wire);
+    ul.addEventListener('dragover', function (e) { e.preventDefault(); ul.classList.add('over'); });
+    ul.addEventListener('dragleave', function () { ul.classList.remove('over'); });
+    ul.addEventListener('drop', function (e) {
+      e.preventDefault();
+      ul.classList.remove('over');
+      if (!dragging || dragging.parentNode === ul) return;
+      var v = dragging.getAttribute('value');
+      var dup = [].filter.call(ul.children, function (c) { return c.getAttribute('value') === v; })[0];
+      if (dup) { dragging.parentNode.removeChild(dragging); return; }
+      dragging.className = (ul === L2) ? 'ui-state-highlight' : 'ui-state-default';
+      ul.appendChild(dragging);
+    });
+  });
+})();
 document.getElementById('vipLevel_radio').addEventListener('change', function () {
   document.getElementById('vipLevel_constraint_block').style.display = this.checked ? 'block' : 'none';
 });
@@ -813,11 +1215,11 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
   /* ── 類別連動：產地直送展開，其他產線收起來 ── */
   function syncByType() {
     var isDirect = $('Type').value === '0';
-    [$('dsBlock'), $('dashPv')].forEach(function (d) {
-      if (!d) return;
-      d.open = isDirect;
-      d.classList.toggle('is-off', !isDirect);
-    });
+    // 前台重點區預覽不在這裡開合：它在這張卡裡面，整張卡收起來它就看不到了，
+    // 而且需求寫明它預設收合，不要被這裡打開。
+    var d = $('dsBlock');
+    d.open = isDirect;
+    d.classList.toggle('is-off', !isDirect);
     var hint = $('dsHint');
     if (hint) hint.textContent = isDirect ? '' : '這條產線沒有這些欄位，資料保留著';
   }
