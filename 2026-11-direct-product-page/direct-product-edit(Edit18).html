@@ -236,7 +236,7 @@
 
   /* 產品標籤（_ProductTagBlock.cshtml 的樣式，只留這一段用得到的幾條） */
   #pt-block .pt-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-  #pt-block .pt-title { font-size: 13px; font-weight: 700; color: #303133; letter-spacing: .5px; }
+  #pt-block .pt-title { font-size: 13px; font-weight: 700; color: #1da93b; letter-spacing: .5px; }
   #pt-block .pt-head .pt-btn { margin-left: auto; }
   #pt-block .pt-latest { display: flex; align-items: center; column-gap: 12px; row-gap: 0; flex-wrap: wrap; }
   #pt-block .pt-date { font-weight: 700; font-size: 15px; white-space: nowrap; }
@@ -277,6 +277,8 @@
   /* 分段：段落之間一條分隔線，段落本身不收合 */
   .sec + .sec { border-top: 1px solid #e4e7ed; margin-top: 20px; padding-top: 16px; }
   .sec-h { font-size: 13px; font-weight: 700; color: #303133; letter-spacing: .5px; margin-bottom: 12px; }
+  /* 文案卡與產地直送卡裡的段落標籤維持綠色；產品基本資訊卡裡的是黑字 */
+  .ds.card .sec-h { color: #1da93b; }
   .sec-narrow { max-width: 180px; }
   /* 勾選項／單選項：方框跟文字對齊，選項之間拉開 */
   .opt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
