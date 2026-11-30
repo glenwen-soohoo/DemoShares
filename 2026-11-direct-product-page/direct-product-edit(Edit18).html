@@ -26,8 +26,8 @@
   ⚠ 整頁三張卡，左右切齊、外框同一套：
        產品基本資訊（不收）／文案（預設收合）／產地直送設定（類別＝產地直送才展開）
 
-  ⚠ 產品基本資訊卡照用途分成四段，段與段之間一條分隔線：
-       基本／檢驗報告／販售規則／物流與倉儲
+  ⚠ 產品基本資訊卡照用途分成四段，段與段之間一條分隔線，段落沒有小標：
+       基本／檢驗報告／販售規則／物流與倉儲（這幾個名字只是講給工程聽的，畫面上不出現）
      基本段三排：
        1 產品名稱(1/2)、類別(1/4)、一般子分類(1/4)
        2 排序、產品圖標籤、產品基本銷售數(各 1/6)、產品部落格連結(1/4)、關鍵字子分類(1/4)
@@ -38,20 +38,22 @@
      欄位的 name、型別與存檔行為全部沒動，ViewModel 與 ProductModel 都不用改。
 
   ⚠ 文案獨立成一張卡，位置在產品基本資訊之後、產地直送設定之前，預設收合。
-     裡面兩段：商品文案（規格說明、保存方法、置底商品標示、貼心叮嚀、溫層配送、多盒優惠、
-     產品描述）與簡訊文案（簡訊內容、延遲出貨簡訊）。這九欄真站都散在產品基本資訊裡。
+     裡面兩段：商品文案（產地、小農、規格說明、保存方法、置底商品標示、貼心叮嚀、溫層配送、
+     多盒優惠、產品描述）與簡訊文案（簡訊內容、延遲出貨簡訊）。這些欄位真站都散在產品基本資訊裡。
+     ⚠ 產地 Place 與小農 CreateUser 所有產線都會用到，不是產地直送專屬，而且前台印出來就在
+        商品文案那一區，所以留在這裡，不收進產地直送設定那張卡。
      攤開來佔掉整頁一半高度，收起來整頁從 3300px 降到 2560px。
 
   ⚠ 新欄位沒有照原需求的擺法。原需求是副標題放產品名稱下面、產季放產地小農下面、
      大小對照放產季下面，三塊散在產品基本資訊卡各處。這一版改成獨立一張卡：
        卡名「產地直送設定」，位置在產品基本資訊之下
-       收進來：上下架標籤、上架提醒文字、產地、小農、食農卡片（既有）
+       收進來：上下架標籤、上架提醒文字、食農卡片（既有）
                ＋ 副標題、產季、大小對照（新）
                ＋ 前台重點區預覽（不是欄位，讀保存方法、貼心叮嚀、多盒優惠）
        類別＝產地直送 → 展開；選別條產線 → 整張卡收合並轉灰，欄位留在 DOM 裡，資料保留
        卡裡的區塊順序：
          上下架標籤 → 上架提醒文字（這兩塊中間不分隔，都在講上下架）
-         → 副標題 → 產地、小農 → 食農卡片 → 產季 → 大小對照 → 前台重點區預覽
+         → 副標題 → 產季 → 大小對照 → 食農卡片 → 前台重點區預覽
      理由是這些欄位只有產地直送用得到，留在基本資訊卡裡會讓別條產線的人
      一路捲過用不到的欄位。這是 demo 的提案，需求端要確認。
 
@@ -234,7 +236,7 @@
 
   /* 產品標籤（_ProductTagBlock.cshtml 的樣式，只留這一段用得到的幾條） */
   #pt-block .pt-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-  #pt-block .pt-title { font-size: 13px; font-weight: 700; color: #1da93b; letter-spacing: .5px; }
+  #pt-block .pt-title { font-size: 13px; font-weight: 700; color: #303133; letter-spacing: .5px; }
   #pt-block .pt-head .pt-btn { margin-left: auto; }
   #pt-block .pt-latest { display: flex; align-items: center; column-gap: 12px; row-gap: 0; flex-wrap: wrap; }
   #pt-block .pt-date { font-weight: 700; font-size: 15px; white-space: nowrap; }
@@ -274,7 +276,7 @@
 
   /* 分段：段落之間一條分隔線，段落本身不收合 */
   .sec + .sec { border-top: 1px solid #e4e7ed; margin-top: 20px; padding-top: 16px; }
-  .sec-h { font-size: 13px; font-weight: 700; color: #1da93b; letter-spacing: .5px; margin-bottom: 12px; }
+  .sec-h { font-size: 13px; font-weight: 700; color: #303133; letter-spacing: .5px; margin-bottom: 12px; }
   .sec-narrow { max-width: 180px; }
   /* 勾選項／單選項：方框跟文字對齊，選項之間拉開 */
   .opt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
@@ -285,6 +287,14 @@
   .opt-total { margin-left: 60px; gap: 10px; }
   .opt-total label { white-space: nowrap; }
   .opt-total input { width: 90px; }
+  /* 販售規則這一段裡的小標：第一個貼齊段首，後面的留一點上緣間距 */
+  .sec .sec-h + .opt-row { margin-top: 0; }
+  .sec hr + .sec-h { margin-top: 4px; }
+  .opt-sublabel { font-weight: 700; font-size: 13px; color: #606266; }
+  /* 檢驗報告那一段的內容包在 col-6 / col-12 裡，Bootstrap 的 col 自帶 15px 左內距，
+     所以整塊比同一張卡的其他欄位往右退 15px。pr-0 只收了右邊，左邊要自己收。 */
+  .sec .form-group > [class*="col-"].pr-0 { padding-left: 0; }
+
   /* 儲位那幾欄靠右，配送溫層留在左邊 */
   .form-row > .ml-auto { margin-left: auto; }
   /* 必填星號放在文字後面。真站是 <span class="star">*</span> 擺在 label 前面，
@@ -428,7 +438,6 @@
       <div class="card-body">
 
                 <div class="sec">
-          <div class="sec-h">基本</div>
           <div class="form-row">
             <div class="form-group col-6">
               <label for="Name">產品名稱<span class="star">＊</span></label>
@@ -528,7 +537,6 @@
           </div>
         </div>
         <div class="sec">
-          <div class="sec-h">檢驗報告</div>
           <div class="form-row">
             <div class="form-group d-inline-flex col-6">
               <div class="col-6 pr-0">
@@ -591,9 +599,9 @@
           </div>
         </div>
         <div class="sec">
-          <div class="sec-h">販售規則</div>
           <div class="form-row">
             <div class="form-group d-inline-flex flex-column col-6">
+              <div class="sec-h">費用與顯示規則</div>
               <!-- 勾選項與單選項：真站是 <input> 後面直接接 <label>，中間只有一個空白，
                    所以選項擠在一起，而且方框跟文字不在同一條基線上。
                    這一版把每一對包進 <span class="opt">，用 flex 對齊、用 gap 拉開間距，
@@ -606,7 +614,8 @@
                 <span class="opt"><input id="AppOnly" name="AppOnly" type="checkbox" value="true"><label for="AppOnly">只在app顯示</label></span>
               </div>
               <hr>
-              <span class="font-weight-bold text-primary"><label for="ProductPurchaseRule">限定購買規則</label></span>
+              <!-- 真站這兩個小標用 Bootstrap 的 text-primary（藍），跟這一頁其他地方不同調，改掉 -->
+              <div class="sec-h">限定購買規則</div>
               <!-- ⚠ 真站這三顆單選的 label 都寫 for="ProductPurchaseRule"，那不是任何一顆的 id，
                       所以點文字選不到。這一版改成各自指向自己的 id。 -->
               <div class="opt-row">
@@ -623,7 +632,7 @@
                    對應 Constant.VipLevel：VIP=11、VVIP=12、SVIP=13。
                    這一塊在選「VIP等級」時才出現，跟真站一樣（product-update.js:623）。 -->
               <div id="vipLevel_constraint_block" class="mt-1 mb-2" style="display: none">
-                <span class="font-weight-bold text-primary">限定會員可購買等級：</span>
+                <span class="opt-sublabel">限定會員可購買等級：</span>
                 <div class="opt-row mt-1">
                   <span class="opt"><input type="checkbox" id="lvVIP" name="SpecificMemberLevelOnly" value="11"><label for="lvVIP">限VIP</label></span>
                   <span class="opt"><input type="checkbox" id="lvVVIP" name="SpecificMemberLevelOnly" value="12"><label for="lvVVIP">限VVIP</label></span>
@@ -665,7 +674,6 @@
           </div>
         </div>
         <div class="sec">
-          <div class="sec-h">物流與倉儲</div>
           <!-- 這裡的「配送溫層」(TemperatureTypeId，下拉) 跟商品文案那一段的「溫層配送」
                (ProductDelivery，自由文字) 是兩個不同欄位，名字只差字序 -->
           <div class="form-row">
@@ -715,11 +723,24 @@
       <summary class="card-header bg-success text-white">
         <span class="ds-caret">&#9656;</span>
         <span class="ds-title">文案</span>
-        <span class="ds-sub">商品文案、簡訊文案</span>
+        <span class="ds-sub">產地、小農、商品文案、簡訊文案</span>
       </summary>
       <div class="card-body ds-body">
                     <div class="sec-part">
                       <div class="sec-h">商品文案</div>
+                                <!-- 既有欄位：產地 Place、小農 CreateUser。
+                                     所有產線都會用到（不是產地直送專屬），而且前台印出來就在這一區，
+                                     所以放在商品文案最上面，不收進產地直送設定那張卡。 -->
+                                <div class="form-row">
+                                  <div class="form-group col-3">
+                                    <label for="Place">產地</label>
+                                    <input class="form-control" id="Place" name="Place" type="text" value="台中和平（梨山）">
+                                  </div>
+                                  <div class="form-group col-3">
+                                    <label for="CreateUser">小農</label>
+                                    <input class="form-control" id="CreateUser" name="CreateUser" type="text" value="雲頂果園">
+                                  </div>
+                                </div>
                                 <!-- 規格說明與保存方法是同一個資料欄位 Product.Remarks 的前後兩段，中間用字串 "split" 隔開 -->
                                 <div class="form-row">
                                   <div class="form-group d-inline-flex flex-column col-6">
@@ -789,7 +810,7 @@
       <summary class="card-header bg-success text-white">
         <span class="ds-caret">▸</span>
         <span class="ds-title">產地直送設定</span>
-        <span class="ds-sub" id="dsSub">上下架標籤、副標題、產地、小農、產季、大小對照、食農卡片</span>
+        <span class="ds-sub" id="dsSub">上下架標籤、副標題、產季、大小對照、食農卡片</span>
         <span class="ds-hint" id="dsHint"></span>
       </summary>
     <div class="card-body ds-body">
@@ -861,20 +882,7 @@
         </div>
       </div>
 
-      <!-- 既有欄位：產地、小農 -->
-      <div class="form-row">
-        <div class="form-group col-3">
-          <label for="Place">產地</label>
-          <input class="form-control" id="Place" name="Place" type="text" value="台中和平（梨山）">
-        </div>
-        <div class="form-group col-3">
-          <label for="CreateUser">小農</label>
-          <input class="form-control" id="CreateUser" name="CreateUser" type="text" value="雲頂果園">
-        </div>
-      </div>
-
-
-      <!-- 新欄位：Product.SeasonMonths char(12)、Product.SeasonHidden bit -->
+<!-- 新欄位：Product.SeasonMonths char(12)、Product.SeasonHidden bit -->
       <div class="form-row">
         <div class="form-group col-6">
           <label>產季
@@ -934,9 +942,6 @@
           </div>
         </div>
       </div>
-
-
-
 
 
       <details class="ds ds-preview" id="dashPv">

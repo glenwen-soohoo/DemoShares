@@ -7,6 +7,9 @@
   連到的子頁（各頁檔頭有自己的對照）：
     前台：direct-product-detail(ItemDetail).html
     後台：direct-product-edit(Edit18).html
+  第一版的兩頁（direct-product-*-v1(archived).html）還在同一層，只是不放進索引：
+  那一版是給需求審查用的（九項缺口的測試台），不是給各產線看的。
+  欄位真名、提案命名、工程要注意的坑都在同一層的 _交接對照.md。
   需求與缺口清單見 Obsidian：GreenBox/02_一般需求/202611_產地直送商品頁改版/
 -->
 <meta charset="UTF-8">
@@ -44,8 +47,8 @@
     <h2>前台</h2>
     <div class="entries">
       <a class="entry" href="direct-product-detail(ItemDetail).html">
-        <span class="name">商品頁｜現況 1:1</span>
-        <span class="desc">線上商品頁的 markup，直接連真站 14 支樣式檔。還沒有這次需求的新區塊，是疊新功能的底。</span>
+        <span class="name">商品頁</span>
+        <span class="desc">商品名稱下面多一行副標題，規格上面多一塊綠框，把出貨日期、保存方式、產季、大小放在一起。</span>
       </a>
     </div>
   </div>
@@ -54,25 +57,12 @@
     <h2>後台</h2>
     <div class="entries">
       <a class="entry" href="direct-product-edit(Edit18).html">
-        <span class="name">產品編輯頁｜現況 1:1</span>
-        <span class="desc">Edit18 的「產品基本資訊」卡逐字還原，連那一頁實際載的 10 支樣式檔。還沒有新區塊。</span>
+        <span class="name">產品編輯頁</span>
+        <span class="desc">產地直送才有的欄位集中成一張卡，選別條產線就收起來。副標題、產季、大小對照是這次新加的。</span>
       </a>
     </div>
   </div>
 
-  <div class="side">
-    <h2>第一版（已歸檔）</h2>
-    <div class="entries">
-      <a class="entry" href="direct-product-detail-v1(archived).html">
-        <span class="name">商品頁｜第一版的重點區與九個情境</span>
-        <span class="desc">外殼與色票是設計示意稿不是真站值，所以重做。重點區與測試台的互動邏輯留在這裡。</span>
-      </a>
-      <a class="entry" href="direct-product-edit-v1(archived).html">
-        <span class="name">產品編輯頁｜第一版的三個新欄位</span>
-        <span class="desc">產季 12 格、大小對照、重點區預覽的互動邏輯留在這裡，疊回新版時可以抄。</span>
-      </a>
-    </div>
-  </div>
 </div>
 </body>
 </html>
