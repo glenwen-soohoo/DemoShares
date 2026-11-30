@@ -7,7 +7,7 @@
 <html lang="zh-Hant-TW" dir="ltr">
 <head>
 <!--
-  DemoShares 交接對照 | 產地直送商品頁・現況 1:1 還原
+  DemoShares 交接對照 | 產地直送商品頁・重點區提案
   改的是既有介面：商品詳情頁（前台）  route /Products/ItemDetail/{id}
   真相來源：線上 https://greenbox.tw/Products/ItemDetail/74987 的未登入版 markup（2026-11-27 擷取）
            對應 repo：D:\GreenBox\fruit_web 分支 origin/dev（9dce60758）
@@ -23,11 +23,48 @@
     [只參考] fruit_web GreenBox.Service/Implementation/Product/DataService.cs:398
                App 那條 Remarks 拆法，本次 App 不做，不要動
 
-  這一頁是什麼：**只有現況，沒有這次需求的新區塊。**
+  這一頁是什麼：線上現況的 1:1 還原，加上這次需求的重點區與副標題。
   markup 與 class 逐字來自真站，CSS 直接連真站的 14 支樣式檔（絕對網址），
-  所以渲染出來跟線上同一套。要加新功能就在這個底上疊，不要另外自刻結構。
+  所以渲染出來跟線上同一套。新加的東西 class 一律 kp- 前綴，不會撞到真站的規則。
 
-  範圍：這一頁到「喝湯抽大獎」那張 banner（.adArea）為止。
+  ⚠ 重點區（綠框）在原產地／檢驗報告底下、商品規格上面，由上到下四塊：
+       🚚 出貨日期   原本那五塊（每個規格一塊，show-{ProductDetailId}）整塊搬進來，
+                     markup 一個字沒改，規格切換照舊
+       🧊 收到後怎麼保存（淺藍底）
+                     大字＝溫層配送＋「收到後立刻冷藏」，下面一排重點標籤，再下面放保存方法原文
+                     資料＝TemperatureTypeId ＋ Remarks split 之後那段
+       🍎 產季        12 格色條，資料＝Product.SeasonMonths / SeasonHidden
+       📏 大小        每個規格一格，圖示由小到大，資料＝Product.SizeGuide / SizeHidden
+                     只顯示，點了不會連動選規格
+     抓不到就不顯示，不擋上線。
+
+  ⚠ 副標題在商品名稱下面一行，小芽圖示＋紅字、一般粗細，沒填整行不出現。
+     資料＝新欄位 Product.Subtitle nvarchar(20)。
+
+  ⚠ 拿掉的三塊：溫層配送、獨立的保存方法（兩者併進重點區的保存格）、
+     原本位置的出貨日期（搬進重點區）。
+
+  ⚠ 貼心叮嚀與多盒優惠：抓得到就在第一行加粗體重點，多盒優惠抓到之後原文不重複。
+     桌機左欄與手機版各一份，兩份都接了。
+
+  ⚠ 抓字規則這一頁是 demo 的代打，真站要寫在後端一份，跟後台那頁的「前台重點區預覽」
+     共用同一份，否則營運在後台看到「抓到 4 / 5」、前台卻顯示三項，查不出哪邊是對的。
+     這一頁的五條規則跟後台 demo 那頁一模一樣，資料也是同一筆。
+
+  範圍：這一頁到「喝湯抽大獎」那張 banner（.adArea）為止，banner 底下有一行字標出這個邊界。
+
+  ⚠ header 有三處是「JS 跑完才會變」的狀態，照 curl 抓回來的未登入版抄會壞掉：
+       li#header-top.webshowpart  抓到 display:none，真站跑完是 right:7px
+                                  （農粉登入、加入會員、購物車都在這個 li 裡，照抄右上角整組不見）
+       .groupLayout               抓到跟 .originLayout 一起輸出，真站跑完是 display:none
+                                  （兩套一起出來，第二套會掉到固定頁首下面壓住商品標題）
+       #sidebar                   桌機是空的 li，漢堡鈕只有手機版才畫
+     demo 改成真站跑完的那一版，header 逐項量起來跟線上一致。
+
+  ⚠ 分類選單（#navbar）真站是 React 畫的，demo 把 script 移掉就空了。
+     這一版把線上渲染好的 markup 照抄進來（2026-11-30 擷取），連它們用的 Tailwind utility 與
+     emotion 樣式也一起抄進 <style>（那些在真站也是 React 執行時注入的，不是連得到的 CSS 檔）。
+     下拉用真站自己的 group-hover:visible，沒有另外寫 JS。工程端不用管這段。
      真站接下來的商品描述（#Content.ckeditor，約 7800px 高）、同一張 banner 再放一次、
      平台保證等區塊都不在這次需求範圍，沒有還原，頁面上該位置有註解說明。
 
@@ -62,7 +99,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="apple-itunes-app" content="app-id=1061895114, app-argument=https://app.greenbox.tw/Smart-App-Banner">
     
-    <title>產地直送商品頁・現況</title>
+    <title>產地直送商品頁・重點區提案</title>
     <meta property="og:title" content="蘋果季【梨山蜜蘋果】雲頂果園｜無毒農" />
     <meta name="description" content="&lt;p&gt;台中梨山、大禹嶺是台灣本土高山蘋果的故鄉，從秋天開始陪伴大家度過冬天，從秋香、金冠、青龍採收到最甜美的「蜜蘋果」。 蜜蘋果，源自於日本的高貴品種，日人賦予它美麗優雅的名字，又稱「惠」、「光榮」，果型飽滿，色澤鮮艷討喜，口感清脆，風味甜美，在台灣有一群忠實的朋友，每年就等這一味！&lt;/p&gt;" />
     <link rel="canonical" href="https://greenbox.tw/Products/ItemDetail/74987" />
@@ -240,7 +277,9 @@
     <div class="col-xs-12 p-0 originLayout">
         <div id="menu">
             <ul class="menu-bar navigation" style="padding-left: 5px; padding-top: 5px; height: 46px; margin-bottom: 0px; font-family: initial;">
-                <li id="sidebar" style="padding: 13px 10px;"></li>
+                <!-- 真站桌機寬度下這個 li 是空的（20×26）。上一版我把手機版才會畫的漢堡鈕
+                 貼了進來，桌機就多一顆綠色圓鈕。拿掉。 -->
+            <li id="sidebar" style="padding: 13px 10px;"></li>
                 <input id="replyCount" name="replyCount" type="hidden" value="0" />
                 <li class="greenbox-logo">
                     <a href="https://greenbox.tw/" style="outline: none;">
@@ -262,7 +301,10 @@
                         <div class="buy-pd"></div>
                     </a>
                 </li>
-                <li id="header-top" class="webshowpart" style="display: none;">
+                <!-- 這一列的 inline style 真站最後是 right: 7px（JS 判斷完才設）。
+                 curl 抓回來的未登入版給的是 display:none，照抄就會整個右上角不見：
+                 農粉登入、加入會員、購物車都在這個 li 裡面。這裡換成真站算完的值。 -->
+            <li id="header-top" class="webshowpart" style="right: 7px;">
                     <div class="top_member-wrap" style="min-width:600px;text-align:right">
                             <a class="next member-wrap-link" href="javascript:login()">
                                 &ensp;<i class="fa fa-user" aria-hidden="true"></i>&ensp;農粉登入 &ensp;| &ensp;
@@ -279,7 +321,10 @@
                     </a>
                 </li>
             </ul>
-            <div id="navbar"></div>
+            <!-- 既有區塊：分類選單。真站這一塊是 React 畫進 #navbar 的（MUI + Tailwind），
+                 demo 把 script 全移掉就空了，所以照抄線上渲染好的 markup（2026-11-30 擷取）。
+                 下拉在真站是 React 控制 invisible／visible，這裡改用 CSS hover 做出同一個行為。 -->
+            <div id="navbar"><nav class="relative inline-flex w-full px-4 css-1cf8a31"><a class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl" href="https://greenbox.tw/Home/AboutNew">關於無毒農<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Home/AboutNew">品牌理念</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Home/AboutTeam">團隊介紹</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Activity/RecommendFarmer">好農推薦</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Home/DailyReport">安心檢驗日報</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Activity/CompanyGift">企業送禮</a></div></a><a class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl" href="https://greenbox.tw/BabyFood" target="_blank">粥寶寶<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/BabyFood" target="_blank">關於粥寶寶</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/Kitchenette">購買粥寶寶</a></div></a><a class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl" href="https://greenbox.tw/Eaglebabee" target="_blank">益菓保<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Eaglebabee" target="_blank">關於益菓保</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/Eaglebabee">購買益菓保</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogNew?CategoryId=4153">保健知識</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogPostNew/7766/">購物須知</a></div></a><a class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl" href="https://greenbox.tw/Activity/GreenSmoothie" target="_blank"><span style="color: red; margin-right: 4px;">NEW!</span>綠時光<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Activity/GreenSmoothie" target="_blank">關於綠時光</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/GreenSmoothie">購買綠時光</a></div></a><a class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl" href="https://greenbox.tw/Products/ItemNew">產地直送(免運)<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#fast-ship">【NEW】產地快速出貨</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#new">新品快報</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#popular-items">人氣商品</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#hot">在地小農</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#Safe-Vegetables">安心時蔬</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#pre-order">嚴選好物</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#gift">送禮專區</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#seafood">水產直送</a></div></a><a class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl" href="https://greenbox.tw/Products/FrozenFood">冷凍超市<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/FrozenFood#hotpot">暖心火鍋季</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/FrozenFood#sale">驚喜特惠</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/FrozenFood#seafood">海鮮水產</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/FrozenFood#meats">嚴選肉品</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/FrozenFood#seasonalspecials">限定好物</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/FrozenFood#frozenvegetable">冷凍蔬果</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/FrozenFood#cherish-food">惜食專區</a></div></a><a class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl" href="https://greenbox.tw/Baby/About">等家寶寶<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Baby/About">關於等家寶寶</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Baby/Donate" style="color: red;">我要贊助</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ChristmasVolunteers2021">志工團招募</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Activity/CSRPromotion">CSR企業專區</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Baby/Dreamer">圓夢計畫</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Baby/ChristmasGift"><span style="color: red; margin-right: 4px;">NEW!</span>聖誕傳情</a></div></a><a class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl" href="https://greenbox.tw/Blog/BlogNew">部落格<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogNew?CategoryId=3045">產地故事</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogNew?CategoryId=3051">水果百科</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogNew?CategoryId=3048">鮮食知識</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogNew?CategoryId=4130">料理廚房</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/BabyFood/Blog">副食品知識</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Baby/Article?articleType=FruitCredit">蔬果配送週報</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogNew?CategoryId=4153">兒童保健</a></div></a></nav></div>
         </div>
         <section id="search-plus" class="container" style="display:none;">
             <div>
@@ -610,6 +655,122 @@
         color: #999;
     }
 
+
+    /* ───── 重點區（本次需求新增）─────
+       色票沿用設計示意檔：綠 #3f9d46、保存格淺藍 #eaf4fb / 字 #1f5f7a。
+       class 一律 kp- 前綴，不會撞到真站的規則。 */
+    /* 這個區塊本來掛著真站的 col-xs-12 p-0，Bootstrap 的 .p-0 帶 !important，
+       會把下面這條 padding 整個吃掉，內容就貼在綠框上。改成只用自己的 class。 */
+    .kp { border: 1.5px solid #3f9d46; border-radius: 12px; padding: 16px; background: #fff;
+      margin: 14px 0 18px; width: 100%; clear: both; display: grid; gap: 10px; }
+    .kp .pd-frame { margin-top: 0 !important; }
+    .kp-ship .col-xs-12:last-child { display: none; }   /* 原區塊尾巴那個 &nbsp; 墊高，框裡不需要 */
+    .kp-tile { background: #f7f9f7; border-radius: 10px; padding: 10px 12px; min-width: 0; }
+    .kp-k { font-size: 13px; color: #6f7a73; }
+    .kp-v { font-size: 17px; font-weight: 700; margin-top: 2px; color: #263029; }
+    .kp-store { background: #eaf4fb; border: 1.5px solid #b9d6e6; }
+    .kp-store .kp-v { color: #1f5f7a; font-size: 18px; }
+    .kp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .kp-chip { font-size: 13px; background: #fff; border: 1px solid #c9dfea; color: #1f5f7a;
+      border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
+    .kp-chip.is-must { background: #1f5f7a; border-color: #1f5f7a; color: #fff; font-weight: 700; }
+    .kp-store-text { margin: 8px 0 0; padding: 8px 0 0 18px; border-top: 1px dashed #b9d6e6;
+      font-size: 13px; color: #3d5560; list-style: disc; }
+    .kp-season { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; margin-top: 8px; }
+    .kp-season i { height: 10px; border-radius: 3px; background: #dfe5e1; display: block; }
+    .kp-season i[data-lv="1"] { background: #d6ebd4; }
+    .kp-season i[data-lv="2"] { background: #9ccf9f; }
+    .kp-season i[data-lv="3"] { background: #3f9d46; }
+    .kp-season i.is-now { outline: 2px solid #263029; outline-offset: 1px; }
+    .kp-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px;
+      font-size: 10px; color: #6f7a73; text-align: center; margin-top: 3px; }
+    .kp-months span.is-now { color: #263029; font-weight: 700; }
+    .kp-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: #6f7a73; margin-top: 6px; }
+    .kp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+      vertical-align: -1px; margin-right: 3px; }
+    .kp-sizes { display: flex; align-items: flex-end; gap: 6px; margin-top: 8px; }
+    .kp-size { flex: 1; min-width: 0; text-align: center; font-size: 11px; color: #6f7a73;
+      background: #fff; border-radius: 8px; padding: 6px 2px; }
+    .kp-size img { display: block; margin: 0 auto 4px; object-fit: contain; }
+    .kp-size b { display: block; color: #263029; font-size: 13px; }
+    /* 副標題：名稱下面一行，小芽圖示＋紅字、一般粗細 */
+    .kp-subtitle { margin: 4px 0 6px; font-size: 16px; font-weight: 400; color: #c62828;
+      display: flex; align-items: center; gap: 6px; }
+    .kp-subtitle[hidden] { display: none; }
+    .kp-subtitle img { height: 22px; width: auto; flex: none; }
+    /* 貼心叮嚀／多盒優惠抓到的重點 */
+    .kp-hint, .kp-multi { font-size: 16px; font-weight: 700; color: #263029; margin: 2px 0 4px; }
+    .kp-hint[hidden], .kp-multi[hidden] { display: none; }
+    .kp-multi { font-weight: 400; }
+    .kp-multi b { color: #263029; }
+    @media (max-width: 768px) {
+      .kp { padding: 12px; }
+      .kp-sizes { flex-wrap: wrap; }
+      .kp-size { flex: 0 0 calc(33.333% - 4px); }
+    }
+
+
+
+    /* ───── 上方分類選單用到的樣式 ─────
+       真站這幾條是 React 在執行時注入 <style> 的（Tailwind utilities ＋ emotion），
+       不是連得到的 CSS 檔，所以 demo 把 script 移掉之後整條選單就沒有樣式。
+       下面是從線上 2026-11-30 抄回來的那幾條，值一個字沒改。 */
+    #fixed-top .relative { position: relative; }
+    #fixed-top .absolute { position: absolute; }
+    #fixed-top .block { display: block; }
+    #fixed-top .flex { display: flex; }
+    #fixed-top .inline-flex { display: inline-flex; }
+    #fixed-top .flex-col { flex-direction: column; }
+    #fixed-top .w-full { width: 100%; }
+    #fixed-top .left-0 { left: 0; }
+    #fixed-top .right-0 { right: 0; }
+    #fixed-top .top-full { top: 100%; }
+    #fixed-top .invisible { visibility: hidden; }
+    #fixed-top .text-center { text-align: center; }
+    #fixed-top .px-4 { padding-left: 1em; padding-right: 1em; }
+    #fixed-top .pt-1 { padding-top: .25em; }
+    #fixed-top .bg-white { background-color: #fff; }
+    #fixed-top .rounded-full { border-radius: 9999px; }
+    #fixed-top .rounded-sm { border-radius: .125rem; }
+    #fixed-top .border-0 { border-width: 0; }
+    #fixed-top .bg-gb-green { background-color: #4ba83b; }
+    #fixed-top .divide-y > :not([hidden]) ~ :not([hidden]) { border-top: 1px solid rgba(0,0,0,.1); }
+    #fixed-top .z-\[100\] { z-index: 100; }
+    #fixed-top .h-\[40px\] { height: 40px; }
+    #fixed-top .w-\[40px\] { width: 40px; }
+    #fixed-top .p-\[10px\] { padding: 10px; }
+    #fixed-top .h-\[2px\] { height: 2px; }
+    #fixed-top .w-\[20px\] { width: 20px; }
+    #fixed-top .bg-\[\#ECF0F1\] { background-color: #ECF0F1; }
+    .css-85mdcl { margin: 0; color: #4ba83b; font-size: 1.5rem; font-weight: bolder;
+      text-decoration: none; padding: 10px 1px 5px; flex-grow: 1; position: relative; }
+    .css-dmot3n > a:first-of-type { border-top-style: none; }
+    .css-1nzc4s { margin: 0; color: #000; font-size: 1.2rem; font-weight: bolder;
+      text-decoration: none; padding: 8px 15px; border-top-style: solid; }
+    @media (min-width: 769px) and (max-width: 810px) { .css-1cf8a31 > a { padding-left: 0; } }
+    @media (max-width: 768px) { .css-1cf8a31 { top: -15px; } }
+
+    /* .groupLayout 是 header 的另一套版型（團購／企業用），真站由設定決定只顯示一套，
+       預設是 display:none。demo 把 script 移掉就兩套一起出來，第二套的「農粉登入｜加入會員」
+       會掉到固定頁首下面、壓在商品標題旁邊。照真站關掉。 */
+    #fixed-top .groupLayout { display: none; }
+
+    /* 下拉是真站自己的 Tailwind group-hover，不用另外寫 */
+    /* nav 是 inline-flex，外層的行高會在它下面多墊 25px。
+       真站的 #navbar 字級 14、行高 20、量起來 36 高（＝nav 本身的高度），這裡對齊。 */
+    #navbar { font-size: 14px; line-height: 20px; }
+    #navbar > nav { vertical-align: top; }
+    #fixed-top .group:hover .group-hover\:visible { visibility: visible; }
+    #fixed-top .\!opacity-100 { opacity: 1 !important; }
+    #fixed-top .divide-black\/10 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(0,0,0,.1); }
+    #fixed-top .hover\:\!text-\[\#caa940\]:hover { color: #caa940 !important; }
+    #navbar .css-85mdcl { cursor: pointer; }
+
+
+    /* demo 的邊界標記：這一頁截到「喝湯抽大獎」那張 banner 為止 */
+    .demo-cut { margin: 24px 0 8px; padding: 12px 16px; border: 1px dashed #c9d2cb;
+      border-radius: 6px; background: #f7f9f7; color: #6f7a73; font-size: 14px; text-align: center; }
+
     .pd-frame {
         color: #333;
         font-size: 16px;
@@ -741,6 +902,7 @@
                         <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
                         <span class="sub-title" style="color:#4ba83b">貼心叮嚀</span>
                     </div>
+                    <div class="col-xs-12 p-0 kp-hint" hidden></div>
                             <span class="col-xs-1-cus-1 p-0 font-16px">．</span>
                             <span class="col-xs-11 p-0 font-16px">台灣蘋果不會上蠟，果皮不會像進口蘋果一般漂亮，看起來比較平實不鮮豔，但可以直接清洗後連皮食用</span>
                                 <br />
@@ -758,6 +920,8 @@
                             <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
                             <span class="sub-title">多盒優惠</span>
                         </div>
+                        <!-- 新增：抓得到就只顯示這一句，原文不重複 -->
+                        <div class="col-xs-12 p-0 kp-multi" hidden></div>
                         <span class="col-xs-1-cus-1 p-0 font-16px">．</span>
                         <span class="col-xs-11 p-0 font-16px">團購10組以上另有優惠，歡迎來電洽詢：02-27712900</span>
                         <div class="col-xs-12">&nbsp;</div>
@@ -767,6 +931,10 @@
                 <h2 class="itemtitle" style="margin-bottom: 0px !important;padding-bottom:0px !important">
                     蘋果季【梨山蜜蘋果】雲頂果園
                 </h2>
+
+                <!-- 新欄位：副標題 Product.Subtitle nvarchar(20)。
+                     名稱下面一行，左邊小芽圖示＋紅字、一般粗細。沒填整行不出現。 -->
+                <p class="kp-subtitle" id="kpSubtitle" hidden></p>
 
                 <div class="col-xs-12 score-area" style="border-bottom:1px solid #b3b3b1;">
                         <a href="javascript: callFeedbackModal(74987,0) ">
@@ -792,6 +960,105 @@
                             <i class="fa fa-file-text-o" style="margin-right:4px"></i>檢驗報告
                         </a>
                 </div>
+
+                <!-- 新增：本次需求。重點區（出貨／保存／產季／大小）。
+                     綠框，由上到下：出貨日期 → 收到後怎麼保存 → 產季 → 大小。
+                     出貨日期是原本那五塊（每個規格一塊，show-{ProductDetailId}）整塊搬進來，
+                     markup 一個字沒改，規格切換照舊由 [class*="show-"] 那段控制。
+                     保存、產季、大小是新的，資料分別來自：
+                       保存 = TemperatureTypeId（溫層）＋ Remarks split 之後那段（保存方法）
+                       產季 = Product.SeasonMonths / SeasonHidden（後台「產季」12 格）
+                       大小 = Product.SizeGuide / SizeHidden（後台「大小對照」）
+                     抓不到就不顯示，不擋上線。 -->
+                <section class="kp" aria-label="出貨日期與重點">
+                  <div class="kp-ship">
+      <div class="col-xs-12 p-0 m-t-20 pd-frame show-180628 ">
+          <div class="col-xs-12 sub-line">
+              <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
+              <span class="sub-title" style="color:#4ba83b">出貨日期</span>
+              <span class="fast-ship-tag">快速出貨規格</span>
+          </div>
+          <div class="col-xs-12 fast-ship-box">
+      今天 <b>12:30 前</b>付款，最晚 <b>12/2（三）</b> 出貨；12:30 後付款，最晚 12/3（四） 出貨    </div>
+          <div class="col-xs-12 fast-ship-legend">付款後 4 個工作天內出貨；不適用 ATM 付款；出貨單號產生後無法修改收件地址；<b>未準時出貨送 20 紅利點數</b>。</div>
+      
+          <div class="col-xs-12">&nbsp;</div>
+      </div>
+      <div class="col-xs-12 p-0 m-t-20 pd-frame show-180629 hide">
+          <div class="col-xs-12 sub-line">
+              <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
+              <span class="sub-title" style="color:#4ba83b">出貨日期</span>
+              <span class="fast-ship-tag">快速出貨規格</span>
+          </div>
+          <div class="col-xs-12 fast-ship-box">
+      今天 <b>12:30 前</b>付款，最晚 <b>12/2（三）</b> 出貨；12:30 後付款，最晚 12/3（四） 出貨    </div>
+          <div class="col-xs-12 fast-ship-legend">付款後 4 個工作天內出貨；不適用 ATM 付款；出貨單號產生後無法修改收件地址；<b>未準時出貨送 20 紅利點數</b>。</div>
+      
+          <div class="col-xs-12">&nbsp;</div>
+      </div>
+      <div class="col-xs-12 p-0 m-t-20 pd-frame show-180630 hide">
+          <div class="col-xs-12 sub-line">
+              <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
+              <span class="sub-title" style="color:#4ba83b">出貨日期</span>
+              <span class="fast-ship-tag">快速出貨規格</span>
+          </div>
+          <div class="col-xs-12 fast-ship-box">
+      今天 <b>12:30 前</b>付款，最晚 <b>12/2（三）</b> 出貨；12:30 後付款，最晚 12/3（四） 出貨    </div>
+          <div class="col-xs-12 fast-ship-legend">付款後 4 個工作天內出貨；不適用 ATM 付款；出貨單號產生後無法修改收件地址；<b>未準時出貨送 20 紅利點數</b>。</div>
+      
+          <div class="col-xs-12">&nbsp;</div>
+      </div>
+      <div class="col-xs-12 p-0 m-t-20 pd-frame show-180631 hide">
+          <div class="col-xs-12 sub-line">
+              <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
+              <span class="sub-title" style="color:#4ba83b">出貨日期</span>
+              <span class="fast-ship-tag">快速出貨規格</span>
+          </div>
+          <div class="col-xs-12 fast-ship-box">
+      今天 <b>12:30 前</b>付款，最晚 <b>12/2（三）</b> 出貨；12:30 後付款，最晚 12/3（四） 出貨    </div>
+          <div class="col-xs-12 fast-ship-legend">付款後 4 個工作天內出貨；不適用 ATM 付款；出貨單號產生後無法修改收件地址；<b>未準時出貨送 20 紅利點數</b>。</div>
+      
+          <div class="col-xs-12">&nbsp;</div>
+      </div>
+      <div class="col-xs-12 p-0 m-t-20 pd-frame show-180632 hide">
+          <div class="col-xs-12 sub-line">
+              <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
+              <span class="sub-title" style="color:#4ba83b">出貨日期</span>
+              <span class="fast-ship-tag">快速出貨規格</span>
+          </div>
+          <div class="col-xs-12 fast-ship-box">
+      今天 <b>12:30 前</b>付款，最晚 <b>12/2（三）</b> 出貨；12:30 後付款，最晚 12/3（四） 出貨    </div>
+          <div class="col-xs-12 fast-ship-legend">付款後 4 個工作天內出貨；不適用 ATM 付款；出貨單號產生後無法修改收件地址；<b>未準時出貨送 20 紅利點數</b>。</div>
+      
+          <div class="col-xs-12">&nbsp;</div>
+      </div>
+                  </div>
+
+                  <div class="kp-tile kp-store">
+                    <div class="kp-k">🧊 收到後怎麼保存</div>
+                    <div class="kp-v" id="kpStoreV"></div>
+                    <div class="kp-chips" id="kpStoreChips"></div>
+                    <ul class="kp-store-text" id="kpStoreText"></ul>
+                  </div>
+
+                  <div class="kp-tile" id="kpSeasonTile" hidden>
+                    <div class="kp-k">🍎 產季</div>
+                    <div class="kp-v" id="kpSeasonV"></div>
+                    <div class="kp-season" id="kpSeasonBar" aria-hidden="true"></div>
+                    <div class="kp-months" id="kpSeasonMonths" aria-hidden="true"></div>
+                    <div class="kp-legend">
+                      <span><i style="background:#3f9d46"></i>盛產</span>
+                      <span><i style="background:#9ccf9f"></i>產季</span>
+                      <span><i style="background:#d6ebd4"></i>少量</span>
+                      <span><i style="background:#dfe5e1"></i>沒有</span>
+                    </div>
+                  </div>
+
+                  <div class="kp-tile" id="kpSizeTile" hidden>
+                    <div class="kp-k">📏 大小</div>
+                    <div class="kp-sizes" id="kpSizeRow"></div>
+                  </div>
+                </section>
 
                 <p class="itemcontent col-xs-12 p-0" style="color: #333;font-size:16px;margin-bottom:0px">
                     <div class="col-xs-12 sub-line">
@@ -829,20 +1096,8 @@
 
                     <div id="out-of-stock-notice" data-product-id="74987" style="clear: both; padding-top: 16px;"></div>
 
-                            <div class="col-xs-12 sub-line" style="margin-top: 22px;">
-                                <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
-                                <span class="sub-title" style="color:#4ba83b">溫層配送</span>
-                            </div>
-                            <span class="col-xs-1-cus-1 p-0 font-16px">．</span>
-                            <span class="col-xs-11 p-0 font-16px">常溫</span>
-                            <div class="col-xs-12 sub-line" style="margin-top: 22px;">
-                                <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
-                                <span class="sub-title" style="color:#4ba83b">保存方法</span>
-                            </div>
-                                        <div class="col-xs-12 p-0">
-                                            <span class="col-xs-1-cus-1 p-0 font-16px">．</span>
-                                            <span class="col-xs-11 p-0 font-16px">本商品採常溫出貨，收到後建議立即冷藏，以維持最佳風味。常溫可保存約一週，冷藏則可保存約兩週。隨著保存時間拉長，蘋果口感可能逐漸變鬆，喜歡鮮脆口感的朋友，建議於收到後 3～5 天內享用，口感最佳！</span>
-                                        </div>
+            <!-- 拿掉：溫層配送、獨立的保存方法。
+                 兩者都併進上面重點區的「收到後怎麼保存」那一格了（原始需求「拿掉的區塊」）。 -->
                 </p>
 
                 <div class="mobile-show">
@@ -850,6 +1105,7 @@
                         <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
                         <span class="sub-title" style="color:#4ba83b">貼心叮嚀</span>
                     </div>
+                    <div class="col-xs-12 p-0 kp-hint" hidden></div>
                             <span class="col-xs-1-cus-1 p-0 font-16px">．</span>
                             <span class="col-xs-11 p-0 font-16px">台灣蘋果不會上蠟，果皮不會像進口蘋果一般漂亮，看起來比較平實不鮮豔，但可以直接清洗後連皮食用</span>
                                 <br />
@@ -868,70 +1124,11 @@
                                 <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
                                 <span class="sub-title">多盒優惠</span>
                             </div>
+                            <div class="col-xs-12 p-0 kp-multi" hidden></div>
                             <span class="col-xs-1-cus-1 p-0 font-16px">．</span>
                             <span class="col-xs-11 p-0 font-16px">團購10組以上另有優惠，歡迎來電洽詢：02-27712900</span>
                     </div>
 
-<div class="col-xs-12 p-0 m-t-20 pd-frame show-180628 ">
-    <div class="col-xs-12 sub-line">
-        <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
-        <span class="sub-title" style="color:#4ba83b">出貨日期</span>
-        <span class="fast-ship-tag">快速出貨規格</span>
-    </div>
-    <div class="col-xs-12 fast-ship-box">
-今天 <b>12:30 前</b>付款，最晚 <b>12/2（三）</b> 出貨；12:30 後付款，最晚 12/3（四） 出貨    </div>
-    <div class="col-xs-12 fast-ship-legend">付款後 4 個工作天內出貨；不適用 ATM 付款；出貨單號產生後無法修改收件地址；<b>未準時出貨送 20 紅利點數</b>。</div>
-
-    <div class="col-xs-12">&nbsp;</div>
-</div>
-<div class="col-xs-12 p-0 m-t-20 pd-frame show-180629 hide">
-    <div class="col-xs-12 sub-line">
-        <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
-        <span class="sub-title" style="color:#4ba83b">出貨日期</span>
-        <span class="fast-ship-tag">快速出貨規格</span>
-    </div>
-    <div class="col-xs-12 fast-ship-box">
-今天 <b>12:30 前</b>付款，最晚 <b>12/2（三）</b> 出貨；12:30 後付款，最晚 12/3（四） 出貨    </div>
-    <div class="col-xs-12 fast-ship-legend">付款後 4 個工作天內出貨；不適用 ATM 付款；出貨單號產生後無法修改收件地址；<b>未準時出貨送 20 紅利點數</b>。</div>
-
-    <div class="col-xs-12">&nbsp;</div>
-</div>
-<div class="col-xs-12 p-0 m-t-20 pd-frame show-180630 hide">
-    <div class="col-xs-12 sub-line">
-        <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
-        <span class="sub-title" style="color:#4ba83b">出貨日期</span>
-        <span class="fast-ship-tag">快速出貨規格</span>
-    </div>
-    <div class="col-xs-12 fast-ship-box">
-今天 <b>12:30 前</b>付款，最晚 <b>12/2（三）</b> 出貨；12:30 後付款，最晚 12/3（四） 出貨    </div>
-    <div class="col-xs-12 fast-ship-legend">付款後 4 個工作天內出貨；不適用 ATM 付款；出貨單號產生後無法修改收件地址；<b>未準時出貨送 20 紅利點數</b>。</div>
-
-    <div class="col-xs-12">&nbsp;</div>
-</div>
-<div class="col-xs-12 p-0 m-t-20 pd-frame show-180631 hide">
-    <div class="col-xs-12 sub-line">
-        <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
-        <span class="sub-title" style="color:#4ba83b">出貨日期</span>
-        <span class="fast-ship-tag">快速出貨規格</span>
-    </div>
-    <div class="col-xs-12 fast-ship-box">
-今天 <b>12:30 前</b>付款，最晚 <b>12/2（三）</b> 出貨；12:30 後付款，最晚 12/3（四） 出貨    </div>
-    <div class="col-xs-12 fast-ship-legend">付款後 4 個工作天內出貨；不適用 ATM 付款；出貨單號產生後無法修改收件地址；<b>未準時出貨送 20 紅利點數</b>。</div>
-
-    <div class="col-xs-12">&nbsp;</div>
-</div>
-<div class="col-xs-12 p-0 m-t-20 pd-frame show-180632 hide">
-    <div class="col-xs-12 sub-line">
-        <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
-        <span class="sub-title" style="color:#4ba83b">出貨日期</span>
-        <span class="fast-ship-tag">快速出貨規格</span>
-    </div>
-    <div class="col-xs-12 fast-ship-box">
-今天 <b>12:30 前</b>付款，最晚 <b>12/2（三）</b> 出貨；12:30 後付款，最晚 12/3（四） 出貨    </div>
-    <div class="col-xs-12 fast-ship-legend">付款後 4 個工作天內出貨；不適用 ATM 付款；出貨單號產生後無法修改收件地址；<b>未準時出貨送 20 紅利點數</b>。</div>
-
-    <div class="col-xs-12">&nbsp;</div>
-</div>
 
                     <div class="spec-frame col-xs-12">
                             <div class="col-xs-6 p-0">
@@ -1238,6 +1435,10 @@
                     <img class="web-show lazyload" data-src="https://greenboxcdn.azureedge.net/upload/Banner/202611040321431.jpg" / src="https://greenboxcdn.azureedge.net/upload/Banner/202611040321431.jpg">
                     <img class="mobile-show lazyload" data-src="https://greenboxcdn.azureedge.net/upload/BannerMobile/202611040321441.jpg" / src="https://greenboxcdn.azureedge.net/upload/BannerMobile/202611040321441.jpg">
                 </a>
+            </div>
+            <!-- demo 的邊界：這一頁到上面那張 banner 為止。 -->
+            <div class="col-xs-12 p-0 demo-cut">
+              以下是商品描述、產地故事、平台保證、推薦商品，這份 demo 沒有還原，不影響上面的呈現。
             </div>
 
         <!-- ─────────────────────────────────────────────────────────────
@@ -2474,6 +2675,166 @@ document.addEventListener('click', function (e) {
     f.classList.toggle('hide', f.className.indexOf('show-' + id) === -1);
   });
 });
+</script>
+<script>
+
+/* ───── 重點區：資料與渲染（本次需求新增）─────
+   這一段是 demo 的代打。真站的抓字規則要寫在後端一份（原始需求「抓字規則（後端統一處理）」），
+   前台跟後台的「前台重點區預覽」共用同一份，兩邊才不會對不上。
+   下面五條規則跟後台 demo 那一頁一模一樣，資料也是同一筆（梨山蜜蘋果 74987）。 */
+(function () {
+  const SIZE_ICONS = {
+    round: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHBhdGggZD0iTTI0IDE0Yy0zLTMtMTItMy0xNSA0LTMgOCAxIDIwIDggMjMgMyAxIDUgMCA3LTEgMiAxIDQgMiA3IDEgNy0zIDExLTE1IDgtMjMtMy03LTEyLTctMTUtNHoiIGZpbGw9IiNlMDU3NGYiLz48cGF0aCBkPSJNMjQgMTRjLTMtMy0xMi0zLTE1IDQtMSAzLTEgNiAwIDkgMi04IDgtMTEgMTUtOXoiIGZpbGw9IiNmMDhhODAiIG9wYWNpdHk9Ii42Ii8+PHBhdGggZD0iTTI0IDE1YzAtNCAxLTcgMy05IiBzdHJva2U9IiM2YjRhMmIiIHN0cm9rZS13aWR0aD0iMi4yIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMjcgOWMzLTMgOC0zIDEwLTEtMiAzLTcgNC0xMCAxeiIgZmlsbD0iIzVhYTg0NSIvPjwvc3ZnPgo=',
+    citrus: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNyIgcj0iMTciIGZpbGw9IiNmMzlhMmIiLz48Y2lyY2xlIGN4PSIxOSIgY3k9IjIxIiByPSI2IiBmaWxsPSIjZjhiZDZiIiBvcGFjaXR5PSIuNTUiLz48Y2lyY2xlIGN4PSIyNCIgY3k9IjExIiByPSIyLjIiIGZpbGw9IiM2YjhmMmEiLz48cGF0aCBkPSJNMjUgMTBjMy00IDktNSAxMS0zLTIgNC04IDUtMTEgM3oiIGZpbGw9IiM1YWE4NDUiLz48ZyBmaWxsPSIjZDk3ZTE3IiBvcGFjaXR5PSIuNSI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMSIgcj0iMSIvPjxjaXJjbGUgY3g9IjE3IiBjeT0iMzMiIHI9IjEiLz48Y2lyY2xlIGN4PSIyOCIgY3k9IjM4IiByPSIxIi8+PGNpcmNsZSBjeD0iMzUiIGN5PSIyNCIgcj0iMSIvPjwvZz48L3N2Zz4K',
+    long: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHBhdGggZD0iTTI0IDljLTUgMC03IDUtOCAxMC0xIDQtNiA3LTYgMTQgMCA3IDYgMTEgMTQgMTFzMTQtNCAxNC0xMWMwLTctNS0xMC02LTE0LTEtNS0zLTEwLTgtMTB6IiBmaWxsPSIjOWNjYzRhIi8+PHBhdGggZD0iTTE4IDIyYy0yIDMtNCA2LTQgMTAgMCAzIDEgNSAzIDctMS03IDAtMTIgMS0xN3oiIGZpbGw9IiNjNGUyODQiIG9wYWNpdHk9Ii43Ii8+PHBhdGggZD0iTTI0IDlWNCIgc3Ryb2tlPSIjNmI0YTJiIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTI1IDZjMy0zIDgtMiA5IDAtMyAzLTcgMy05IDB6IiBmaWxsPSIjNWFhODQ1Ii8+PC9zdmc+Cg==',
+    crab: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PGcgc3Ryb2tlPSIjYzk0NzJmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIj48cGF0aCBkPSJNMTIgMzBsLTYgM00xMiAzNGwtNSA1TTM2IDMwbDYgM00zNiAzNGw1IDVNMTQgMjZsLTYtMU0zNCAyNmw2LTEiLz48cGF0aCBkPSJNMTUgMjJsLTQtOE0zMyAyMmw0LTgiLz48L2c+PHBhdGggZD0iTTcgMTJjMC00IDQtNiA2LTRsLTIgMyA0IDFjMCAzLTMgNS02IDQtMSAwLTItMi0yLTR6TTQxIDEyYzAtNC00LTYtNi00bDIgMy00IDFjMCAzIDMgNSA2IDQgMSAwIDItMiAyLTR6IiBmaWxsPSIjZTI2MDNmIi8+PGVsbGlwc2UgY3g9IjI0IiBjeT0iMjkiIHJ4PSIxMyIgcnk9IjEwIiBmaWxsPSIjZTI2MDNmIi8+PGVsbGlwc2UgY3g9IjIxIiBjeT0iMjYiIHJ4PSI2IiByeT0iMy41IiBmaWxsPSIjZjA4YTZhIiBvcGFjaXR5PSIuNiIvPjxjaXJjbGUgY3g9IjIwIiBjeT0iMjAiIHI9IjIiIGZpbGw9IiMzMzMiLz48Y2lyY2xlIGN4PSIyOCIgY3k9IjIwIiByPSIyIiBmaWxsPSIjMzMzIi8+PC9zdmc+Cg==',
+    fish: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHBhdGggZD0iTTQgMjRjNi05IDE2LTEyIDI2LThsOC03djMwbC04LTdDMjAgMzYgMTAgMzMgNCAyNHoiIGZpbGw9IiM0ZjhmYzAiLz48cGF0aCBkPSJNOCAyNGM2LTYgMTMtOCAyMC02LTcgMC0xMyAyLTIwIDZ6IiBmaWxsPSIjOGJiYmUwIiBvcGFjaXR5PSIuOCIvPjxjaXJjbGUgY3g9IjEyIiBjeT0iMjIiIHI9IjIiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIxMiIgY3k9IjIyIiByPSIxIiBmaWxsPSIjMjIzIi8+PHBhdGggZD0iTTIwIDE5YzIgMyAyIDcgMCAxMCIgc3Ryb2tlPSIjM2E3OGE4IiBzdHJva2Utd2lkdGg9IjEuNiIgZmlsbD0ibm9uZSIvPjwvc3ZnPgo=',
+    box: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHBhdGggZD0iTTYgMTZsMTgtOCAxOCA4LTE4IDh6IiBmaWxsPSIjZTdjMDhhIi8+PHBhdGggZD0iTTYgMTZ2MjBsMTggOFYyNHoiIGZpbGw9IiNjOTlhNWIiLz48cGF0aCBkPSJNNDIgMTZ2MjBsLTE4IDhWMjR6IiBmaWxsPSIjYjU4NjRhIi8+PHBhdGggZD0iTTE1IDEybDE4IDh2NmwtNC0ydi00TDExIDE0eiIgZmlsbD0iI2YzZGNiNCIvPjwvc3ZnPgo=',
+  };
+  const SUB_ICON = 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KICA8ZGVmcz4KICAgIDxzdHlsZT4KICAgICAgLnN0MCB7IGZpbGw6ICNhZDc2MmQ7IH0KICAgICAgLnN0MSB7IGZpbGw6ICM1N2ExMWI7IH0KICAgICAgLnN0MiB7IGZpbGw6ICM0MDk5MTE7IH0KICAgICAgLnN0MyB7IGZpbGw6ICM5MzVmMjc7IH0KICAgICAgLnN0NCB7IGZpbGw6ICNhMDY5Mjc7IH0KICAgICAgLnN0NSB7IGZpbGw6ICM2NmFkMjE7IH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxnPgogICAgPHBhdGggY2xhc3M9InN0MSIgZD0iTTc2LDExLjNjLS4yLS4zLS40LS43LS42LTEtNi44LS44LTE0LjEsMi4xLTE5LjIsOC40cy00LjksOC4xLTUuNSwxMmMtLjctMy45LTEuNS03LjgtNC43LTExLjUtOC4yLTkuNC0yMi41LTEwLjgtMjkuNi01LjItNyw1LjYtNS4xLDE2LjMsNC4zLDIzLjgsNS4yLDQuMiwxMy45LDUuOSwyMC41LDYuNSw3LjgtMS43LDE1LjUtNC41LDIyLjgtOSw4LTUsMTUtMTMsMTItMjRaIi8+CiAgICA8cGF0aCBjbGFzcz0ic3QyIiBkPSJNODUsMTRjLTIuNS0yLTUuOS0zLjMtOS42LTMuNy4yLjMuNC43LjYsMSwzLDExLTQsMTktMTIsMjQtNy4zLDQuNS0xNSw3LjMtMjIuOCw5LDIuMy4yLDQuMy4zLDUuOS40bC00LjQsNDcuMWgxNi4ybC00LjctNDcuMWM2LjEtLjIsMTkuNS0xLjIsMjYuNi02LjksOS40LTcuNSwxMS4zLTE4LjEsNC4zLTIzLjhaIi8+CiAgICA8cGF0aCBjbGFzcz0ic3QwIiBkPSJNNjYuNCw3NS45Yy01LTEuOC0xMC41LTIuOS0xNi40LTIuOS0xNC4zLDAtMjYuOCw2LjEtMzQsMTUuNC0uNS43LS44LDEuNC0uOCwyLjEsMTksLjgsMzguNS0zLjcsNTEuMi0xNC43WiIvPgogICAgPHBhdGggY2xhc3M9InN0NCIgZD0iTTc0LjksODAuMmMtMi42LTEuNy01LjUtMy4yLTguNi00LjMtMTIuNywxMS0zMi4xLDE1LjQtNTEuMiwxNC43LS4xLDIuNCwyLjEsNC42LDUuMyw0LjZoNDMuOGM0LjktNCw4LjktOC45LDEwLjctMTVaIi8+CiAgICA8cGF0aCBjbGFzcz0ic3QzIiBkPSJNODQsODguNGMtMi40LTMuMS01LjUtNS45LTktOC4yLTEuOCw2LjEtNS45LDEwLjktMTAuNywxNWgxNS4zYzQuMiwwLDYuNy0zLjgsNC40LTYuN1oiLz4KICAgIDxlbGxpcHNlIGNsYXNzPSJzdDUiIGN4PSIyMyIgY3k9IjE2LjkiIHJ4PSI1LjIiIHJ5PSIzLjQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0zLjggNy4xKSByb3RhdGUoLTE2LjEpIi8+CiAgICA8ZWxsaXBzZSBjbGFzcz0ic3Q1IiBjeD0iMTcuNSIgY3k9IjIzLjQiIHJ4PSIxLjkiIHJ5PSIxLjgiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC01LjggNS44KSByb3RhdGUoLTE2LjEpIi8+CiAgPC9nPgo8L3N2Zz4=';
+
+  var KP = {
+    subtitle: '樹上熟成，蜜線自然生成',
+    temperature: '常溫',
+    /* Remarks split 之後那一段 */
+    remarks: '本商品採常溫出貨，收到後建議立即冷藏，以維持最佳風味。常溫可保存約一週，冷藏則可保存約兩週。隨著保存時間拉長，蘋果口感可能逐漸變鬆，喜歡鮮脆口感的朋友，建議於收到後 3～5 天內享用，口感最佳！',
+    remind: '若收到的商品有嚴重損傷，煩請於收到商品24小時內傳訊息至官方LINE，並拍下3張清楚的水果損傷處，將由專員為您處理。',
+    multi: '團購10組以上另有優惠，歡迎來電洽詢：02-27712900',
+    seasonMonths: '000000003332',   /* 0 沒有 1 少量 2 產季 3 盛產 */
+    seasonHidden: false,
+    sizeHidden: false,
+    sizeIcon: 'round',
+    sizes: [
+      { label: '6A', lines: ['3.8~4.6 兩/顆', '每盒 18 粒', '每顆約 $82'] },
+      { label: '7A', lines: ['4.6~5.4 兩/顆', '每盒 15 粒', '每顆約 $111'] },
+      { label: '8A', lines: ['5.4~6.2 兩/顆', '每盒 15 粒', '每顆約 $119'] }
+    ]
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  var FULL = '０１２３４５６７８９～－';
+  var HALF = '0123456789~-';
+  function half(t) {
+    return String(t || '').replace(/[０-９～－]/g, function (c) { return HALF[FULL.indexOf(c)]; });
+  }
+  var CN = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+  function num(t) { return CN[t] != null ? CN[t] : t; }
+
+  /* ── 副標題 ── */
+  var sub = $('kpSubtitle');
+  if (KP.subtitle) {
+    sub.innerHTML = '<img src="' + SUB_ICON + '" alt=""><span>' + esc(KP.subtitle) + '</span>';
+    sub.hidden = false;
+  }
+
+  /* ── 收到後怎麼保存：三條規則 ── */
+  var st = half(KP.remarks);
+  var act = st.match(/收到(?:貨)?後[^，。]*?(冷藏|冷凍|蒸煮|蒸熟)/);
+  var ACT = { 冷藏: '收到後立刻冷藏', 冷凍: '收到後立刻冷凍', 蒸煮: '收到後馬上蒸煮', 蒸熟: '收到後馬上蒸熟' };
+  $('kpStoreV').textContent = KP.temperature + '配送'
+    + (act ? ' → ' + ACT[act[1]] : '');
+
+  var chips = [];
+  var best = st.match(/(\d+\s*[~-]\s*\d+|\d+)\s*天內享用/);
+  var within = st.match(/([一二兩三\d]+)\s*日內食用/);
+  if (best) chips.push({ t: best[1].replace(/\s/g, '') + ' 天內最好吃', must: true });
+  else if (within) chips.push({ t: num(within[1]) + ' 天內吃完', must: true });
+  var re = /(常溫|冷藏|冷凍)[則可保存約\s]*([一二兩三四五六七八九十\d]+)\s*(週|天|日)/g, mm;
+  while ((mm = re.exec(st))) chips.push({ t: mm[1] + '約 ' + num(mm[2]) + ' ' + (mm[3] === '週' ? '週' : '天') });
+  $('kpStoreChips').innerHTML = chips.map(function (c) {
+    return '<span class="kp-chip' + (c.must ? ' is-must' : '') + '">' + esc(c.t) + '</span>';
+  }).join('');
+  $('kpStoreText').innerHTML = '<li>' + esc(KP.remarks) + '</li>';
+
+  /* ── 產季 ── */
+  var lv = KP.seasonMonths.split('').map(Number);
+  var now = new Date().getMonth();           /* 0-11 */
+  if (!KP.seasonHidden && lv.some(function (x) { return x > 0; })) {
+    $('kpSeasonTile').hidden = false;
+    $('kpSeasonBar').innerHTML = lv.map(function (v, i) {
+      return '<i data-lv="' + v + '"' + (i === now ? ' class="is-now"' : '') + '></i>';
+    }).join('');
+    $('kpSeasonMonths').innerHTML = lv.map(function (v, i) {
+      return '<span' + (i === now ? ' class="is-now"' : '') + '>' + (i + 1) + '</span>';
+    }).join('');
+    $('kpSeasonV').textContent = seasonText(lv, now);
+  }
+  function seasonText(lv, now) {
+    var all = lv.every(function (v) { return v >= 1; });
+    if (all) {
+      var top = lv.map(function (v, i) { return { v: v, m: i + 1 }; })
+        .filter(function (x) { return x.v === 3; }).map(function (x) { return x.m; });
+      return '全年都有' + (top.length ? '，' + top.join('、') + ' 月量最多' : '');
+    }
+    /* 從這個月往後找，直到遇到「沒有」為止，那就是產季的最後一個月。
+       跨年要繞回 1 月，不能直接取陣列裡最後一個有值的月份。 */
+    var head = lv[now] >= 3 ? '盛產中' : (lv[now] >= 1 ? '產季中' : '還沒到產季');
+    if (lv[now] === 0) {
+      for (var k = 1; k <= 12; k++) {
+        if (lv[(now + k) % 12] >= 1) return (now + 1) + ' 月：還沒到產季，' + ((now + k) % 12 + 1) + ' 月開始';
+      }
+      return (now + 1) + ' 月：還沒到產季';
+    }
+    var last = now;
+    for (var j = 1; j < 12; j++) {
+      var idx = (now + j) % 12;
+      if (lv[idx] === 0) break;
+      last = idx;
+    }
+    return (now + 1) + ' 月：' + head + '，產季到 ' + (last + 1) + ' 月';
+  }
+
+  /* ── 大小 ── */
+  var rows = KP.sizeHidden ? [] : KP.sizes.filter(function (r) { return r.label.trim(); });
+  if (rows.length) {
+    $('kpSizeTile').hidden = false;
+    var step = rows.length > 1 ? 16 / (rows.length - 1) : 0;
+    $('kpSizeRow').innerHTML = rows.map(function (r, i) {
+      var px = 28 + Math.round(step * i);
+      return '<div class="kp-size">'
+        + '<img src="' + SIZE_ICONS[KP.sizeIcon] + '" alt="" style="width:' + px + 'px;height:' + px + 'px">'
+        + '<b>' + esc(r.label) + '</b>'
+        + r.lines.filter(Boolean).slice(0, 3).map(function (t) { return '<div>' + esc(t) + '</div>'; }).join('')
+        + '</div>';
+    }).join('');
+  }
+
+  /* ── 貼心叮嚀：抓 N 小時內 ＋ N 張 ── */
+  var rm = half(KP.remind);
+  var hrs = rm.match(/(\d+)\s*小時內/), pics = rm.match(/(\d+)\s*張/);
+  if (hrs) {
+    document.querySelectorAll('.kp-hint').forEach(function (el) {
+      el.textContent = '📷 收到有損傷：' + hrs[1] + ' 小時內傳官方 LINE'
+        + (pics ? '，附 ' + pics[1] + ' 張照片' : '');
+      el.hidden = false;
+    });
+  }
+
+  /* ── 多盒優惠：抓 N 組以上 ＋ 電話，抓到就只留這一句 ── */
+  var mu = half(KP.multi);
+  var mb = mu.match(/(\d+)\s*(組|箱|盒)以上/), tel = mu.match(/0\d[\d-]{7,}/);
+  if (mb) {
+    document.querySelectorAll('.kp-multi').forEach(function (el) {
+      el.innerHTML = '📦 一次買 <b>' + mb[1] + ' ' + mb[2] + '以上</b>另有優惠'
+        + (tel ? '，來電洽詢 ' + esc(tel[0]) : '');
+      el.hidden = false;
+      /* 原文不重複：把同一塊裡那一行原文收起來 */
+      var p = el.parentNode;
+      var kids = [].slice.call(p.children);
+      var at = kids.indexOf(el);
+      for (var i = at + 1; i < kids.length; i++) {
+        var t = kids[i].textContent.trim();
+        if (/多盒優惠|出貨日期/.test(t)) break;
+        if (t === '．' || /以上另有優惠/.test(t)) kids[i].style.display = 'none';
+      }
+    });
+  }
+})();
 </script>
 </body>
 </html>
