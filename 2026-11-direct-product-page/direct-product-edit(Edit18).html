@@ -292,8 +292,12 @@
   .sec hr + .sec-h { margin-top: 4px; }
   .opt-sublabel { font-weight: 700; font-size: 13px; color: #606266; }
   /* 檢驗報告那一段的內容包在 col-6 / col-12 裡，Bootstrap 的 col 自帶 15px 左內距，
-     所以整塊比同一張卡的其他欄位往右退 15px。pr-0 只收了右邊，左邊要自己收。 */
-  .sec .form-group > [class*="col-"].pr-0 { padding-left: 0; }
+     所以整塊比同一張卡的其他欄位往右退 15px。pr-0 只收了右邊，左邊要自己收。
+     只收貼齊左緣的那幾欄：第三方那一欄、無毒農的標題列、標題列下面的第一欄。
+     最後那一欄（選擇檔案）要留著，那 15px 是它跟檢驗紀錄方塊之間的縫。 */
+  .sec .form-group > .col-6.pr-0:first-child,
+  .sec .form-group > .col-12.pr-0,
+  .sec .form-group > .col-12.pr-0 + .col-6.pr-0 { padding-left: 0; }
 
   /* 儲位那幾欄靠右，配送溫層留在左邊 */
   .form-row > .ml-auto { margin-left: auto; }
