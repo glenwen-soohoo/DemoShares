@@ -392,9 +392,90 @@
   .ds-icon { width: 40px; height: 40px; border: 1px solid var(--ds-border); border-radius: 4px; background: #fff; cursor: pointer; display: grid; place-items: center; padding: 4px; }
   .ds-icon.on { border-color: var(--ds-green); box-shadow: 0 0 0 2px var(--ds-green-soft); }
   .ds-icon img { max-width: 100%; max-height: 100%; }
+  .ds-remind-text { display: inline-flex; align-items: center; gap: 8px; }
+  .ds-remind-text .form-control { width: 116px; resize: none; margin: 0; }
+  .ds-icon-controls { flex-wrap: nowrap; align-items: center; }
+  .ds-icon-controls button, .ds-table .ds-spec-note { white-space: nowrap; }
+  .ds-custom-icon { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ds-custom-icon img { flex: none; width: 32px; height: 32px; object-fit: contain; }
+  .ds-custom-icon span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ds-dialog {
+    width: min(480px, calc(100% - 32px)); max-height: calc(100% - 32px);
+    padding: 0; border: 0; border-radius: 8px;
+    font-family: var(--gox-font-family, 'Noto Sans TC', sans-serif);
+    color: #303133; background: #fff; box-shadow: 0 8px 40px rgba(0,0,0,.3);
+  }
+  .ds-dialog.ds-picker { width: min(560px, calc(100% - 32px)); }
+  .ds-dialog::backdrop { background: rgba(0,0,0,.45); }
+  .ds-dialog-head, .ds-dialog-foot { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
+  .ds-dialog-head { justify-content: space-between; background: #008000; color: #fff; }
+  .ds-dialog-head h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  .ds-dialog-close { border: 0; background: transparent; color: inherit; padding: 0 4px; font-size: 24px; line-height: 1; cursor: pointer; }
+  .ds-dialog-body { padding: 16px; }
+  .ds-dialog-body p { margin: 0; }
+  .ds-dialog-foot { justify-content: flex-end; border-top: 1px solid #dcdfe6; }
+  .ds-dialog-foot .btn { font: inherit; font-size: 14px; padding: 4px 12px; }
+  .ds-picker-menu {
+    margin-top: 4px;
+    max-height: min(192px, 30vh); overflow: auto; background: #fff;
+    border: 1px solid #dcdfe6; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.08);
+  }
+  .ds-picker-menu[hidden] { display: none; }
+  .ds-picker-option { display: flex; align-items: baseline; gap: 8px; padding: 8px 12px; cursor: pointer; }
+  .ds-picker-option small { flex: 0 0 56px; }
+  .ds-picker-option span { overflow-wrap: anywhere; }
+  .ds-picker-option + .ds-picker-option { border-top: 1px solid #dcdfe6; }
+  .ds-picker-option:hover, .ds-picker-option[aria-selected="true"] { background: #d7f4da; }
+  .ds-picker-option small { color: #606266; }
+  .ds-dialog-body .ds-picker-empty { padding: 8px 12px; color: #606266; }
+  .ds-dialog-body .ds-picker-selected { margin-top: 8px; color: #606266; }
+  .ds-custom-icon[hidden], .ds-picker-empty[hidden], .ds-picker-selected[hidden] { display: none; }
   .ds-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
   .ds-table th { text-align: left; font-weight: 400; color: var(--ds-muted); font-size: 12px; padding: 0 4px 4px; }
   .ds-table td { padding: 0 4px 8px; vertical-align: top; }
+
+
+  /* 重點區文案（2026-12-03 改成欄位） */
+  .hl-in { width: 100%; max-width: 100%; }
+  /* 欄位前面的灰字：每一句開頭都一樣的字抽出來，欄位只存後半段 */
+  .hl-prefix { display: flex; align-items: center; gap: 8px; }
+  .hl-prefix > span { font-size: 13px; color: var(--ds-muted); white-space: nowrap; }
+  /* 快速選項：小一號的灰底圓角，跟白底方框的輸入欄一眼分得出來 */
+  .hl-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 16px; }
+  .hl-quick button {
+    border: 1px solid transparent; border-radius: 12px; background: #f0f2f1;
+    color: #606266; font: inherit; font-size: 12px; line-height: 1.4;
+    padding: 4px 11px; cursor: pointer; white-space: nowrap;
+  }
+  .hl-quick button:hover { background: #e4ebe4; color: #1da93b; }
+  .hl-quick button.is-on { background: var(--ds-green-soft); border-color: var(--ds-green); color: #1da93b; }
+  /* 常溫／冷藏／冷凍三欄一行 */
+  .hl-durs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .hl-durs label { display: block; margin: 0; font-weight: 400; }
+  .hl-durs label > span { display: block; font-size: 12px; color: var(--ds-muted); margin-bottom: 2px; }
+  .hl-durs input.is-active { border-color: var(--ds-green); box-shadow: 0 0 0 2px var(--ds-green-soft); }
+  /* 右欄的前台預覽 */
+  .hl-pv-main { font-size: 15px; font-weight: 700; color: #263029; min-height: 22px; }
+  .hl-pv-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .hl-pv-tags span { background: #fff; border: 1px solid var(--ds-border); border-radius: 4px;
+    padding: 2px 8px; font-size: 12px; color: #303133; }
+  .hl-pv-empty { color: var(--ds-muted); font-weight: 400; font-size: 13px; }
+  /* 這一欄的預覽框照內容長高就好。.ds-pv 本來帶 height:100%，
+     會把整欄撐滿、把底下的叮嚀與多盒推到最下面，中間空一大塊。 */
+  .hl-pv { height: auto; }
+  /* 叮嚀與多盒的偵測結果：自己一個綠框，接在前台預覽下面 */
+  .hl-detect-box {
+    margin-top: 12px; padding: 12px;
+    background: #f7f9f7; border: 1px solid var(--ds-green); border-radius: 8px;
+  }
+  .hl-detect-k { font-size: 13px; font-weight: 700; color: #303133; }
+  .hl-detect div { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px;
+    align-items: start; font-size: 12px; padding: 6px 0; border-top: 1px solid #ebeef5; }
+  .hl-detect b { font-weight: 700; }
+  .hl-detect .ok b { color: var(--ds-green-dark); }
+  .hl-detect .no b { color: #f56c6c; }
+  .hl-detect .nm { color: var(--ds-muted); display: block; }
+  .hl-detect .no .val { color: #f56c6c; }
 
   /* 重點區預覽的明細 */
   .ds-preview .ds-body { padding: 8px 16px 12px; }
@@ -436,7 +517,12 @@
 </aside>
 
 <main class="gox-content">
-<form>
+<form id="demoProductForm">
+  <div class="ds-btns">
+    <a class="btn btn-sm btn-outline-secondary" id="demoProductMode" href="?mode=create">新增商品</a>
+    <button type="submit" class="btn btn-sm btn-primary">儲存</button>
+    <span id="demoSaveResult" role="status"></span>
+  </div>
   <!-- 既有區塊：Edit18.cshtml:105-462「產品基本資訊」卡，整段逐字還原 -->
   <div class="row product-info-wrap">
     <div class="card w-100">
@@ -861,7 +947,7 @@
       <div class="form-row no-rule">
         <div class="form-group col-6">
           <label for="RemindText">上架提醒文字</label>
-          <span style="display: flex;">預計 <textarea class="form-control" style="width: 116px;" rows="1" cols="10" id="RemindText" name="RemindText"></textarea> 採收</span>
+          <span class="ds-remind-text"><span>預計</span><textarea class="form-control" rows="1" cols="10" id="RemindText" name="RemindText"></textarea><span>採收</span></span>
         </div>
       </div>
 
@@ -905,7 +991,6 @@
             <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCopySeason">從其他商品複製產季</button>
             <button type="button" class="btn btn-sm btn-outline-danger" id="btnClearSeason">全部清空</button>
           </div>
-          <small class="text-muted">勾了不顯示資料會保留。既有商品一次性補入時全部預設勾起來，採購確認一個取消一個</small>
         </div>
         <div class="form-group col-6">
           <div class="ds-pv">
@@ -925,12 +1010,17 @@
             <span class="ds-count" id="sizeCount">0 / 6 列</span>
           </label>
           <div class="ds-icons" id="iconPick"></div>
-          <div class="ds-btns">
+          <div class="ds-btns ds-icon-controls">
             <button type="button" class="btn btn-sm btn-outline-secondary" id="btnUploadIcon">上傳自訂圖示</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnResetIcon">改回預設圖示</button>
+            <input type="file" id="customIconFile" accept=".png,.jpg,.jpeg,.webp,.svg" hidden>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnResetIcon" hidden>改回預設圖示</button>
+            <div class="ds-custom-icon" id="customIconPreview" hidden>
+              <img id="customIconImage" alt="">
+              <span id="customIconName"></span>
+            </div>
           </div>
           <table class="ds-table">
-            <thead><tr><th style="width:20%">規格</th><th>說明 1</th><th>說明 2</th><th>說明 3</th><th style="width:40px"></th></tr></thead>
+            <thead><tr><th style="width:20%"><span class="ds-spec-note">規格 (沒填整列前台不顯示)</span></th><th>說明 1</th><th>說明 2</th><th>說明 3</th><th style="width:40px"></th></tr></thead>
             <tbody id="sizeBody"></tbody>
           </table>
           <div class="ds-btns">
@@ -938,7 +1028,6 @@
             <button type="button" class="btn btn-sm btn-outline-secondary" id="btnDerive">從規格說明帶入</button>
             <button type="button" class="btn btn-sm btn-outline-danger" id="btnClearSize">全部刪除</button>
           </div>
-          <small class="text-muted">規格沒填的列前台不顯示；所有說明都沒填時前台只顯示規格。圖示由小到大依序放大</small>
         </div>
         <div class="form-group col-4">
           <div class="ds-pv">
@@ -950,15 +1039,46 @@
       </div>
 
 
-      <details class="ds ds-preview" id="dashPv">
-        <summary>
-          <span class="ds-caret">▸</span>
-          <span class="ds-title">前台重點區預覽</span>
-          <span class="ds-sub">抓到 <b id="catchN">0</b> / 5 項</span>
-          <span class="ds-hint ds-toggle"></span>
-        </summary>
-        <div class="ds-body" id="catchBody"></div>
-      </details>
+      <!-- 新欄位：重點區文案。2026-12-03 需求變更。
+           原本是程式拿句型去解析保存方法三段自由文字，線上 1283 個上架中的產地直送商品實測，
+           平均只抓到 5 項裡的 1.83 項，跟保存有關的三項只有 17% 的商品抓得到任何一項，
+           所以保存這三項改由營運直接填。欄位規格見 1203_需求變更：保存三項改成欄位，叮嚀與多盒維持偵測。
+           快速選項的字與數字都是線上實際寫法的統計，滑過去會顯示有幾個商品這樣寫。 -->
+      <div class="form-row">
+        <div class="form-group col-7">
+          <label>重點區文案<span class="ds-count" id="hlCount">0 / 3 項</span></label>
+
+          <!-- 「收到後」三個字每一句開頭都一樣，抽成欄位前面的灰字，欄位只存後半段 -->
+          <div class="hl-prefix">
+            <span>收到後</span>
+            <input class="form-control hl-in" id="hlAction" maxlength="30" placeholder="怎麼做，沒填前台就不顯示這一行">
+          </div>
+          <div class="hl-quick" id="hlActPresets"></div>
+
+          <div class="hl-durs">
+            <label><span>常溫約</span><input class="form-control hl-in" id="hlDur0" data-lv="常溫" placeholder="沒填不顯示"></label>
+            <label><span>冷藏約</span><input class="form-control hl-in" id="hlDur1" data-lv="冷藏" placeholder="沒填不顯示"></label>
+            <label><span>冷凍約</span><input class="form-control hl-in" id="hlDur2" data-lv="冷凍" placeholder="沒填不顯示"></label>
+          </div>
+          <div class="hl-quick" id="hlDurPresets"></div>
+
+          <input class="form-control hl-in" id="hlEat" maxlength="30" placeholder="建議幾天內吃完，沒填前台就不顯示這一行">
+          <div class="hl-quick" id="hlEatPresets"></div>
+        </div>
+        <div class="form-group col-5">
+          <div class="ds-pv hl-pv">
+            <div class="ds-pv-k">前台長這樣</div>
+            <div class="hl-pv-main" id="hlPvMain"></div>
+            <div class="hl-pv-tags" id="hlPvTags"></div>
+          </div>
+          <!-- 叮嚀與多盒：線上這兩段幾乎都是同一句罐頭文案（多盒 1137 個有填的裡面 979 個同兩句，
+               叮嚀前三句被用了 1900 多次），規則抓得到，所以維持自動偵測，不開欄位給營運填。 -->
+          <div class="hl-detect-box">
+            <div class="hl-detect-k">叮嚀與多盒文案<span class="ds-count">自動偵測</span></div>
+            <div class="hl-detect" id="hlDetect"></div>
+          </div>
+        </div>
+      </div>
 
       <!-- 既有區塊：食農卡片，來自 Areas/GoX/Views/Product/_FoodCardPicker.cshtml（新增頁、編輯頁共用）
            原本在排序下面，這一版跟著收進產地直送設定（卡片綁的是產地直送的商品）。
@@ -1080,6 +1200,34 @@
 </main>
 </div><!-- /gox-body -->
 </div><!-- /gox-page -->
+
+<dialog class="ds-dialog" id="editMessage" aria-labelledby="editMessageTitle" aria-describedby="editMessageText">
+  <div class="ds-dialog-head"><h2 id="editMessageTitle"></h2><button type="button" class="ds-dialog-close" data-dialog-close aria-label="關閉">×</button></div>
+  <div class="ds-dialog-body"><p id="editMessageText"></p></div>
+  <div class="ds-dialog-foot">
+    <button type="button" class="btn btn-sm btn-outline-secondary" id="editMessageCancel" data-dialog-close>取消</button>
+    <button type="button" class="btn btn-sm btn-primary" id="editMessageConfirm">確定</button>
+  </div>
+</dialog>
+
+<dialog class="ds-dialog ds-picker" id="seasonPicker" aria-labelledby="seasonPickerTitle">
+  <div class="ds-dialog-head"><h2 id="seasonPickerTitle">從其他商品複製產季</h2><button type="button" class="ds-dialog-close" data-dialog-close aria-label="關閉">×</button></div>
+  <div class="ds-dialog-body">
+    <label for="seasonSearch">商品名稱或編號</label>
+    <div class="ds-picker-search" id="seasonSearchWrap">
+      <input class="form-control" type="search" id="seasonSearch" placeholder="輸入商品名稱或編號" autocomplete="off" role="combobox" aria-controls="seasonResults" aria-expanded="false" aria-autocomplete="list">
+      <div class="ds-picker-menu" id="seasonMenu" hidden>
+        <div id="seasonResults" role="listbox" aria-label="符合的商品"></div>
+        <p class="ds-picker-empty" id="seasonEmpty" role="status" hidden>找不到符合的商品</p>
+      </div>
+    </div>
+    <p class="ds-picker-selected" id="seasonSelected" role="status" hidden></p>
+  </div>
+  <div class="ds-dialog-foot">
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-dialog-close>取消</button>
+    <button type="button" class="btn btn-sm btn-primary" id="applySeasonCopy" disabled>複製產季</button>
+  </div>
+</dialog>
 
 <script>
 /* demo 專用：選「VIP等級」才顯示限定會員等級那一塊，跟真站一樣
@@ -1210,17 +1358,46 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
   var levels = '000000003332'.split('').map(Number);   // 梨山蜜蘋果：9-11 盛產、12 產季
   var seasonSource = '由銷售資料補入';
   var sizeIcon = 'round';
-  var iconCustom = false;
+  var customIcon = null;
+  var iconRequest = 0;
+  var creating = new URLSearchParams(location.search).get('mode') === 'create';
+  var storageKey = 'dev4086.product.' + (creating ? 'create' : 'edit');
+  var productFields = ['Name', 'Type', 'Subtitle', 'Specification', 'Remarks', 'Remind', 'LargeDiscount', 'RemindText'];
+  var savedProduct = null;
+  try { savedProduct = JSON.parse(localStorage.getItem(storageKey)); } catch (_) {}
+  if (creating) {
+    var modeLink = $('demoProductMode');
+    modeLink.href = location.pathname;
+    modeLink.textContent = '返回商品編輯';
+    document.title = '後台新增商品・產地直送設定提案';
+    productFields.filter(function (id) { return id !== 'Type'; }).forEach(function (id) { $(id).value = ''; });
+    $('SeasonHidden').checked = true;
+  }
   var sizeRows = [
     { label: '6A', lines: ['3.8~4.6 兩/顆', '每盒 18 粒', '每顆約 $82'] },
     { label: '7A', lines: ['4.6~5.4 兩/顆', '每盒 15 粒', '每顆約 $111'] },
     { label: '8A', lines: ['5.4~6.2 兩/顆', '每盒 15 粒', '每顆約 $119'] }
   ];
+  if (creating) {
+    levels = Array(12).fill(0);
+    seasonSource = '無設定';
+    sizeRows = [];
+  }
+  if (savedProduct) {
+    Object.entries(savedProduct.fields).forEach(function ([id, value]) { if ($(id)) $(id).value = value; });
+    levels = savedProduct.levels;
+    seasonSource = savedProduct.seasonSource;
+    sizeRows = savedProduct.sizeRows;
+    sizeIcon = savedProduct.sizeIcon;
+    customIcon = savedProduct.customIcon;
+    $('SeasonHidden').checked = savedProduct.seasonHidden;
+    $('SizeHidden').checked = savedProduct.sizeHidden;
+  }
   /* 「從其他商品複製產季」的來源，真站是查商品名稱或編號 */
   var OTHERS = [
-    { label: '紅妃木瓜', code: '223222202332' },
-    { label: '無花果', code: '000003332222' },
-    { label: '茂谷柑（跨年產季）', code: '320000000023' }
+    { id: '58142', label: '紅妃木瓜', code: '223222202332' },
+    { id: '60181', label: '無花果', code: '000003332222' },
+    { id: '70356', label: '茂谷柑', code: '320000000023' }
   ];
 
   /* ── 類別連動：產地直送展開，其他產線收起來 ── */
@@ -1268,7 +1445,8 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
     } else {
       var lv = levels[nowMonth - 1];
       var state = lv === 3 ? '盛產中' : (lv >= 1 ? '產季中' : '非產季');
-      var last = Math.max.apply(null, [0].concat(ms.filter(function (m) { return levels[m - 1] >= 1 && m >= nowMonth; })));
+      var last = nowMonth;
+      while (lv > 0 && levels[last % 12] > 0) last = last % 12 + 1;
       v.textContent = nowMonth + ' 月：' + state + (lv >= 1 && last ? '，產季到 ' + last + ' 月' : '');
     }
   }
@@ -1294,10 +1472,25 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
     $('sizeCount').textContent = sizeRows.length + ' / ' + MAX_ROWS + ' 列';
     $('btnAddRow').disabled = sizeRows.length >= MAX_ROWS;
 
-    $('iconPick').innerHTML = ICON_LIST.map(function (o) {
-      return '<button type="button" class="ds-icon' + (!iconCustom && o.k === sizeIcon ? ' on' : '') + '" data-icon="' + o.k + '" title="' + o.n + '"><img src="' + SIZE_ICONS[o.k] + '" alt="' + o.n + '"></button>';
-    }).join('') + (iconCustom ? '<span class="text-muted" style="align-self:center;font-size:12px">使用自訂圖示</span>' : '');
+    renderIcons();
+    renderSizePreview();
+  }
 
+  function renderIcons() {
+    $('iconPick').querySelectorAll('.ds-icon').forEach(function (button) {
+      var selected = !customIcon && button.dataset.icon === sizeIcon;
+      button.classList.toggle('on', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    $('customIconPreview').hidden = !customIcon;
+    $('btnResetIcon').hidden = !customIcon;
+    $('btnUploadIcon').textContent = customIcon ? '更換自訂圖示' : '上傳自訂圖示';
+    $('customIconName').textContent = customIcon ? '目前圖示：' + customIcon.name : '';
+    if (customIcon) $('customIconImage').src = customIcon.url;
+    else $('customIconImage').removeAttribute('src');
+  }
+
+  function renderSizePreview() {
     var items = $('SizeHidden').checked ? [] : sizeRows.filter(function (r) { return r.label.trim(); });
     $('pvSizes').hidden = items.length === 0;
     $('pvSizeEmpty').hidden = items.length !== 0;
@@ -1306,81 +1499,291 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
       $('pvSizes').innerHTML = '';
       return;
     }
-    var icon = SIZE_ICONS[sizeIcon] || SIZE_ICONS.box;
+    var icon = customIcon ? customIcon.url : SIZE_ICONS[sizeIcon];
     var anyLine = items.some(function (it) { return it.lines.some(function (l) { return l.trim(); }); });
     $('pvSizes').innerHTML = items.map(function (it, i) {
       var px = items.length === 1 ? 30 : Math.round(18 + 14 * (i / (items.length - 1)));
       var ls = anyLine ? it.lines.filter(function (l) { return l.trim(); }).map(esc).join('<br>') : '';
-      return '<div class="ds-pv-size"><img src="' + icon + '" style="width:' + px + 'px;height:' + px + 'px"><b>' + esc(it.label) + '</b>' + ls + '</div>';
+      return '<div class="ds-pv-size"><img src="' + icon + '" alt="" style="width:' + px + 'px;height:' + px + 'px"><b>' + esc(it.label) + '</b>' + ls + '</div>';
     }).join('');
   }
 
-  /* 從規格說明帶入。⚠ 需求沒寫這條規則，這是提案版，認得三種行首寫法。
-     紅妃木瓜那種分「夏季/秋冬」兩段寫的，會帶出重複的規格名，需求要定案怎麼處理。 */
+  /* Specification 是商品層級的單一文字欄。僅解析可辨認的行首規格，保留後面的原文。 */
   function deriveSizes(specText) {
-    var out = [];
-    lines(specText).forEach(function (raw) {
-      if (out.length >= MAX_ROWS) return;
-      var line = half(raw), label = '', rest = '', m;
-      if ((m = line.match(/^【(.+?)】(.*)$/))) { label = m[1]; rest = m[2]; }
-      else if ((m = line.match(/^([0-9]{1,2}[A-Za-z]{1,2})\((.+?)\)[-\u2212\uFF0D]?(.*)$/))) { label = m[1]; rest = m[2] + '，' + m[3]; }
-      else if ((m = line.match(/^(\d+\s*[斤台公兩克]{0,2}裝|\d+[A-Za-z]{1,2})(.*)$/))) { label = m[1].replace(/\s/g, ''); rest = m[2]; }
-      else return;
-      var parts = rest.split(/[，,、]/).map(function (s) {
-        return s.replace(/[()（）]/g, '').replace(/^[-\u2212\uFF0D±\s]+/, '').trim();
-      }).filter(Boolean).slice(0, 3);
-      if (label) out.push({ label: label, lines: [parts[0] || '', parts[1] || '', parts[2] || ''] });
-    });
-    return out;
+    var rows = [];
+    for (var raw of lines(specText)) {
+      var match = raw.match(/^【([^】]+)】(.*)$/)
+        || raw.match(/^([0-9０-９]{1,2}[A-Za-z]{1,2})(?=[\s(（:：\-－–—]|$)(.*)$/)
+        || raw.match(/^([0-9０-９]+\s*[斤台公兩克]{0,2}裝)(.*)$/);
+      if (!match) continue;
+      rows.push({ label: match[1].trim(), lines: [match[2].trim(), '', ''] });
+      if (rows.length === MAX_ROWS) break;
+    }
+    return rows;
   }
 
   /* ── 重點區預覽：五條抓字規則，跟前台同一套 ── */
-  function catches() {
-    var st = half(lines($('Remarks').value).join(''));
-    var rm = half(lines($('Remind').value).join(''));
-    var mu = half($('LargeDiscount').value);
-    var out = [];
-    var act = st.match(/收到(?:貨)?後[^，。]*?(冷藏|冷凍|蒸煮|蒸熟)/);
-    out.push({ nm: '保存：動作', ok: !!act,
-      val: act ? { 冷藏: '收到後立刻冷藏', 冷凍: '收到後立刻冷凍', 蒸煮: '收到後馬上蒸煮', 蒸熟: '收到後馬上蒸熟' }[act[1]] : '沒抓到',
-      fix: '保存方法要有「收到後…冷藏」這種寫法，而且「收到後」跟動作之間不能隔逗號或句號。' });
-    var keep = [];
-    var re = /(常溫|冷藏|冷凍)[則可保存約\s]*([一二兩三四五六七八九十\d]+)\s*(週|天|日)/g, mm;
-    while ((mm = re.exec(st))) keep.push(mm[1] + '約 ' + num(mm[2]) + ' ' + (mm[3] === '週' ? '週' : '天'));
-    out.push({ nm: '保存：可放多久', ok: keep.length > 0, val: keep.length ? keep.join('、') : '沒抓到',
-      fix: '保存方法要寫「常溫可保存約一週」「冷藏則可保存約兩週」這種句型。' });
-    var best = st.match(/(\d+\s*[~-]\s*\d+|\d+)\s*天內享用/);
-    var within = st.match(/([一二兩三\d]+)\s*日內食用/);
-    out.push({ nm: '保存：吃完期限', ok: !!(best || within),
-      val: best ? best[1].replace(/\s/g, '') + ' 天內最好吃' : (within ? num(within[1]) + ' 天內吃完' : '沒抓到'),
-      fix: '保存方法要寫「3～5 天內享用」或「2 日內食用」。寫成「3天內食用完畢」抓不到。' });
-    var hrs = rm.match(/(\d+)\s*小時內/), pics = rm.match(/(\d+)\s*張/);
-    out.push({ nm: '叮嚀重點', ok: !!hrs,
-      val: hrs ? '收到有損傷：' + hrs[1] + ' 小時內傳官方 LINE' + (pics ? '，附 ' + pics[1] + ' 張照片' : '') : '沒抓到',
-      fix: '貼心叮嚀要有「24 小時內」跟「3 張」這兩個數字。' });
-    var mb = mu.match(/(\d+)\s*(組|箱|盒)以上/), tel = mu.match(/0\d[\d-]{7,}/);
-    out.push({ nm: '多盒重點', ok: !!mb,
-      val: mb ? '一次買 ' + mb[1] + ' ' + mb[2] + '以上另有優惠' + (tel ? '（' + tel[0] + '）' : '') : '沒抓到',
-      fix: '多盒優惠要寫「10 組以上」這種句型，電話一起寫在同一欄。' });
-    return out;
+  /* 重點區文案。括號裡的數字是 2026-12-03 線上 1283 個商品的統計，
+     用來決定快速選項要放哪幾個、排序怎麼排。時間一律由小排到大。 */
+  var ACT_PRESETS = [
+    ['先開箱檢查', 472], ['立刻冷藏', 441], ['放常溫通風處', 386],
+    ['常溫後熟，軟了再冷藏', 245], ['用報紙包好再冷藏', 172], ['立刻冷凍', 42]
+  ];
+  var DUR_PRESETS = [
+    ['1-2 天', 47], ['1-3 天', 31], ['3-5 天', 28], ['4-5 天', 31],
+    ['5-7 天', 28], ['7-10 天', 43], ['2 週', 14], ['半個月', 29], ['1 個月', 7]
+  ];
+  // 兩種句型，各給三個最常見的天數區間；其他天數營運自己打
+  var EAT_PRESETS = [
+    ['1~2 天最好吃', 52], ['3~5 天最好吃', 311], ['5~7 天最好吃', 68],
+    ['3 天內享用完畢', 55], ['5 天內享用完畢', 46], ['7 天內享用完畢', 21]
+  ];
+  var durIds = ['hlDur0', 'hlDur1', 'hlDur2'];
+  var activeDur = 'hlDur0';
+
+  function quickBtn(box, label, hint, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    if (hint) b.title = hint;
+    b.addEventListener('click', onClick);
+    box.appendChild(b);
+    return b;
   }
-  function renderCatches() {
-    var list = catches();
-    $('catchN').textContent = list.filter(function (c) { return c.ok; }).length;
-    $('catchBody').innerHTML = list.map(function (c) {
-      return '<div class="ds-catch ' + (c.ok ? 'ok' : 'no') + '"><b>' + (c.ok ? '✓' : '✕') + '</b>'
-        + '<span class="nm">' + c.nm + '</span><span><span class="val">' + esc(c.val) + '</span>'
-        + (c.ok ? '' : '<div class="fix">怎麼改：' + esc(c.fix) + '</div>') + '</span></div>';
+
+  function fillOrClear(id, text) {
+    var el = $(id);
+    el.value = (el.value === text) ? '' : text;
+    renderHighlight();
+  }
+
+  function buildPresets() {
+    ACT_PRESETS.forEach(function (p) {
+      quickBtn($('hlActPresets'), p[0], '線上有 ' + p[1] + ' 個商品這樣寫',
+        function () { fillOrClear('hlAction', p[0]); });
+    });
+    // 填進「現在選到的那一欄」，所以要先知道游標在常溫還是冷藏
+    DUR_PRESETS.forEach(function (p) {
+      quickBtn($('hlDurPresets'), p[0], '線上有 ' + p[1] + ' 個商品寫這個長度',
+        function () { fillOrClear(activeDur, p[0]); });
+    });
+    EAT_PRESETS.forEach(function (p) {
+      quickBtn($('hlEatPresets'), p[0], '線上有 ' + p[1] + ' 個商品寫這個天數',
+        function () { fillOrClear('hlEat', p[0]); });
+    });
+    durIds.forEach(function (id) {
+      // 點到哪一欄，快速選項就填哪一欄。focus 跟 click 都綁：
+      // 用鍵盤 Tab 過去只有 focus，而有些情況下（例如視窗不是作用中的那一個）focus 不會發。
+      ['focus', 'click'].forEach(function (ev) {
+        $(id).addEventListener(ev, function () { activeDur = id; markActiveDur(); renderHighlight(); });
+      });
+      $(id).addEventListener('input', function () { activeDur = id; markActiveDur(); renderHighlight(); });
+    });
+    markActiveDur();
+  }
+
+  function markActiveDur() {
+    durIds.forEach(function (id) { $(id).classList.toggle('is-active', id === activeDur); });
+  }
+
+  /* 叮嚀與多盒維持自動偵測：線上這兩段幾乎都是同一句罐頭文案，規則抓得到 */
+  function detect() {
+    var rm = half($('Remind').value), mu = half($('LargeDiscount').value);
+    var hrs = rm.match(/(\d+)\s*小時內/), pics = rm.match(/(\d+)\s*張/);
+    var mb = mu.match(/(\d+)\s*(組|箱|盒)以上/), tel = mu.match(/0\d[\d-]{7,}/);
+    return [
+      { nm: '叮嚀重點', ok: !!(hrs && pics),
+        val: (hrs && pics) ? '收到有損傷：' + hrs[1] + ' 小時內傳官方 LINE，附 ' + pics[1] + ' 張照片' : '沒偵測到',
+        fix: '貼心叮嚀要有「24 小時內」跟「3 張」這兩個數字。' },
+      { nm: '多盒重點', ok: !!(mb && tel),
+        val: (mb && tel) ? '一次買 ' + mb[1] + ' ' + mb[2] + '以上另有優惠，來電洽詢 ' + tel[0] : '沒偵測到',
+        fix: '多盒優惠要寫「10 組以上」這種句型，電話寫在同一欄。' }
+    ];
+  }
+
+  function renderHighlight() {
+    var act = $('hlAction').value.trim();
+    var eat = $('hlEat').value.trim();
+    var durs = durIds.map(function (id) {
+      return { lv: $(id).dataset.lv, v: $(id).value.trim() };
+    }).filter(function (d) { return d.v; });
+
+    var tempSel = $('TemperatureTypeId');
+    var temp = (tempSel && tempSel.selectedIndex > -1) ? tempSel.options[tempSel.selectedIndex].text : '';
+    // 欄位只存後半段，「收到後」是前台固定補上去的
+    var head = [(temp && temp.indexOf('選擇') < 0) ? temp + '配送' : '',
+                act ? '收到後' + act : ''].filter(Boolean).join(' → ');
+    $('hlPvMain').innerHTML = head ? esc(head)
+      : '<span class="hl-pv-empty">沒填，前台這一行不出現</span>';
+
+    var tags = [];
+    if (eat) tags.push(eat);
+    durs.forEach(function (d) { tags.push(d.lv + '約 ' + d.v); });
+    $('hlPvTags').innerHTML = tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
+
+    var list = detect();
+    $('hlDetect').innerHTML = list.map(function (c) {
+      return '<div class="' + (c.ok ? 'ok' : 'no') + '"><b>' + (c.ok ? '✓' : '✕') + '</b>'
+        + '<span><span class="nm">' + c.nm + '</span><span class="val">' + esc(c.val) + '</span>'
+        + (c.ok ? '' : '<span class="val">' + esc(c.fix) + '</span>') + '</span></div>';
+    }).join('');
+
+    $('hlCount').textContent = ((act ? 1 : 0) + (durs.length ? 1 : 0) + (eat ? 1 : 0)) + ' / 3 項';
+
+    [['hlActPresets', act], ['hlEatPresets', eat]].forEach(function (pair) {
+      [].forEach.call($(pair[0]).children, function (b) {
+        b.classList.toggle('is-on', b.textContent === pair[1]);
+      });
+    });
+    var cur = $(activeDur).value.trim();
+    [].forEach.call($('hlDurPresets').children, function (b) {
+      b.classList.toggle('is-on', b.textContent === cur);
+    });
+  }
+
+  var messageAction = null;
+  var selectedSeason = null;
+  var activeResult = -1;
+
+  function showMessage(title, text, confirmLabel, action) {
+    messageAction = action || null;
+    $('editMessageTitle').textContent = title;
+    $('editMessageText').textContent = text;
+    $('editMessageConfirm').textContent = confirmLabel;
+    $('editMessageConfirm').classList.toggle('btn-danger', !!action);
+    $('editMessageConfirm').classList.toggle('btn-primary', !action);
+    $('editMessageCancel').hidden = !action;
+    $('editMessage').showModal();
+    (action ? $('editMessageCancel') : $('editMessageConfirm')).focus();
+  }
+
+  function selectSeason(product) {
+    selectedSeason = product;
+    $('applySeasonCopy').disabled = !product;
+    $('seasonSelected').hidden = !product;
+    $('seasonSelected').textContent = product ? '已選擇：' + product.label + '（#' + product.id + '）' : '';
+  }
+
+  function seasonQuery() {
+    return half($('seasonSearch').value).trim().replace(/^#\s*/, '').toLowerCase();
+  }
+
+  function closeSeasonMenu() {
+    activeResult = -1;
+    $('seasonMenu').hidden = true;
+    $('seasonSearch').removeAttribute('aria-activedescendant');
+    $('seasonSearch').setAttribute('aria-expanded', 'false');
+  }
+
+  function renderSeasonResults() {
+    var query = seasonQuery();
+    var id = /^\d+$/.test(query) ? Number(query) : null;
+    var matches = OTHERS.filter(function (product) {
+      return Number(product.id) === id || product.label.toLowerCase().includes(query);
+    }).sort(function (a, b) { return Number(b.id) - Number(a.id); });
+    activeResult = -1;
+    var search = $('seasonSearch');
+    search.removeAttribute('aria-activedescendant');
+    search.setAttribute('aria-expanded', 'true');
+    $('seasonMenu').hidden = false;
+    $('seasonEmpty').hidden = matches.length !== 0;
+    $('seasonResults').innerHTML = matches.map(function (product) {
+      return '<div class="ds-picker-option" id="season-option-' + product.id + '" role="option" aria-selected="false" data-product-id="' + product.id + '">'
+        + '<small>#' + product.id + '</small><span>' + esc(product.label) + '</span></div>';
     }).join('');
   }
+
+  function chooseSeason(result) {
+    var product = OTHERS.find(function (item) { return item.id === result.dataset.productId; });
+    selectSeason(product);
+    $('seasonSearch').value = product.id;
+    closeSeasonMenu();
+    $('applySeasonCopy').focus();
+  }
+
+  function setCustomIcon(icon) {
+    if (customIcon && customIcon.url.startsWith('blob:')) URL.revokeObjectURL(customIcon.url);
+    customIcon = icon;
+    renderIcons();
+    renderSizePreview();
+  }
+
+  [$('editMessage'), $('seasonPicker')].forEach(function (dialog) {
+    dialog.addEventListener('click', function (e) {
+      if (e.target.closest('[data-dialog-close]')) dialog.close();
+    });
+  });
+  $('editMessageConfirm').addEventListener('click', function () {
+    var action = messageAction;
+    $('editMessage').close();
+    if (action) action();
+  });
+  $('editMessage').addEventListener('close', function () { messageAction = null; });
+
+  $('seasonSearch').addEventListener('input', function () {
+    selectSeason(null);
+    renderSeasonResults();
+  });
+  $('seasonSearch').addEventListener('focus', renderSeasonResults);
+  $('seasonSearch').addEventListener('click', function () {
+    if ($('seasonMenu').hidden) renderSeasonResults();
+  });
+  $('seasonPicker').addEventListener('click', function (e) {
+    if (!e.target.closest('#seasonSearchWrap')) closeSeasonMenu();
+  });
+  $('seasonPicker').addEventListener('close', closeSeasonMenu);
+  $('seasonResults').addEventListener('click', function (e) {
+    var result = e.target.closest('[data-product-id]');
+    if (result) chooseSeason(result);
+  });
+  $('seasonSearch').addEventListener('keydown', function (e) {
+    if (e.isComposing) return;
+    if (e.key === 'Escape' && !$('seasonMenu').hidden) {
+      e.preventDefault();
+      closeSeasonMenu();
+      return;
+    }
+    if (e.key === 'Tab') closeSeasonMenu();
+    if (['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key) && $('seasonMenu').hidden) {
+      renderSeasonResults();
+    }
+    var results = $('seasonResults').children;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      var query = seasonQuery();
+      var exact = /^\d+$/.test(query) ? $('season-option-' + Number(query)) : null;
+      var result = results[activeResult] || exact || (results.length === 1 ? results[0] : null);
+      if (result) chooseSeason(result);
+    } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length) {
+      e.preventDefault();
+      activeResult = Math.max(0, Math.min(results.length - 1, activeResult + (e.key === 'ArrowDown' ? 1 : -1)));
+      Array.from(results).forEach(function (item, index) {
+        item.setAttribute('aria-selected', String(index === activeResult));
+      });
+      this.setAttribute('aria-activedescendant', results[activeResult].id);
+      results[activeResult].scrollIntoView({ block: 'nearest' });
+    }
+  });
+  $('applySeasonCopy').addEventListener('click', function () {
+    if (!selectedSeason) return;
+    levels = selectedSeason.code.split('').map(Number);
+    seasonSource = '複製其他產品';
+    renderSeason();
+    $('seasonPicker').close();
+  });
 
   /* ── 綁事件 ── */
   $('Type').addEventListener('change', syncByType);
   $('Subtitle').addEventListener('input', renderSubtitle);
   $('SeasonHidden').addEventListener('change', renderSeason);
   $('SizeHidden').addEventListener('change', renderSizes);
-  ['Remarks', 'Remind', 'LargeDiscount'].forEach(function (id) {
-    var el = $(id); if (el) el.addEventListener('input', renderCatches);
+  ['hlAction', 'hlEat'].forEach(function (id) {
+    $(id).addEventListener('input', renderHighlight);
+  });
+  $('TemperatureTypeId').addEventListener('change', renderHighlight);
+  // 叮嚀與多盒是偵測出來的，改那兩欄文案預覽要跟著動
+  ['Remind', 'LargeDiscount'].forEach(function (id) {
+    var el = $(id); if (el) el.addEventListener('input', renderHighlight);
   });
 
   $('monGrid').addEventListener('click', function (e) {
@@ -1391,23 +1794,20 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
     renderSeason();
   });
   $('btnClearSeason').addEventListener('click', function () {
-    if (!confirm('把 12 個月全部設成「沒有」？')) return;
-    levels = Array(12).fill(0); seasonSource = '營運手動設定'; renderSeason();
+    showMessage('清空產季', '把 12 個月全部設成「沒有」？', '清空產季', function () {
+      levels = Array(12).fill(0);
+      seasonSource = '無設定';
+      renderSeason();
+    });
   });
   $('btnCopySeason').addEventListener('click', function () {
-    var list = OTHERS.map(function (o, i) { return (i + 1) + '. ' + o.label; }).join('\n');
-    var pick = prompt('輸入商品名稱或編號，帶入它的產季：\n' + list);
-    if (!pick) return;
-    var n = parseInt(pick, 10);
-    var found = (n >= 1 && n <= OTHERS.length) ? OTHERS[n - 1]
-      : OTHERS.filter(function (o) { return o.label.indexOf(pick.trim()) !== -1; })[0];
-    if (!found) { alert('找不到這個商品'); return; }
-    levels = found.code.split('').map(Number);
-    seasonSource = '營運手動設定';
-    renderSeason();
+    $('seasonSearch').value = '';
+    selectSeason(null);
+    $('seasonPicker').showModal();
+    $('seasonSearch').focus();
   });
 
-  $('sizeBody').addEventListener('input', function () { readRows(); renderSizes(); });
+  $('sizeBody').addEventListener('input', function () { readRows(); renderSizePreview(); });
   $('sizeBody').addEventListener('click', function (e) {
     if (!e.target.closest('.s-del')) return;
     var tr = e.target.closest('tr');
@@ -1418,26 +1818,96 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
     sizeRows.push({ label: '', lines: ['', '', ''] }); renderSizes();
   });
   $('btnClearSize').addEventListener('click', function () {
-    if (!confirm('刪掉所有列？圖示與顯示設定會保留。')) return;
-    sizeRows = []; renderSizes();
+    if (!sizeRows.length) return;
+    showMessage('刪除大小對照', '刪除全部規格列？圖示與顯示設定會保留。', '全部刪除', function () {
+      sizeRows = [];
+      renderSizes();
+    });
   });
   $('btnDerive').addEventListener('click', function () {
+    readRows();
     var got = deriveSizes($('Specification').value);
-    if (!got.length) { alert('規格說明看不出規格，請按「＋ 新增一列」手動填。'); return; }
-    sizeRows = got; renderSizes();
+    if (!got.length) {
+      showMessage('找不到可帶入的規格', '請按「＋ 新增一列」手動填寫。', '關閉');
+      return;
+    }
+    const applyRows = function () { sizeRows = got; renderSizes(); };
+    if (sizeRows.some(function (row) { return row.label.trim() || row.lines.some(function (line) { return line.trim(); }); })) {
+      showMessage('取代大小對照', '帶入的規格會取代目前的規格列。', '取代並帶入', applyRows);
+    } else {
+      applyRows();
+    }
   });
   $('iconPick').addEventListener('click', function (e) {
     var b = e.target.closest('.ds-icon'); if (!b) return;
-    sizeIcon = b.dataset.icon; iconCustom = false; renderSizes();
+    iconRequest += 1;
+    sizeIcon = b.dataset.icon;
+    setCustomIcon(null);
   });
-  $('btnUploadIcon').addEventListener('click', function () { iconCustom = true; renderSizes(); });
-  $('btnResetIcon').addEventListener('click', function () { iconCustom = false; renderSizes(); });
+  $('btnUploadIcon').addEventListener('click', function () { $('customIconFile').click(); });
+  $('customIconFile').addEventListener('change', async function () {
+    var file = this.files[0];
+    this.value = '';
+    if (!file) return;
+    var request = ++iconRequest;
+    if (!/\.(png|jpe?g|webp|svg)$/i.test(file.name)) {
+      showMessage('無法上傳圖示', '請選擇 PNG、JPG、WebP 或 SVG 圖片。', '關閉');
+      return;
+    }
+    var url = URL.createObjectURL(file);
+    var image = new Image();
+    image.src = url;
+    try {
+      await image.decode();
+    } catch (_) {
+      URL.revokeObjectURL(url);
+      if (request === iconRequest) showMessage('無法讀取圖示', '請重新選擇可開啟的圖片。', '關閉');
+      return;
+    }
+    URL.revokeObjectURL(url);
+    if (request !== iconRequest) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      if (request === iconRequest) setCustomIcon({ name: file.name, url: reader.result });
+    };
+    reader.readAsDataURL(file);
+  });
+  $('btnResetIcon').addEventListener('click', function () {
+    iconRequest += 1;
+    setCustomIcon(null);
+    $('btnUploadIcon').focus();
+  });
+
+  $('iconPick').innerHTML = ICON_LIST.map(function (icon) {
+    return '<button type="button" class="ds-icon" data-icon="' + icon.k + '" aria-label="' + icon.n + '"><img src="' + SIZE_ICONS[icon.k] + '" alt=""></button>';
+  }).join('');
+
+  $('demoProductForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (!$('Name').value.trim()) {
+      $('demoSaveResult').textContent = '請輸入品名';
+      $('Name').focus();
+      return;
+    }
+    readRows();
+    var fields = Object.fromEntries(productFields.map(function (id) { return [id, $(id).value]; }));
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({
+        fields, levels, seasonSource, sizeRows, sizeIcon, customIcon,
+        seasonHidden: $('SeasonHidden').checked, sizeHidden: $('SizeHidden').checked
+      }));
+      $('demoSaveResult').textContent = '已儲存';
+    } catch (_) {
+      $('demoSaveResult').textContent = '瀏覽器無法儲存，請確認儲存空間或權限';
+    }
+  });
 
   syncByType();
   renderSubtitle();
   renderSeason();
   renderSizes();
-  renderCatches();
+  buildPresets();
+  renderHighlight();
 })();
 
 /* 食農卡片：照 _FoodCardPicker.cshtml 裡那段 script 的行為。

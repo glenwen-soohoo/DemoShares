@@ -6,6 +6,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW" dir="ltr">
 <head>
+    <link rel="stylesheet" href="assets/01-bootstrap3.css">
 <!--
   DemoShares 交接對照 | 產地直送商品頁・重點區提案
   改的是既有介面：商品詳情頁（前台）  route /Products/ItemDetail/{id}
@@ -47,9 +48,9 @@
   ⚠ 貼心叮嚀與多盒優惠：抓得到就在第一行加粗體重點，多盒優惠抓到之後原文不重複。
      桌機左欄與手機版各一份，兩份都接了。
 
-  ⚠ 抓字規則這一頁是 demo 的代打，真站要寫在後端一份，跟後台那頁的「前台重點區預覽」
-     共用同一份，否則營運在後台看到「抓到 4 / 5」、前台卻顯示三項，查不出哪邊是對的。
-     這一頁的五條規則跟後台 demo 那頁一模一樣，資料也是同一筆。
+  ⚠ 2026-12-03 需求變更：真站不做自動抓字了。保存、叮嚀、多盒三塊改由營運在後台填欄位，
+     前台只讀欄位、不解析文案。這一頁為了把畫面長出來還是用規則算，純粹是 demo 的代打，
+     工程不要照抄這段。欄位規格見 1203_需求變更：保存三項改成欄位，叮嚀與多盒維持偵測。
 
   範圍：這一頁到「喝湯抽大獎」那張 banner（.adArea）為止，banner 底下有一行字標出這個邊界。
 
@@ -111,8 +112,8 @@
 
 
     <!--css-->
-    <link href="https://greenbox.tw/Dist/Css/layout-min.css?v=3.3.4.4" rel="stylesheet">
-    <link href="https://greenbox.tw/Dist/Css/Shared/layoutOpt-min.css?v=12" rel="stylesheet" />
+    <link href="assets/website-layout-min.css" rel="stylesheet">
+    <link href="assets/website-layout-opt-min.css" rel="stylesheet" />
     <link href="https://greenbox.tw/Content/slick/slick-theme.css" rel="preload" as="style" />
     <link href="https://greenbox.tw/Dist/Css/Activity/Carnaval-min.css?v=3.0" rel="stylesheet" media="print" />
     <link href="https://greenbox.tw/Content/jQuery/jquery-ui.css" rel="stylesheet" media="print" />
@@ -180,6 +181,7 @@
 
     
 
+<link rel="stylesheet" href="assets/dev4086-demo.css">
 </head>
 <body>
 
@@ -402,7 +404,7 @@
 <!--lightbox套件-->
 
 <link href="https://greenbox.tw/Content/lightbox.css" rel="stylesheet">
-<link href="https://greenbox.tw/Content/Web/ItemDetail.css?v=1.0.8" rel="stylesheet">
+<link href="assets/product-item-detail.css" rel="stylesheet">
 
 
 
@@ -970,6 +972,25 @@
                        產季 = Product.SeasonMonths / SeasonHidden（後台「產季」12 格）
                        大小 = Product.SizeGuide / SizeHidden（後台「大小對照」）
                      抓不到就不顯示，不擋上線。 -->
+                <div class="kp-demo-controls">
+                  <label for="kpScenario">商品情境</label>
+                  <select id="kpScenario">
+                    <option value="fast">快速出貨</option>
+                    <option value="regular">一般出貨</option>
+                    <option value="mixed">一般與快速出貨混合</option>
+                    <option value="preorder">預購，部分規格售完</option>
+                    <option value="soldout">全部售完</option>
+                    <option value="not-started">產季未到</option>
+                    <option value="cross-year">跨年產季</option>
+                    <option value="year-round">全年供應</option>
+                    <option value="hidden">隱藏產季與大小</option>
+                    <option value="empty">無重點設定</option>
+                    <option value="other">非產地直送</option>
+                  </select>
+                  <label for="kpVersion">商品頁版型</label>
+                  <select id="kpVersion"><option value="new">新版</option><option value="old">舊版</option></select>
+                </div>
+                <p id="kpHarvest" hidden></p>
                 <section class="kp" aria-label="出貨日期與重點">
                   <div class="kp-ship">
       <div class="col-xs-12 p-0 m-t-20 pd-frame show-180628 ">
@@ -1035,14 +1056,14 @@
                   </div>
 
                   <div class="kp-tile kp-store">
-                    <div class="kp-k">🧊 收到後怎麼保存</div>
+                    <div class="kp-k">收到後怎麼保存</div>
                     <div class="kp-v" id="kpStoreV"></div>
                     <div class="kp-chips" id="kpStoreChips"></div>
                     <ul class="kp-store-text" id="kpStoreText"></ul>
                   </div>
 
                   <div class="kp-tile" id="kpSeasonTile" hidden>
-                    <div class="kp-k">🍎 產季</div>
+                    <div class="kp-k">產季</div>
                     <div class="kp-v" id="kpSeasonV"></div>
                     <div class="kp-season" id="kpSeasonBar" aria-hidden="true"></div>
                     <div class="kp-months" id="kpSeasonMonths" aria-hidden="true"></div>
@@ -1055,7 +1076,7 @@
                   </div>
 
                   <div class="kp-tile" id="kpSizeTile" hidden>
-                    <div class="kp-k">📏 大小</div>
+                    <div class="kp-k">大小</div>
                     <div class="kp-sizes" id="kpSizeRow"></div>
                   </div>
                 </section>
@@ -1100,6 +1121,7 @@
                  兩者都併進上面重點區的「收到後怎麼保存」那一格了（原始需求「拿掉的區塊」）。 -->
                 </p>
 
+                <div id="kpPaymentDeadline" class="col-xs-12 p-0" hidden></div>
                 <div class="mobile-show">
                     <div class="col-xs-12 sub-line" style="margin-top: 22px;">
                         <img class="sub-title-icon lazyload" data-src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png" / src="https://fruitbox.blob.core.windows.net/pagematerials/product/item-detail/icon.png">
@@ -1665,7 +1687,7 @@
 </section>
 
 
-<link href="https://greenbox.tw/Dist/Css/Product/ItemDeail-min.css?v=1.0.9" rel="stylesheet" />
+<link href="assets/product-detail-min.css" rel="stylesheet" />
 
 <link href="https://greenbox.tw/Dist/Css/Home/Ckeditor-min.css" rel="stylesheet" />
 <style>
@@ -2613,7 +2635,7 @@ body.gyl-quick-view-open #mobile-buy-bar { display: none; }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.8.1/slick.min.js"></script>
 <script>
-jQuery(function ($) {
+if (window.jQuery && window.jQuery.fn.slick) jQuery(function ($) {
   /* 真站是兩個 slick 連動：.img-slick 是主圖、.img-nav-slick 是下面那排縮圖，
      點縮圖會換主圖（asNavFor + focusOnSelect）。兩個都要 init，只做主圖的話
      縮圖那排會變成一張張直著疊。 */
@@ -2661,21 +2683,7 @@ jQuery(function ($) {
   .img-nav-slick .slick-current img { border-color: #4ba83b; }
 </style>
 
-<script>
-/* demo 專用：真站的規格切換在站上 JS 裡，這裡只補最小一段讓畫面切得動。
-   真站邏輯見 Content/Web/ItemDetail.js，工程不用抄這段。 */
-document.addEventListener('click', function (e) {
-  var b = e.target.closest('.spec-btn');
-  if (!b || b.disabled) return;
-  var id = (b.id || '').replace('spec-pd-', '');
-  document.querySelectorAll('.spec-btn').forEach(function (x) { x.classList.remove('active'); });
-  b.classList.add('active');
-  document.querySelectorAll('[class*="show-"]').forEach(function (f) {
-    if (!/\bshow-\d+\b/.test(f.className)) return;
-    f.classList.toggle('hide', f.className.indexOf('show-' + id) === -1);
-  });
-});
-</script>
+
 <script>
 
 /* ───── 重點區：資料與渲染（本次需求新增）─────
@@ -2695,6 +2703,7 @@ document.addEventListener('click', function (e) {
 
   var KP = {
     subtitle: '樹上熟成，蜜線自然生成',
+    seasonName: '蜜蘋果',
     temperature: '常溫',
     /* Remarks split 之後那一段 */
     remarks: '本商品採常溫出貨，收到後建議立即冷藏，以維持最佳風味。常溫可保存約一週，冷藏則可保存約兩週。隨著保存時間拉長，蘋果口感可能逐漸變鬆，喜歡鮮脆口感的朋友，建議於收到後 3～5 天內享用，口感最佳！',
@@ -2710,6 +2719,33 @@ document.addEventListener('click', function (e) {
       { label: '8A', lines: ['5.4~6.2 兩/顆', '每盒 15 粒', '每顆約 $119'] }
     ]
   };
+
+  const params = new URLSearchParams(location.search);
+  const scenario = document.getElementById('kpScenario');
+  const version = document.getElementById('kpVersion');
+  const selectedScenario = Array.from(scenario.options).some(option => option.value === params.get('scenario')) ? params.get('scenario') : 'fast';
+  scenario.value = selectedScenario;
+  const legacy = params.get('version') === 'old' || selectedScenario === 'other';
+  version.value = legacy ? 'old' : 'new';
+  version.disabled = selectedScenario === 'other';
+  function updateQuery() {
+    params.set('scenario', scenario.value);
+    params.set('version', scenario.value === 'other' ? (params.get('version') || 'new') : version.value);
+    location.search = params.toString();
+  }
+  scenario.addEventListener('change', updateQuery);
+  version.addEventListener('change', updateQuery);
+
+  const seasonal = {
+    'not-started': '000003332000',
+    'cross-year': '320000000023',
+    'year-round': '112312212133',
+    empty: '000000000000'
+  };
+  if (seasonal[selectedScenario]) KP.seasonMonths = seasonal[selectedScenario];
+  if (selectedScenario === 'hidden') KP.seasonHidden = KP.sizeHidden = true;
+  if (selectedScenario === 'empty') Object.assign(KP, { subtitle: '', remarks: '', remind: '', multi: '', sizes: [] });
+  const chosenMonth = selectedScenario === 'not-started' ? 3 : selectedScenario === 'cross-year' ? 11 : null;
 
   function $(id) { return document.getElementById(id); }
   function esc(t) {
@@ -2727,7 +2763,7 @@ document.addEventListener('click', function (e) {
 
   /* ── 副標題 ── */
   var sub = $('kpSubtitle');
-  if (KP.subtitle) {
+  if (KP.subtitle && !legacy) {
     sub.innerHTML = '<img src="' + SUB_ICON + '" alt=""><span>' + esc(KP.subtitle) + '</span>';
     sub.hidden = false;
   }
@@ -2749,12 +2785,14 @@ document.addEventListener('click', function (e) {
   $('kpStoreChips').innerHTML = chips.map(function (c) {
     return '<span class="kp-chip' + (c.must ? ' is-must' : '') + '">' + esc(c.t) + '</span>';
   }).join('');
-  $('kpStoreText').innerHTML = '<li>' + esc(KP.remarks) + '</li>';
+  $('kpStoreText').innerHTML = KP.remarks.trim() ? '<li>' + esc(KP.remarks) + '</li>' : '';
+  $('kpStoreV').closest('.kp-store').hidden = !KP.remarks.trim();
 
   /* ── 產季 ── */
   var lv = KP.seasonMonths.split('').map(Number);
-  var now = new Date().getMonth();           /* 0-11 */
-  if (!KP.seasonHidden && lv.some(function (x) { return x > 0; })) {
+  var taipeiMonth = Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Taipei', month: 'numeric' }).format(new Date())) - 1;
+  var now = chosenMonth ?? taipeiMonth;
+  if (!legacy && !KP.seasonHidden && lv.some(function (x) { return x > 0; })) {
     $('kpSeasonTile').hidden = false;
     $('kpSeasonBar').innerHTML = lv.map(function (v, i) {
       return '<i data-lv="' + v + '"' + (i === now ? ' class="is-now"' : '') + '></i>';
@@ -2786,11 +2824,22 @@ document.addEventListener('click', function (e) {
       if (lv[idx] === 0) break;
       last = idx;
     }
-    return (now + 1) + ' 月：' + head + '，產季到 ' + (last + 1) + ' 月';
+    return (now + 1) + ' 月：' + KP.seasonName + head + '，產季到 ' + (last + 1) + ' 月';
+  }
+
+  if (legacy) {
+    var oldShipping = document.querySelector('.kp-ship');
+    var oldStorage = $('kpStoreV').closest('.kp-store');
+    oldShipping.closest('.kp').after(oldShipping, oldStorage);
+    document.querySelector('.kp').hidden = true;
+  }
+  if (selectedScenario === 'not-started') {
+    $('kpHarvest').textContent = '預計 6 月採收';
+    $('kpHarvest').hidden = false;
   }
 
   /* ── 大小 ── */
-  var rows = KP.sizeHidden ? [] : KP.sizes.filter(function (r) { return r.label.trim(); });
+  var rows = legacy || KP.sizeHidden ? [] : KP.sizes.filter(function (r) { return r.label.trim(); });
   if (rows.length) {
     $('kpSizeTile').hidden = false;
     var step = rows.length > 1 ? 16 / (rows.length - 1) : 0;
@@ -2807,9 +2856,9 @@ document.addEventListener('click', function (e) {
   /* ── 貼心叮嚀：抓 N 小時內 ＋ N 張 ── */
   var rm = half(KP.remind);
   var hrs = rm.match(/(\d+)\s*小時內/), pics = rm.match(/(\d+)\s*張/);
-  if (hrs) {
+  if (!legacy && hrs && pics) {
     document.querySelectorAll('.kp-hint').forEach(function (el) {
-      el.textContent = '📷 收到有損傷：' + hrs[1] + ' 小時內傳官方 LINE'
+      el.textContent = '收到有損傷：' + hrs[1] + ' 小時內傳官方 LINE'
         + (pics ? '，附 ' + pics[1] + ' 張照片' : '');
       el.hidden = false;
     });
@@ -2818,9 +2867,9 @@ document.addEventListener('click', function (e) {
   /* ── 多盒優惠：抓 N 組以上 ＋ 電話，抓到就只留這一句 ── */
   var mu = half(KP.multi);
   var mb = mu.match(/(\d+)\s*(組|箱|盒)以上/), tel = mu.match(/0\d[\d-]{7,}/);
-  if (mb) {
+  if (!legacy && mb && tel) {
     document.querySelectorAll('.kp-multi').forEach(function (el) {
-      el.innerHTML = '📦 一次買 <b>' + mb[1] + ' ' + mb[2] + '以上</b>另有優惠'
+      el.innerHTML = '一次買 <b>' + mb[1] + ' ' + mb[2] + '以上</b>另有優惠'
         + (tel ? '，來電洽詢 ' + esc(tel[0]) : '');
       el.hidden = false;
       /* 原文不重複：把同一塊裡那一行原文收起來 */
@@ -2836,5 +2885,11 @@ document.addEventListener('click', function (e) {
   }
 })();
 </script>
+<dialog id="kpDialog" aria-labelledby="kpDialogTitle">
+  <h2 id="kpDialogTitle"></h2>
+  <div id="kpDialogBody"></div>
+  <button type="button" class="btn btn-default" id="kpDialogClose">關閉</button>
+</dialog>
+<script src="assets/dev4086-demo.js"></script>
 </body>
 </html>

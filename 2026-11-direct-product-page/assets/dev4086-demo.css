@@ -1,0 +1,32 @@
+.kp-demo-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; font-family: 'Noto Sans TC', sans-serif; }
+.kp-demo-controls label { margin: 0; }
+.kp-demo-controls select { min-height: 32px; padding: 4px 8px; border: 1px solid #dbdbdb; border-radius: 4px; background: #fff; color: #333; }
+.kp [hidden], .kp-store[hidden], .kp-gallery [hidden], .fast-ship-btn-tag[hidden], .pd-frame[hidden] { display: none !important; }
+.kp-gallery { position: relative; }
+.kp-gallery-arrow { position: absolute; inset: 50% auto auto 8px; transform: translateY(-50%); width: 32px; height: 32px; border: 1px solid #dbdbdb; border-radius: 4px; background: #fff; font-size: 24px; line-height: 1; color: #333; }
+.kp-gallery-next { left: auto; right: 8px; }
+.kp-gallery + .img-nav-slick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.img-nav-slick button { border: 0; background: transparent; padding: 0; width: 100%; }
+.kp-status-action { margin: 8px 0; }
+#kpDialog { width: min(440px, calc(100% - 32px)); padding: 16px; border: 1px solid #dbdbdb; border-radius: 4px; color: #333; font-family: 'Noto Sans TC', sans-serif; }
+#kpDialog::backdrop { background: rgba(0,0,0,.45); }
+#kpDialog h2 { font-size: 20px; margin: 0 0 12px; }
+#kpDialogBody { margin-bottom: 12px; }
+#addCartSuccess.kp-cart-notice { position: fixed; bottom: 80px; inset-inline: 16px; max-width: 440px; margin-inline: auto; z-index: 12501; background: #fff; color: #333; border: 1px solid #4ba83b; border-radius: 4px; padding: 12px; pointer-events: none; }
+#app { font-family: 'Noto Sans TC', sans-serif; }
+#kpPaymentDeadline:not([hidden]) { margin: 12px 0; font-size: 16px; }
+#mobile-buy-sheet .mbs-panel { box-sizing: border-box; max-width: 100%; }
+@media (max-width: 767px) {
+  html { overflow-x: clip; }
+  #app { max-width: 100%; }
+  #mobile-buy-sheet .mbs-specs { gap: 8px; }
+  #mobile-buy-sheet .mbs-spec { padding: 8px 12px; }
+}
+
+.kp-demo-controls { clear: both; width: 100%; }
+.kp-demo-controls label { white-space: nowrap; }
+@media (max-width: 767px) {
+  html, body { overflow-x: hidden !important; }
+  #app, #mainLayoutFooter { overflow-x: clip; }
+  #mobile-buy-sheet, #mobile-buy-bar { width: 100vw; }
+}
