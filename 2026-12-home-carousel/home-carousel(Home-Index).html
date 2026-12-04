@@ -161,17 +161,33 @@
 
 
 /* ===== 新增：本次需求 — 並排輪播 =====
-   版面規則（JS 依容器實寬算出來、寫進 CSS 變數）：
+   版面規則（JS 依容器實寬算出來、寫進 CSS 變數）。三段，用視窗寬度切：
+
+   一、桌機（視窗 >= 1070）：一次看得到五張
      中間卡片 = 版心內寬 - 兩側x2 - 間距x2，高度 = 寬 / 2.4
      兩側卡片 = 版心內寬 x 16.7%，高度跟中間一樣（窄長，用手機版圖 cover 裁切）
-     間距     = 桌機 16px、手機 10px
+     間距     = 16px
    「中間一張 + 兩側各一張」剛好填滿版心。可視區再往左右各超出一點（--bleed），
    超到頁面下方商品輪播那對左右箭頭的外緣（那排箭頭是
-   .home-products__arrow，position: absolute; left: -70px; width: 40px，實測落在版心外 67px），
-   多出來的那一截就是第二圈露出來的地方，所以桌機一次看得到五張，
-   最外側那一對再用遮罩漸層淡掉（--fade）。
-   正式站首頁 .container 在 1200px 以上是 1070px（layout-min.css 後面覆蓋掉 bootstrap 的 1170），
-   扣掉左右 padding 之後實寬 1040。 */
+   .home-products__arrow，position: absolute; left: -70px; width: 40px，
+   配它的定位祖先 .home-products__slider 的 margin: 0 -7.5px，
+   所以落在版心內緣再往外 77.5px），
+   多出來的那一截就是第二圈露出來的地方，最外側那一對再用遮罩漸層淡掉（--fade）。
+
+   二、平板（視窗 768 ~ 1069）：只排三張，不往外超出
+     兩側卡片 = 版心內寬 x 10%
+     中間卡片 = 剩下的全部，但不超過 668（桌機那張的寬），免得平板比電腦還高
+     --bleed 與 --fade 都是 0
+   少掉第二圈省下來的寬度全給中間，所以中間比原本的一條公式大兩成。
+
+   三、手機（視窗 < 768）：三張等寬、正方形，間距 10px，不往外超出。
+
+   正式站首頁 .container 的寬與 padding 由首頁 React 島注入的 Tailwind preflight 決定
+   （.container { width:100%; padding:0 1rem } 加 max-width 1024 / 1070，html 字級 10px
+   所以那個 1rem = 10px），不是 bootstrap 的 15px 與 750/970/1070：
+   視窗 >= 1070 時容器 1070、版心內寬 1050。
+   這份 demo 連的是真站 CSS 檔，但那份 preflight 是執行時才注入的、demo 沒有，
+   所以 demo 量到的是 bootstrap 的 1040，比正式站每邊少 5px。 */
 .gbc-frame {
     position: relative;
     margin-bottom: 20px;
@@ -531,6 +547,8 @@ var SLIDES = [{"link": "https://greenbox.tw/campaign/anniversary-2026/", "target
         restart();
     }
 
+    // 桌機（版心 1050）算出來的中間卡片寬，平板拿它當上限。
+    var CENTER_MAX = 668;
     var lastW = 0;
     function vars() {
         var rect = root.getBoundingClientRect();
@@ -539,6 +557,9 @@ var SLIDES = [{"link": "https://greenbox.tw/campaign/anniversary-2026/", "target
         lastW = W;
         var winW = document.documentElement.clientWidth;
         var mobile = window.matchMedia('(max-width: 767px)').matches;
+        // 平板 = 768 以上、但視窗還沒寬到讓版心長到桌機的滿寬（1070）。
+        // 這一段只排三張（中間 + 左右各一），不往外超出，中間因此可以放大。
+        var tablet = !mobile && winW < 1070;
         var gap = mobile ? 10 : 16;
         var side, center, h;
         if (list.length < 2) {
@@ -549,6 +570,16 @@ var SLIDES = [{"link": "https://greenbox.tw/campaign/anniversary-2026/", "target
             center = Math.round(W * 0.78);
             side = center;
             h = center;
+        } else if (tablet) {
+            // 兩側縮到 10%，省下來的寬度全給中間；
+            // 但中間不超過桌機的 668，否則平板的橫幅會比電腦還高。
+            side = Math.round(W * 0.10);
+            center = W - side * 2 - gap * 2;
+            if (center > CENTER_MAX) {
+                center = CENTER_MAX;
+                side = Math.round((W - CENTER_MAX - gap * 2) / 2);
+            }
+            h = Math.round(center / 2.4);
         } else {
             side = Math.round(W * 0.167);
             center = W - side * 2 - gap * 2;
@@ -558,7 +589,7 @@ var SLIDES = [{"link": "https://greenbox.tw/campaign/anniversary-2026/", "target
         // 那排箭頭落在版心（.container 外緣）再外面 67px。
         // 超出來的那一截扣掉間距，就是第二圈露出來的寬度。
         var bleed = 0, fade = 0;
-        if (list.length >= 2 && !mobile) {
+        if (list.length >= 2 && !mobile && !tablet) {
             // demo 是直接量那排箭頭的位置來對齊；
             // 正式站實作不要退回來查別的元件，直接寫死「版心外 67px」就好（實測值）。
             var arrow = document.querySelector('.home-products__arrow');
@@ -570,9 +601,10 @@ var SLIDES = [{"link": "https://greenbox.tw/campaign/anniversary-2026/", "target
             }
             bleed = Math.max(0, Math.min(bleed, Math.round(rect.left), Math.round(winW - rect.right)));
             fade = Math.round(Math.max(0, bleed - gap) * 0.5);
-        } else if (list.length >= 2) {
+        } else if (list.length >= 2 && mobile) {
             fade = 20;
         }
+        // 平板：bleed 與 fade 都維持 0，畫面上就是乾淨的三張。
         root.style.setProperty('--gap', gap + 'px');
         root.style.setProperty('--side', side + 'px');
         root.style.setProperty('--center', center + 'px');
