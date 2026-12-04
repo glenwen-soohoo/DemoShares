@@ -377,7 +377,12 @@
   .ds-mon { border: 1px solid var(--ds-border); border-radius: 4px; background: #fff; padding: 0; cursor: pointer; font: inherit; overflow: hidden; }
   .ds-mon:hover { border-color: var(--ds-green); }
   .ds-mon em { display: block; font-style: normal; font-size: 11px; color: var(--ds-muted); padding: 2px 0; }
-  .ds-mon i { display: block; height: 20px; background: var(--s0); }
+  /* 色塊裡直接寫等級，不用回頭對圖例 */
+  .ds-mon i { display: flex; align-items: center; justify-content: center; height: 20px;
+    font-size: 10px; font-style: normal; line-height: 1; color: #2f3b33; background: var(--s0); }
+  /* 「沒有」是空的那幾個月，字要退到後面去，不要跟有產季的月份一樣搶眼 */
+  .ds-mon[data-lv="0"] i { color: #a3aea7; }
+  .ds-mon[data-lv="3"] i { color: #fff; }
   .ds-mon[data-lv="1"] i { background: var(--s1); }
   .ds-mon[data-lv="2"] i { background: var(--s2); }
   .ds-mon[data-lv="3"] i { background: var(--s3); }
@@ -1422,9 +1427,10 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
   }
 
   /* ── 產季：12 碼字串，0 沒有 1 少量 2 產季 3 盛產 ── */
+  var LEVEL_NAMES = ['沒有', '少量', '產季', '盛產'];
   function renderSeason() {
     $('monGrid').innerHTML = levels.map(function (lv, i) {
-      return '<button type="button" class="ds-mon" data-lv="' + lv + '" data-m="' + i + '"><em>' + (i + 1) + '</em><i></i></button>';
+      return '<button type="button" class="ds-mon" data-lv="' + lv + '" data-m="' + i + '"><em>' + (i + 1) + '</em><i>' + LEVEL_NAMES[lv] + '</i></button>';
     }).join('');
     $('seasonSrc').textContent = seasonSource;
 

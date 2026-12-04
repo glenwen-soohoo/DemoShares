@@ -666,7 +666,7 @@
     .kp { border: 1.5px solid #3f9d46; border-radius: 12px; padding: 16px; background: #fff;
       margin: 14px 0 18px; width: 100%; clear: both; display: grid; gap: 10px; }
     .kp .pd-frame { margin-top: 0 !important; }
-    .kp-ship .col-xs-12:last-child { display: none; }   /* 原區塊尾巴那個 &nbsp; 墊高，框裡不需要 */
+    .kp-ship [class="col-xs-12"] { display: none; }   /* 原區塊尾巴那一兩個 &nbsp; 墊高，框裡不需要 */
     .kp-tile { background: #f7f9f7; border-radius: 10px; padding: 10px 12px; min-width: 0; }
     .kp-k { font-size: 13px; color: #6f7a73; }
     .kp-v { font-size: 17px; font-weight: 700; margin-top: 2px; color: #263029; }
@@ -676,7 +676,7 @@
     .kp-chip { font-size: 13px; background: #fff; border: 1px solid #c9dfea; color: #1f5f7a;
       border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
     .kp-chip.is-must { background: #1f5f7a; border-color: #1f5f7a; color: #fff; font-weight: 700; }
-    .kp-store-text { margin: 8px 0 0; padding: 8px 0 0 18px; border-top: 1px dashed #b9d6e6;
+    .kp-store-text { margin: 4px 0 0; padding: 6px 0 0 18px; border-top: 1px dashed #b9d6e6;
       font-size: 13px; color: #3d5560; list-style: disc; }
     .kp-season { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; margin-top: 8px; }
     .kp-season i { height: 10px; border-radius: 3px; background: #dfe5e1; display: block; }
@@ -690,8 +690,10 @@
     .kp-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: #6f7a73; margin-top: 6px; }
     .kp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px;
       vertical-align: -1px; margin-right: 3px; }
-    .kp-sizes { display: flex; align-items: flex-end; gap: 6px; margin-top: 8px; }
-    .kp-size { flex: 1; min-width: 0; text-align: center; font-size: 11px; color: #6f7a73;
+    .kp-sizes { display: flex; align-items: stretch; gap: 6px; margin-top: 8px; }
+    /* 每一格一樣高（照圖示最大的那一格），格子裡的內容靠底對齊 */
+    .kp-size { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end;
+      text-align: center; font-size: 11px; color: #6f7a73;
       background: #fff; border-radius: 8px; padding: 6px 2px; }
     .kp-size img { display: block; margin: 0 auto 4px; object-fit: contain; }
     .kp-size b { display: block; color: #263029; font-size: 13px; }
