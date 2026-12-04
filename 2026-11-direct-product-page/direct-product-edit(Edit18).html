@@ -1428,9 +1428,11 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
 
   /* ── 產季：12 碼字串，0 沒有 1 少量 2 產季 3 盛產 ── */
   var LEVEL_NAMES = ['沒有', '少量', '產季', '盛產'];
+  // 色塊只有 20px 高，放一個字剛好；圖例還是用完整名稱
+  var LEVEL_SHORT = ['無', '少', '產', '盛'];
   function renderSeason() {
     $('monGrid').innerHTML = levels.map(function (lv, i) {
-      return '<button type="button" class="ds-mon" data-lv="' + lv + '" data-m="' + i + '"><em>' + (i + 1) + '</em><i>' + LEVEL_NAMES[lv] + '</i></button>';
+      return '<button type="button" class="ds-mon" data-lv="' + lv + '" data-m="' + i + '"><em>' + (i + 1) + '</em><i>' + LEVEL_SHORT[lv] + '</i></button>';
     }).join('');
     $('seasonSrc').textContent = seasonSource;
 
