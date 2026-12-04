@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<!--
+  DemoShares 交接對照 | 首頁輪播改版（並排露出）— 手機版
+  改的是既有介面：官網首頁（前台）  route /
+  這次要動的檔（改既有 4 支 ／ 新建 0 項）：
+    [改既有] fruit_web HuashanCRM/Views/Home/Index.cshtml              輪播區塊整段換掉；活動標籤那排 #btn-tag-slide 整段刪除
+    [改既有] fruit_web HuashanCRM/Scripts/Web/HomeIndex.js             #banner-slider 的 slick 設定換成並排邏輯；#btn-tag-slide 的兩處初始化刪除；GA 綁定要重接
+    [改既有] fruit_web HuashanCRM/Content/SCSS/Home/home-Index.scss    新增並排輪播樣式；刪除 .slick-dots、#btn-tag-slide 等
+    [改既有] fruit_web HuashanCRM/PageProvider/Home/HomePageProvider.cs  PageTags 查詢與 "BtnTags" 快取是否一併停掉，待定案
+    [只參考] 正式站 CSS bundle（layout-min.css 等）                     demo 直連真站樣式，工程本來就有
+
+  這一頁只是「手機框」，畫面本體是同一支 home-carousel(Home-Index).html：
+  用 iframe 把它框在 390px 寬的手機裡，讓正式站自己的 @media 規則真的生效
+  （用 CSS 把一個 div 縮成 390px 不會觸發 media query，手機版會長成桌機樣）。
+  工程要看的程式在那一支，不在這一支。
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首頁輪播改版（並排露出）手機版｜無毒農 demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+    html, body { height: 100%; }
+    body {
+        margin: 0;
+        background: #c9ccce;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+    }
+    .app-frame {
+        width: 390px;
+        height: min(812px, calc(100vh - 48px));
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border-radius: 40px;
+        overflow: hidden;
+        box-shadow: 0 12px 40px rgba(0,0,0,.22);
+    }
+    .app-statusbar {
+        flex: 0 0 auto;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px;
+        font-size: 13px;
+        color: #33435a;
+        background: #fff;
+    }
+    .app-scroll { flex: 1 1 auto; position: relative; }
+    .app-scroll iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+    /* 真的用手機打開時滿版，不要畫假手機 */
+    @media (max-width: 480px) {
+        body { display: block; margin: 0; padding: 0; background: #fff; }
+        .app-frame {
+            width: 100vw;
+            height: 100dvh;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        .app-statusbar { display: none; }
+    }
+
+    /* 開發者面板：手機框的情形要放在框外，不要占手機畫面。
+       框內那一份會被藏起來，按鈕轉接進去。demo 專用，工程不用抄 */
+    .devpanel {
+        position: fixed;
+        bottom: 14px;
+        left: 14px;
+        z-index: 9999;
+        width: 230px;
+        background: #2b2f33;
+        color: #e8eaed;
+        border-radius: 6px;
+        box-shadow: 0 6px 20px rgba(0,0,0,.25);
+        font-size: 13px;
+        overflow: hidden;
+    }
+    .devpanel-hd {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        background: #1f2225;
+        font-weight: 700;
+        letter-spacing: .5px;
+    }
+    .devpanel-hd button { background: none; border: 0; color: #e8eaed; font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; }
+    .devpanel-bd { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .devpanel.collapsed .devpanel-bd { display: none; }
+    .devseg { display: flex; gap: 6px; }
+    .devseg button {
+        flex: 1;
+        padding: 5px 0;
+        background: #3a3f44;
+        color: #e8eaed;
+        border: 1px solid #4a5057;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 13px;
+    }
+    .devseg button.on { background: #4ba83b; border-color: #4ba83b; color: #fff; }
+    .devnote { margin: 0; color: #9aa0a6; font-size: 11px; line-height: 1.5; }
+    @media (max-width: 480px) { .devpanel { display: none; } }
+</style>
+</head>
+<body>
+<div class="app-frame">
+    <div class="app-statusbar"><span>9:41</span><span>▂▄▆ 5G ▮</span></div>
+    <div class="app-scroll">
+        <iframe src="home-carousel(Home-Index).html" title="首頁輪播改版手機版"></iframe>
+    </div>
+</div>
+<div class="devpanel" id="devpanel">
+    <div class="devpanel-hd"><span>開發預覽面板</span><button id="devToggle" type="button" title="收合／展開">－</button></div>
+    <div class="devpanel-bd">
+        <div class="devseg" id="devCount">
+            <button type="button" data-n="7" class="on">7 張</button>
+            <button type="button" data-n="2">2 張</button>
+            <button type="button" data-n="1">1 張</button>
+        </div>
+        <p class="devnote">切換「啟用中的輪播張數」：7 張是目前正式站的狀況，2 張左右會重複同一張，1 張是靜態不輪播。此面板僅供預覽，正式頁不會有。</p>
+    </div>
+</div>
+<script>
+    var frame = document.querySelector('.app-scroll iframe');
+    var toggle = document.getElementById('devToggle');
+    toggle.addEventListener('click', function () {
+        var collapsed = document.getElementById('devpanel').classList.toggle('collapsed');
+        toggle.textContent = collapsed ? '＋' : '－';
+    });
+    var btns = document.querySelectorAll('#devCount button');
+    for (var i = 0; i < btns.length; i++) {
+        btns[i].addEventListener('click', function () {
+            for (var k = 0; k < btns.length; k++) btns[k].classList.remove('on');
+            this.classList.add('on');
+            var n = this.getAttribute('data-n');
+            var inner = frame.contentDocument.querySelector('#devCount button[data-n="' + n + '"]');
+            if (inner) inner.click();
+        });
+    }
+    function hideInnerPanel() {
+        var d = frame.contentDocument;
+        if (!d || !d.head || d.getElementById('hide-inner-devpanel')) return;
+        var st = d.createElement('style');
+        st.id = 'hide-inner-devpanel';
+        st.textContent = '#devpanel { display: none !important; }';
+        d.head.appendChild(st);
+    }
+    frame.addEventListener('load', hideInnerPanel);
+    hideInnerPanel();
+</script>
+</body>
+</html>
