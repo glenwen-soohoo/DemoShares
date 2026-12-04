@@ -2713,10 +2713,11 @@ if (window.jQuery && window.jQuery.fn.slick) jQuery(function ($) {
     seasonHidden: false,
     sizeHidden: false,
     sizeIcon: 'round',
+    /* scale 是後台填的大小係數，決定這顆圖示畫多大；係數最大的那一列畫滿，其他照比例縮 */
     sizes: [
-      { label: '6A', lines: ['3.8~4.6 兩/顆', '每盒 18 粒', '每顆約 $82'] },
-      { label: '7A', lines: ['4.6~5.4 兩/顆', '每盒 15 粒', '每顆約 $111'] },
-      { label: '8A', lines: ['5.4~6.2 兩/顆', '每盒 15 粒', '每顆約 $119'] }
+      { scale: 1, label: '6A', lines: ['3.8~4.6 兩/顆', '每盒 18 粒', '每顆約 $82'] },
+      { scale: 1.2, label: '7A', lines: ['4.6~5.4 兩/顆', '每盒 15 粒', '每顆約 $111'] },
+      { scale: 1.4, label: '8A', lines: ['5.4~6.2 兩/顆', '每盒 15 粒', '每顆約 $119'] }
     ]
   };
 
@@ -2842,9 +2843,10 @@ if (window.jQuery && window.jQuery.fn.slick) jQuery(function ($) {
   var rows = legacy || KP.sizeHidden ? [] : KP.sizes.filter(function (r) { return r.label.trim(); });
   if (rows.length) {
     $('kpSizeTile').hidden = false;
-    var step = rows.length > 1 ? 16 / (rows.length - 1) : 0;
+    var scaleOf = function (r, i) { return r.scale > 0 ? r.scale : Math.round((1 + 0.2 * i) * 10) / 10; };
+    var maxScale = Math.max.apply(null, rows.map(scaleOf));
     $('kpSizeRow').innerHTML = rows.map(function (r, i) {
-      var px = 28 + Math.round(step * i);
+      var px = Math.max(16, Math.round(44 * scaleOf(r, i) / maxScale));
       return '<div class="kp-size">'
         + '<img src="' + SIZE_ICONS[KP.sizeIcon] + '" alt="" style="width:' + px + 'px;height:' + px + 'px">'
         + '<b>' + esc(r.label) + '</b>'

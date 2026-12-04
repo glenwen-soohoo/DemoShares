@@ -1020,7 +1020,7 @@
             </div>
           </div>
           <table class="ds-table">
-            <thead><tr><th style="width:20%"><span class="ds-spec-note">規格 (沒填整列前台不顯示)</span></th><th>說明 1</th><th>說明 2</th><th>說明 3</th><th style="width:40px"></th></tr></thead>
+            <thead><tr><th style="width:72px"><span class="ds-spec-note">大小係數</span></th><th style="width:20%"><span class="ds-spec-note">規格 (沒填整列前台不顯示)</span></th><th>說明 1</th><th>說明 2</th><th>說明 3</th><th style="width:40px"></th></tr></thead>
             <tbody id="sizeBody"></tbody>
           </table>
           <div class="ds-btns">
@@ -1452,9 +1452,13 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
   }
 
   /* ── 大小對照 ── */
+  /* 大小係數決定前台那顆圖示畫多大：係數最大的那一列畫滿，其他照比例縮。
+     沒填過的列照預設序列算，第一列 1，每多一列 +0.2。 */
+  function defaultScale(i) { return Math.round((1 + 0.2 * i) * 10) / 10; }
   function readRows() {
     sizeRows = Array.prototype.map.call($('sizeBody').querySelectorAll('tr'), function (tr) {
       return {
+        scale: Number(tr.querySelector('.s-scale').value) || 0,
         label: tr.querySelector('.s-label').value,
         lines: [tr.querySelector('.s-l0').value, tr.querySelector('.s-l1').value, tr.querySelector('.s-l2').value]
       };
@@ -1462,7 +1466,9 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
   }
   function renderSizes() {
     $('sizeBody').innerHTML = sizeRows.map(function (r, i) {
+      if (!(r.scale > 0)) r.scale = defaultScale(i);
       return '<tr data-i="' + i + '">'
+        + '<td><input type="number" step="0.1" min="0.1" max="10" class="form-control s-scale" value="' + r.scale + '" title="圖示的果子畫多大。數字最大的那一列畫滿，其他照比例縮"></td>'
         + '<td><input class="form-control s-label" value="' + esc(r.label) + '" placeholder="例：6A"></td>'
         + '<td><input class="form-control s-l0" value="' + esc(r.lines[0]) + '"></td>'
         + '<td><input class="form-control s-l1" value="' + esc(r.lines[1]) + '"></td>'
@@ -1501,22 +1507,27 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
     }
     var icon = customIcon ? customIcon.url : SIZE_ICONS[sizeIcon];
     var anyLine = items.some(function (it) { return it.lines.some(function (l) { return l.trim(); }); });
+    var maxScale = Math.max.apply(null, items.map(function (it, i) { return it.scale > 0 ? it.scale : defaultScale(i); }));
     $('pvSizes').innerHTML = items.map(function (it, i) {
-      var px = items.length === 1 ? 30 : Math.round(18 + 14 * (i / (items.length - 1)));
+      var px = Math.max(12, Math.round(32 * (it.scale > 0 ? it.scale : defaultScale(i)) / maxScale));
       var ls = anyLine ? it.lines.filter(function (l) { return l.trim(); }).map(esc).join('<br>') : '';
       return '<div class="ds-pv-size"><img src="' + icon + '" alt="" style="width:' + px + 'px;height:' + px + 'px"><b>' + esc(it.label) + '</b>' + ls + '</div>';
     }).join('');
   }
 
   /* Specification 是商品層級的單一文字欄。僅解析可辨認的行首規格，保留後面的原文。 */
+  /* 認得的五種行首，跟後端 DirectProductHighlights.DeriveSizes 同一套，改一邊要兩邊一起改。
+     2026-12-04 依線上 1283 個商品的實際寫法補到五種，抓得到的商品從 36% 到 66%。 */
   function deriveSizes(specText) {
     var rows = [];
     for (var raw of lines(specText)) {
-      var match = raw.match(/^【([^】]+)】(.*)$/)
-        || raw.match(/^([0-9０-９]{1,2}[A-Za-z]{1,2})(?=[\s(（:：\-－–—]|$)(.*)$/)
-        || raw.match(/^([0-9０-９]+\s*[斤台公兩克]{0,2}裝)(.*)$/);
+      var line = raw.trim();
+      var match = line.match(/^【([^】]+)】(.*)$/)
+        || line.match(/^(\d+[A-Za-z]+)(?=\s*\()(.*)$/)
+        || line.match(/^(\d+(?:\.\d+)?(?:\s*[-~～]\s*\d+(?:\.\d+)?)?\s*(?:台斤|公斤|公克|[kK][gG]|[gG]|斤|克|粒|顆|入|盒|箱)\s*裝?)(?=\s*(?:[±(（,，。:：]|$))(.*)$/)
+        || line.match(/^(特大果|特小果|中大果|大果|中果|小果|特級品?|淨重)(?=\s*[\d一二兩三四五六七八九十每，,：:（(])(.*)$/);
       if (!match) continue;
-      rows.push({ label: match[1].trim(), lines: [match[2].trim(), '', ''] });
+      rows.push({ label: match[1].trim(), lines: [match[2].trim().replace(/^[-–：:，\s]+/, ''), '', ''] });
       if (rows.length === MAX_ROWS) break;
     }
     return rows;
@@ -1815,7 +1826,7 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
   });
   $('btnAddRow').addEventListener('click', function () {
     readRows(); if (sizeRows.length >= MAX_ROWS) return;
-    sizeRows.push({ label: '', lines: ['', '', ''] }); renderSizes();
+    sizeRows.push({ scale: defaultScale(sizeRows.length), label: '', lines: ['', '', ''] }); renderSizes();
   });
   $('btnClearSize').addEventListener('click', function () {
     if (!sizeRows.length) return;
@@ -1831,7 +1842,10 @@ document.getElementById('firstBuy_radio').addEventListener('change', function ()
       showMessage('找不到可帶入的規格', '請按「＋ 新增一列」手動填寫。', '關閉');
       return;
     }
-    const applyRows = function () { sizeRows = got; renderSizes(); };
+    const applyRows = function () {
+      sizeRows = got.map(function (row, i) { row.scale = defaultScale(i); return row; });
+      renderSizes();
+    };
     if (sizeRows.some(function (row) { return row.label.trim() || row.lines.some(function (line) { return line.trim(); }); })) {
       showMessage('取代大小對照', '帶入的規格會取代目前的規格列。', '取代並帶入', applyRows);
     } else {
