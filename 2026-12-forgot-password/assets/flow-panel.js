@@ -24,7 +24,8 @@
     { key: 'app-reset', label: 'App 設定新密碼', href: 'app-reset-password(new).html' },
     { key: 'app-forgot-old', label: 'App 忘記密碼（舊版）', href: 'app-forgot-password(ForgotPasswordScreen).html?ver=old' },
     { key: 'web-change', label: '網站更改密碼', href: 'password-change(PasswordChange).html' },
-    { key: 'app-change', label: 'App 更改密碼', href: 'app-change-password(ChangePasswordScreen).html' }
+    { key: 'app-change', label: 'App 更改密碼（新版）', href: 'app-change-password(ChangePasswordScreen).html' },
+    { key: 'app-change-old', label: 'App 更改密碼（舊版）', href: 'app-change-password(ChangePasswordScreen).html?ver=old' }
   ];
 
   var MEM = null;   // sessionStorage 不能用時的備援

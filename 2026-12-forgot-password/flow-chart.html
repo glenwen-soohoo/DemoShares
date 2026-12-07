@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 忘記密碼與帳號保護・流程圖
+  全新頁面：正式站無對應（說明頁，不是要開發的頁面，工程不需照抄）
+  內容整理自 忘記密碼帳號保護_需求與UI.md 第 2 節（規則）、第 4 節（畫面）、第 6 節（舊版 App）；數字、訊息全文與規則編號以需求文件為準
+  要實際操作看 flow-walkthrough.html
+-->
+<meta charset="UTF-8">
+<title>忘記密碼與帳號保護流程圖 (demo)</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  body{ margin:0; padding:48px 16px; font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;
+        font-size:15px; line-height:1.7; color:#1a1a1a; background:#fafbfb; }
+  .wrap{ max-width:1000px; margin:0 auto; }
+  .back{ font-size:14px; color:#4ba83b; text-decoration:none; }
+  h1{ font-size:28px; margin:8px 0 4px; color:#4ba83b; }
+  .sub{ color:#888; font-size:14px; margin:0 0 32px; }
+  .sub a{ color:#4ba83b; }
+  h2{ font-size:20px; margin:40px 0 16px; padding-left:12px; border-left:4px solid #4ba83b; }
+  .card{ background:#fff; border:1px solid #e0e4e6; border-radius:4px; padding:24px; }
+  ul{ margin:0; padding-left:20px; }
+  li{ margin-bottom:4px; }
+
+  /* 流程圖：左邊主線一步一步往下，右邊是這一步的例外 */
+  .fc-row{ display:grid; grid-template-columns:360px 1fr; gap:24px; align-items:start; }
+  .fc-node{ padding:12px 16px; background:#fff; border:1.5px solid #4ba83b; border-radius:6px; }
+  .fc-where{ display:block; font-size:12px; color:#595757; }
+  .fc-node b{ display:block; font-size:16px; }
+  .fc-node.end{ background:#D7F4DA; border-color:#c2dfc4; }
+  .fc-node.end b{ color:#3d8c30; }
+  .fc-node.stop{ background:#f6f8fa; border-color:#c6c8ca; }
+  .fc-node ul{ margin-top:4px; font-size:14px; }
+  .fc-side{ margin:0; padding:8px 0 8px 16px; list-style:none; border-left:2px solid #e0e4e6; font-size:14px; color:#333; }
+  .fc-side li{ margin:0 0 4px; }
+  .fc-side li:last-child{ margin-bottom:0; }
+  .fc-side b{ color:#1a1a1a; }
+  .fc-arrow{ position:relative; padding:12px 0 16px 196px; font-size:13px; color:#595757; }
+  .fc-arrow::before{ content:''; position:absolute; left:179px; top:0; bottom:8px; width:2px; background:#595757; }
+  .fc-arrow::after{ content:''; position:absolute; left:174px; bottom:0; border:6px solid transparent; border-top:8px solid #595757; border-bottom:0; }
+  .fc-arrow.ok::before{ background:#4ba83b; }
+  .fc-arrow.ok::after{ border-top-color:#4ba83b; }
+  .fc-arrow.ok{ color:#3d8c30; font-weight:700; }
+  .fc-note{ margin:16px 0 0; padding:12px 16px; background:#f6f8fa; border-radius:4px; font-size:14px; }
+
+  table{ width:100%; border-collapse:collapse; font-size:14px; background:#fff; }
+  th,td{ border:1px solid #e0e4e6; padding:8px 12px; text-align:left; vertical-align:top; }
+  th{ background:#f1f2f7; font-weight:700; white-space:nowrap; }
+  td.k{ white-space:nowrap; font-weight:700; }
+  .tbl-scroll{ overflow-x:auto; }
+
+  @media (max-width:760px){
+    .fc-row{ grid-template-columns:1fr; gap:8px; }
+    .fc-arrow{ width:auto; padding-left:44px; }
+    .fc-arrow::before{ left:24px; }
+    .fc-arrow::after{ left:19px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">‹ 回 demo 目錄</a>
+  <h1>忘記密碼與帳號保護｜流程圖</h1>
+  <p class="sub">2026-12-07 更新。要實際操作看 <a href="flow-walkthrough.html">流程走查</a>；規則全文見需求文件〈忘記密碼帳號保護_需求與UI〉</p>
+
+  <h2>三件事</h2>
+  <div class="card">
+    <ul>
+      <li>忘記密碼只填手機，收到簡訊驗證碼並通過驗證，才能設定新密碼</li>
+      <li>舊密碼只在「儲存新密碼」成功那一刻才換掉。沒輸入驗證碼、或到了設定新密碼頁沒按儲存，舊密碼照常能登入</li>
+      <li>不論忘記密碼還是更改密碼，改好之後其他裝置全部登出，手機收到一則密碼變更通知</li>
+    </ul>
+  </div>
+
+  <h2>忘記密碼（網站、新版 App）</h2>
+  <div class="card">
+    <div class="fc-row">
+      <div class="fc-node"><span class="fc-where">網站忘記密碼頁 /Login/PasswordForgot、新版 App 忘記密碼畫面</span><b>① 填手機，按「傳送驗證碼」</b></div>
+      <ul class="fc-side">
+        <li><b>不是會員的手機</b>：畫面跟會員一模一樣，只是不寄簡訊</li>
+        <li><b>60 秒內再按</b>：不重寄，前一封的驗證碼照樣有效</li>
+        <li><b>同一支手機一天第 6 次</b>：不寄，請他明天再試</li>
+      </ul>
+    </div>
+    <div class="fc-arrow">手機收到簡訊：6 位數驗證碼，10 分鐘有效</div>
+
+    <div class="fc-row">
+      <div class="fc-node"><span class="fc-where">同一頁、同一張卡片</span><b>② 驗證碼欄出現，填入後按「下一步」</b></div>
+      <ul class="fc-side">
+        <li><b>重新傳送過</b>：只有最新一封的驗證碼有效</li>
+        <li><b>驗證碼錯、過期或用過</b>：顯示驗證碼不正確，留在這一頁</li>
+        <li><b>同一支手機 10 分鐘內錯 5 次</b>：驗證碼全部失效，鎖 10 分鐘，鎖定期間輸入正確的也不通過</li>
+      </ul>
+    </div>
+    <div class="fc-arrow">驗證通過：15 分鐘內可以設定新密碼，只能成功一次</div>
+
+    <div class="fc-row">
+      <div class="fc-node"><span class="fc-where">網站設定新密碼頁 /Login/PasswordReset、新版 App 設定新密碼畫面</span><b>③ 填新密碼，按「儲存新密碼」</b></div>
+      <ul class="fc-side">
+        <li><b>這支手機有好幾個帳號</b>：先選要重設哪一個（只顯示遮罩帳號與最近一次下單月份）</li>
+        <li><b>新密碼不合規則</b>：6 到 100 個字元、不能等於手機號碼；改好可以直接再送</li>
+        <li><b>超過 15 分鐘或已經設定過</b>：驗證失效，回忘記密碼頁重新取得驗證碼</li>
+        <li><b>直接打開網址、換一個瀏覽器</b>：沒有通過驗證，轉回忘記密碼頁</li>
+      </ul>
+    </div>
+    <div class="fc-arrow ok">儲存成功：這一刻才換掉舊密碼</div>
+
+    <div class="fc-row">
+      <div class="fc-node end"><b>④ 完成</b>
+        <ul>
+          <li>網站：這個瀏覽器直接登入被重設的帳號，回到點「忘記密碼」之前的頁面</li>
+          <li>新版 App：這支 App 直接登入被重設的帳號</li>
+          <li>這個帳號的登入鎖定解除</li>
+          <li>其他裝置全部登出，手機收到密碼變更通知</li>
+        </ul>
+      </div>
+      <span></span>
+    </div>
+  </div>
+
+  <h2>忘記密碼（舊版 App）</h2>
+  <div class="card">
+    <div class="fc-row">
+      <div class="fc-node"><span class="fc-where">舊版 App（6.3.x）忘記密碼畫面，畫面不改</span><b>填帳號，按「以簡訊發送新密碼」</b></div>
+      <ul class="fc-side">
+        <li><b>舊版沒有驗證碼欄</b>，走不了新流程，所以伺服器不寄任何簡訊，也不算進每天的次數</li>
+      </ul>
+    </div>
+    <div class="fc-arrow">伺服器回一句話，舊版顯示在按鈕下方</div>
+    <div class="fc-row">
+      <div class="fc-node stop"><b>黃字「請到無毒農網站 greenbox.tw 重設密碼」</b>
+        <ul><li>留在這個畫面，不跳對話框。客人到網站走上面的流程</li></ul>
+      </div>
+      <span></span>
+    </div>
+  </div>
+
+  <h2>更改密碼（已登入）</h2>
+  <div class="card">
+    <div class="fc-row">
+      <div class="fc-node"><span class="fc-where">網站會員中心 /Volunteers/PasswordChange、新版 App 更改密碼畫面</span><b>填目前密碼、新密碼、確認新密碼，按「儲存」或「確認修改」</b></div>
+      <ul class="fc-side">
+        <li><b>目前密碼錯</b>：跟登入共用失敗次數，15 分鐘內錯 5 次鎖 30 分鐘，鎖定期間登入也不能用</li>
+        <li><b>新密碼不合規則</b>：不算進失敗次數</li>
+        <li><b>忘了目前密碼</b>：點「忘記目前密碼？」走忘記密碼</li>
+      </ul>
+    </div>
+    <div class="fc-arrow ok">更改成功</div>
+    <div class="fc-row">
+      <div class="fc-node end"><b>完成</b>
+        <ul>
+          <li>這一台維持登入，不用重新登入</li>
+          <li>失敗次數歸零</li>
+          <li>其他裝置全部登出，手機收到密碼變更通知</li>
+        </ul>
+      </div>
+      <span></span>
+    </div>
+    <p class="fc-note">舊版 App 的更改密碼畫面不改：只有新密碼與確認新密碼兩欄，按「確認修改」直接改好並回上一頁。伺服器開始要求目前密碼的那天，舊版同時強制更新，所以舊版不會遇到改密碼失敗。</p>
+  </div>
+
+  <h2>改好之後，各裝置的登入狀態</h2>
+  <div class="tbl-scroll">
+    <table>
+      <thead><tr><th>裝置</th><th>改好之後</th></tr></thead>
+      <tbody>
+        <tr><td class="k">設定新密碼的這個瀏覽器</td><td>登入被重設的帳號；原本登入別的帳號，換成被重設的帳號</td></tr>
+        <tr><td class="k">設定新密碼的這支新版 App</td><td>登入被重設的帳號</td></tr>
+        <tr><td class="k">網站更改密碼的這個瀏覽器</td><td>維持登入</td></tr>
+        <tr><td class="k">App 更改密碼的這支手機</td><td>維持登入</td></tr>
+        <tr><td class="k">其他瀏覽器</td><td>下一次操作起是未登入，進需要登入的頁面會到登入頁</td></tr>
+        <tr><td class="k">其他 App，6.3.8 以上</td><td>下一次需要登入的操作跳出「請重新登入」對話框</td></tr>
+        <tr><td class="k">其他 App，6.3.7 以下</td><td>不會自動登出：畫面看起來還登入著，但點數與優惠券顯示 0，結帳的物流方式只剩「重試」。到會員頁登出、用新密碼登入就恢復</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>數字一覽</h2>
+  <div class="tbl-scroll">
+    <table>
+      <thead><tr><th>項目</th><th>規則</th></tr></thead>
+      <tbody>
+        <tr><td class="k">驗證碼</td><td>6 位數字，10 分鐘有效，只能用一次，重新傳送後只有最新一封有效</td></tr>
+        <tr><td class="k">傳送次數</td><td>每支手機每天 5 次（會員、非會員都算）；重新傳送要隔 60 秒</td></tr>
+        <tr><td class="k">驗證碼輸錯</td><td>同一支手機 10 分鐘內錯 5 次：驗證碼全部失效，鎖 10 分鐘</td></tr>
+        <tr><td class="k">驗證通過後</td><td>15 分鐘內要設定好新密碼，只能成功儲存一次</td></tr>
+        <tr><td class="k">新密碼</td><td>6 到 100 個字元，不能等於這個帳號的手機號碼</td></tr>
+        <tr><td class="k">目前密碼輸錯</td><td>跟登入共用次數，15 分鐘內錯 5 次鎖 30 分鐘</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

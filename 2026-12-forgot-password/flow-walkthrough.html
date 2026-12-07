@@ -9,7 +9,8 @@
     forgot-password(PasswordForgot).html、reset-password(new).html、password-change(PasswordChange).html、
     app-forgot-password(ForgotPasswordScreen).html、app-reset-password(new).html、app-change-password(ChangePasswordScreen).html
   各頁的情境、簡訊、目前網址由 assets/flow-panel.js 在嵌入時用 postMessage 送上來；這頁不讀 sessionStorage（雙擊開檔時讀不到 iframe 那一份）。
-  工具列三層：最上面選情境；「跟著做」列出這個情境的步驟並標出現在在哪一步；左半上方只放快速操作，伺服器回應等模擬收在「模擬其他情況」。
+  工具列三層：最上面選情境（網站、App 兩組，App 另有一個新版／舊版切換，兩個 App 情境共用）；「跟著做」列出這個情境的步驟並標出現在在哪一步；
+  左半上方只放快速操作，伺服器回應等模擬收在「模擬其他情況」。網址 #app-old、#app-change-old 直接開舊版。
 -->
 <meta charset="UTF-8">
 <title>忘記密碼流程走查 (demo)</title>
@@ -22,7 +23,16 @@
   body{ margin:0; display:flex; flex-direction:column; background:#c9ccce; color:#000; font-family:'Noto Sans TC','Microsoft JhengHei',-apple-system,sans-serif; overflow:hidden; }
 
   /* 工具層（深色）：情境切換與每一半的狀態控制，正式站不會有 */
-  .wt-top{ flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:8px 16px; background:#1f2225; color:#e8eaed; font-size:13px; }
+  .wt-top{ flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; padding:8px 16px; background:#1f2225; color:#e8eaed; font-size:13px; }
+  .wt-grp{ display:flex; align-items:center; gap:8px; }
+  .wt-div{ align-self:stretch; width:1px; min-height:24px; background:#4a5057; }
+  /* App 版本：跟情境按鈕不同的樣式，一看就知道是另一種設定 */
+  .wt-ver{ display:flex; border:1px solid #7d858c; border-radius:4px; overflow:hidden; }
+  .wt-ver button{ padding:4px 16px; background:#2b2f33; color:#c7cbd0; border:0; cursor:pointer; font:inherit; }
+  .wt-ver button + button{ border-left:1px solid #7d858c; }
+  .wt-ver button.on{ background:#e8eaed; color:#1f2225; font-weight:700; }
+  .wt-grp.off{ opacity:.4; }
+  .wt-grp.off button{ cursor:default; }
   .wt-top h1{ margin:0 8px 0 0; font-size:14px; font-weight:700; }
   .wt-scen{ display:flex; flex-wrap:wrap; gap:4px; }
   .wt-btn{ padding:4px 8px; background:#3a3f44; color:#e8eaed; border:1px solid #4a5057; border-radius:4px; cursor:pointer; font:inherit; }
@@ -105,8 +115,11 @@
 
 <div class="wt-top">
   <h1>忘記密碼流程走查</h1>
-  <span class="wt-lab">情境</span>
-  <div class="wt-scen" id="scen"></div>
+  <div class="wt-grp"><span class="wt-lab">網站</span><div class="wt-scen" id="scen-web"></div></div>
+  <div class="wt-grp"><span class="wt-lab">App</span><div class="wt-scen" id="scen-app"></div></div>
+  <span class="wt-div"></span>
+  <div class="wt-grp" id="ver-grp"><span class="wt-lab">App 版本</span><div class="wt-ver" id="ver"><button type="button" data-v="new">新版</button><button type="button" data-v="old">舊版</button></div></div>
+  <span class="wt-div"></span>
   <button class="wt-btn" type="button" id="restart">重新開始</button>
   <span class="wt-note">此頁是預覽工具，正式站不會有</span>
 </div>
@@ -139,14 +152,21 @@
 
 <script>
 (function () {
+  // App 的兩個情境各有新版、舊版兩個網址，由上方「App 版本」決定開哪一個
   var SCEN = [
-    { key: 'web', label: '電腦網站忘記密碼', left: { type: 'desktop', who: '電腦：網站', src: 'forgot-password(PasswordForgot).html?from=checkout' }, rightWho: '手機：簡訊' },
-    { key: 'mweb', label: '手機網站忘記密碼', left: { type: 'browser', who: '手機：瀏覽器', src: 'forgot-password(PasswordForgot).html?from=checkout' }, rightWho: '同一支手機：簡訊' },
-    { key: 'app', label: 'App 忘記密碼（新版）', left: { type: 'app', who: '手機：無毒農 App（新版）', src: 'app-forgot-password(ForgotPasswordScreen).html?ver=new' }, rightWho: '同一支手機：簡訊' },
-    { key: 'app-old', label: 'App 忘記密碼（舊版）', left: { type: 'app', who: '手機：無毒農 App（舊版）', src: 'app-forgot-password(ForgotPasswordScreen).html?ver=old' }, rightWho: '同一支手機：簡訊' },
-    { key: 'web-change', label: '網站更改密碼', left: { type: 'desktop', who: '電腦：會員中心', src: 'password-change(PasswordChange).html' }, rightWho: '手機：簡訊' },
-    { key: 'app-change', label: 'App 更改密碼', left: { type: 'app', who: '手機：無毒農 App', src: 'app-change-password(ChangePasswordScreen).html' }, rightWho: '同一支手機：簡訊' }
+    { key: 'web', group: 'web', label: '電腦忘記密碼', left: { type: 'desktop', who: '電腦：網站', src: 'forgot-password(PasswordForgot).html?from=checkout' }, rightWho: '手機：簡訊' },
+    { key: 'mweb', group: 'web', label: '手機忘記密碼', left: { type: 'browser', who: '手機：瀏覽器', src: 'forgot-password(PasswordForgot).html?from=checkout' }, rightWho: '同一支手機：簡訊' },
+    { key: 'web-change', group: 'web', label: '更改密碼', left: { type: 'desktop', who: '電腦：會員中心', src: 'password-change(PasswordChange).html' }, rightWho: '手機：簡訊' },
+    { key: 'app', group: 'app', label: '忘記密碼', left: { type: 'app', src: 'app-forgot-password(ForgotPasswordScreen).html?ver=new', srcOld: 'app-forgot-password(ForgotPasswordScreen).html?ver=old' }, rightWho: '同一支手機：簡訊' },
+    { key: 'app-change', group: 'app', label: '更改密碼', left: { type: 'app', src: 'app-change-password(ChangePasswordScreen).html', srcOld: 'app-change-password(ChangePasswordScreen).html?ver=old' }, rightWho: '同一支手機：簡訊' }
   ];
+  var appVer = 'new';      // App 版本：new／old
+  function isOld() { return cur.group === 'app' && appVer === 'old'; }
+  function leftOf(sc) {
+    if (sc.group !== 'app') return sc.left;
+    var old = appVer === 'old';
+    return { type: 'app', who: '手機：無毒農 App（' + (old ? '舊版' : '新版') + '）', src: old ? sc.left.srcOld : sc.left.src };
+  }
   var STATUS = '<div class="ph-status"><span>9:41</span><span class="icons"><span class="bar" style="height:4px"></span><span class="bar" style="height:6px"></span><span class="bar" style="height:8px"></span><span class="bar" style="height:10px"></span><span class="batt"><i></i></span></span></div>';
   var $ = function (id) { return document.getElementById(id); };
 
@@ -165,7 +185,8 @@
     'forgot-app': ['填手機，按「傳送驗證碼」', '看右邊手機的簡訊，把驗證碼填進去，按「下一步」', '設定新密碼，按「儲存新密碼」', '完成：App 已登入，右邊手機收到密碼變更通知'],
     'forgot-app-old': ['填手機，按「以簡訊發送新密碼」', '按鈕下方請他到網站重設，右邊手機不會收到簡訊'],
     'change-web': ['填目前密碼與新密碼，按「儲存」', '完成：維持登入，右邊手機收到密碼變更通知'],
-    'change-app': ['填目前密碼與新密碼，按「確認修改」', '完成：維持登入，右邊手機收到密碼變更通知']
+    'change-app': ['填目前密碼與新密碼，按「確認修改」', '完成：維持登入，右邊手機收到密碼變更通知'],
+    'change-app-old': ['填新密碼與確認新密碼，按「確認修改」', '完成：直接改好（不跳對話框）、維持登入，右邊手機收到密碼變更通知']
   };
   var NUM = ['①', '②', '③', '④'];
 
@@ -225,7 +246,7 @@
 
   /* ---------- 工具列：各頁送上來的情境 ---------- */
   function hintText() {
-    if (cur.key === 'app-old') return '舊版 App 按了不會寄簡訊';
+    if (cur.key === 'app' && isOld()) return '舊版 App 按了不會寄簡訊';
     if (/change/.test(cur.key)) return '改完密碼後，通知簡訊會出現在這支手機';
     return '左邊傳送驗證碼後，簡訊會出現在這支手機';
   }
@@ -293,7 +314,7 @@
     if (/^app-forgot-password\(/.test(file)) return new URL(href).searchParams.get('ver') === 'old' ? 'forgot-app-old' : 'forgot-app';
     if (/^app-reset-password\(/.test(file)) return 'forgot-app';
     if (/^password-change\(/.test(file)) return 'change-web';
-    if (/^app-change-password\(/.test(file)) return 'change-app';
+    if (/^app-change-password\(/.test(file)) return new URL(href).searchParams.get('ver') === 'old' ? 'change-app-old' : 'change-app';
     return '';
   }
   function stepNow(kind) {
@@ -364,22 +385,22 @@
   }
 
   /* ---------- 左邊裝置 ---------- */
-  function buildLeft(sc) {
+  function buildLeft(lf) {
     var stage = $('l-stage');
     stage.innerHTML = '';
     var fitEl = document.createElement('div'); fitEl.className = 'wt-fit';
     var dev = document.createElement('div');
-    var frame = document.createElement('iframe'); frame.title = sc.left.who;
+    var frame = document.createElement('iframe'); frame.title = lf.who;
     frame.name = 'fp-run-' + Date.now();   // 新的 name 讓左邊頁面從頭開始（flow-panel.js）
-    L = { type: sc.left.type === 'desktop' ? 'desktop' : 'phone', frame: frame, fit: fitEl, dev: dev, hist: [] };
-    if (sc.left.type === 'desktop') {
+    L = { type: lf.type === 'desktop' ? 'desktop' : 'phone', frame: frame, fit: fitEl, dev: dev, hist: [] };
+    if (lf.type === 'desktop') {
       dev.className = 'dev dk';
       var bar = document.createElement('div'); bar.className = 'dk-bar';
       L.back = document.createElement('button'); L.back.className = 'nav-back'; L.back.type = 'button'; L.back.textContent = '‹'; L.back.disabled = true;
       L.url = document.createElement('span'); L.url.className = 'dk-url';
       bar.appendChild(L.back); bar.appendChild(L.url);
       dev.appendChild(bar); dev.appendChild(frame);
-    } else if (sc.left.type === 'browser') {
+    } else if (lf.type === 'browser') {
       dev.className = 'dev ph';
       dev.innerHTML = STATUS;
       var bb = document.createElement('div'); bb.className = 'br-bar';
@@ -397,13 +418,14 @@
     }
     if (L.back) L.back.addEventListener('click', function () { goBack(L); });
     fitEl.appendChild(dev); stage.appendChild(fitEl);
-    $('l-who').textContent = sc.left.who;
-    frame.src = sc.left.src;
+    $('l-who').textContent = lf.who;
+    frame.src = lf.src;
     fit(L);
   }
 
-  function start(key) {
+  function start(key, ver) {
     cur = SCEN.filter(function (s) { return s.key === key; })[0] || SCEN[0];
+    if (ver) appVer = ver;
     cfg = null;
     sms = [];
     marks = {};
@@ -412,20 +434,32 @@
     renderSteps();
     $('r-who').textContent = cur.rightWho;
     renderSms();
-    buildLeft(cur);
+    buildLeft(leftOf(cur));
     fit(R);
-    document.querySelectorAll('#scen .wt-btn').forEach(function (b) { b.classList.toggle('on', b.dataset.k === cur.key); });
-    if (location.hash !== '#' + cur.key) history.replaceState(null, '', '#' + cur.key);
+    paintTop();
+    var h = '#' + cur.key + (isOld() ? '-old' : '');
+    if (location.hash !== h) history.replaceState(null, '', h);
+  }
+  // 網站情境用不到 App 版本：變淡、按不了，但保留選過的值，切回 App 照用
+  function paintTop() {
+    document.querySelectorAll('.wt-scen .wt-btn').forEach(function (b) { b.classList.toggle('on', b.dataset.k === cur.key); });
+    var off = cur.group !== 'app';
+    $('ver-grp').classList.toggle('off', off);
+    $('ver').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === appVer); b.disabled = off; });
   }
 
   SCEN.forEach(function (s) {
     var b = document.createElement('button');
     b.className = 'wt-btn'; b.type = 'button'; b.textContent = s.label; b.dataset.k = s.key;
     b.addEventListener('click', function () { start(s.key); });
-    $('scen').appendChild(b);
+    $(s.group === 'app' ? 'scen-app' : 'scen-web').appendChild(b);
+  });
+  $('ver').querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function () { if (b.dataset.v !== appVer) start(cur.key, b.dataset.v); });
   });
   $('restart').addEventListener('click', function () { start(cur.key); });
-  start(location.hash.slice(1));
+  var m = /^(app|app-change)-old$/.exec(location.hash.slice(1));
+  start(m ? m[1] : location.hash.slice(1), m ? 'old' : 'new');
 })();
 </script>
 </body>

@@ -4,10 +4,10 @@
 <!--
   DemoShares 交接對照 | 忘記密碼與帳號保護 demo・portal 入口
   portal 無對應正式站 view（純 demo 索引頁，工程不需照抄）。
-  連到的子頁（各頁檔頭有自己的對照）：
+  只放兩個入口：flow-walkthrough.html（操作）、flow-chart.html（說明用流程圖）。
+  各畫面都在走查裡切換，檔頭有自己的對照：
     網站：forgot-password(PasswordForgot).html、reset-password(new).html、password-change(PasswordChange).html
-    App：app-forgot-password(ForgotPasswordScreen).html?ver=new、?ver=old、app-reset-password(new).html、app-change-password(ChangePasswordScreen).html
-    走查：flow-walkthrough.html
+    App：app-forgot-password(ForgotPasswordScreen).html（?ver=new／old）、app-reset-password(new).html、app-change-password(ChangePasswordScreen).html（?ver=old 是舊版）
   共用：assets/flow-panel.js、flow-panel.css（左下開發預覽面板與簡訊）、gbl.css（登入小視窗卡片樣式）、app-frame.css（手機框）
   規格：D:\Obsidian\GreenBox\02_一般需求\202612_登入安全升級\忘記密碼帳號保護_需求與UI.md
 -->
@@ -26,7 +26,7 @@
   .side{ margin-bottom:40px; }
   .side>h2{ font-size:20px; font-weight:700; color:#1a1a1a; margin:0 0 16px; padding-left:12px; border-left:4px solid #4ba83b; }
 
-  .entries{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .entries{ display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
   @media (max-width:760px){ .entries{ grid-template-columns:1fr; } }
 
   .entry{ display:flex; flex-direction:column; background:#fff; border:1px solid #e0e4e6; border-radius:4px;
@@ -46,47 +46,11 @@
     <div class="entries">
       <a class="entry" href="flow-walkthrough.html">
         <span class="name">流程走查｜跨裝置一次走完</span>
-        <span class="desc">左邊電腦、手機或 App 操作，右邊手機收簡訊看驗證碼，六種情境切換。</span>
+        <span class="desc">左邊電腦、手機或 App 操作，右邊手機收簡訊看驗證碼；App 可切新版、舊版。</span>
       </a>
-    </div>
-  </div>
-
-  <div class="side">
-    <h2>網站</h2>
-    <div class="entries">
-      <a class="entry" href="forgot-password(PasswordForgot).html">
-        <span class="name">忘記密碼頁｜傳送與輸入驗證碼</span>
-        <span class="desc">先輸入手機傳送驗證碼，同一張卡片接著輸入驗證碼，錯 5 次鎖 10 分鐘。</span>
-      </a>
-      <a class="entry" href="reset-password(new).html">
-        <span class="name">設定新密碼頁｜驗證後設定</span>
-        <span class="desc">驗證碼通過後才進得來。一個或多個帳號、驗證失效、完成三種畫面。</span>
-      </a>
-      <a class="entry" href="password-change(PasswordChange).html">
-        <span class="name">會員中心更改密碼｜目前密碼</span>
-        <span class="desc">多一欄目前密碼與「忘記目前密碼？」，連錯 5 次鎖定 30 分鐘。</span>
-      </a>
-    </div>
-  </div>
-
-  <div class="side">
-    <h2>App</h2>
-    <div class="entries">
-      <a class="entry" href="app-forgot-password(ForgotPasswordScreen).html?ver=new">
-        <span class="name">APP 忘記密碼｜新版畫面</span>
-        <span class="desc">照註冊頁的帳號、驗證碼兩欄，傳送後才出現驗證碼欄與紅色「下一步」。</span>
-      </a>
-      <a class="entry" href="app-forgot-password(ForgotPasswordScreen).html?ver=old">
-        <span class="name">APP 忘記密碼｜舊版會看到的</span>
-        <span class="desc">舊版畫面不改，伺服器不寄簡訊，按鈕下方黃字請他到網站重設。</span>
-      </a>
-      <a class="entry" href="app-reset-password(new).html">
-        <span class="name">APP 設定新密碼｜驗證後設定</span>
-        <span class="desc">照更改密碼的白色卡片，多帳號時多一張帳號卡片，成功後直接登入。</span>
-      </a>
-      <a class="entry" href="app-change-password(ChangePasswordScreen).html">
-        <span class="name">APP 更改密碼｜目前密碼</span>
-        <span class="desc">白色卡片多一列目前密碼，成功跳「密碼已更新」對話框。</span>
+      <a class="entry" href="flow-chart.html">
+        <span class="name">流程圖｜步驟、例外與數字</span>
+        <span class="desc">忘記密碼、舊版 App、更改密碼的步驟與例外，改好後各裝置的登入狀態。</span>
       </a>
     </div>
   </div>
