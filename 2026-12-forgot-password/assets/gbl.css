@@ -1,5 +1,5 @@
 /* 登入小視窗 #modal_login 的 gbl 卡片樣式，照 HuashanCRM/Views/Shared/LayoutOpt.cshtml（origin/dev）原值搬過來。
-   正式站這組樣式限定在 #modal_login 底下；發起頁與連結頁要套同一套（規格 4.2），demo 改掛在 .gbl-page 底下。 */
+   正式站這組樣式限定在 #modal_login 底下；忘記密碼頁與設定新密碼頁要套同一套（規格 4.2），demo 改掛在 .gbl-page 底下。 */
 .gbl-page [hidden]{ display:none !important; }
 .gbl-page{ padding:40px 12px; }
 .gbl-page .gb-login{ position:relative; max-width:400px; margin:0 auto; background:#fff; border:none; border-radius:16px;
@@ -17,6 +17,8 @@
 .gbl-page .gbl-field.is-error .gbl-field-err{ display:block; }
 .gbl-page .gbl-inline-btn{ position:absolute; top:8px; right:8px; height:32px; padding:0 12px; border:1px solid #4ba83b; border-radius:8px;
   background:#fff; color:#4ba83b; font-size:14px; font-family:inherit; cursor:pointer; }
+.gbl-page .gbl-inline-btn:disabled{ border-color:#ccc; color:#aaa; cursor:default; }
+.gbl-page .gbl-field.has-inline input.form-control{ padding-right:104px; }
 .gbl-page .gbl-hint{ margin:-2px 0 12px; font-size:14px; color:#555; line-height:1.5; }
 .gbl-page .gbl-forgot{ text-align:right; margin:-2px 0 16px; font-size:14px; }
 .gbl-page .gbl-forgot a{ color:#888; text-decoration:underline; }

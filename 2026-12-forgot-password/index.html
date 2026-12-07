@@ -6,7 +6,8 @@
   portal 無對應正式站 view（純 demo 索引頁，工程不需照抄）。
   連到的子頁（各頁檔頭有自己的對照）：
     網站：forgot-password(PasswordForgot).html、reset-password(new).html、password-change(PasswordChange).html
-    App：app-forgot-password(ForgotPasswordScreen).html?ver=new、?ver=old、app-change-password(ChangePasswordScreen).html
+    App：app-forgot-password(ForgotPasswordScreen).html?ver=new、?ver=old、app-reset-password(new).html、app-change-password(ChangePasswordScreen).html
+    走查：flow-walkthrough.html
   共用：assets/flow-panel.js、flow-panel.css（左下開發預覽面板與簡訊）、gbl.css（登入小視窗卡片樣式）、app-frame.css（手機框）
   規格：D:\Obsidian\GreenBox\02_一般需求\202612_登入安全升級\忘記密碼帳號保護_需求與UI.md
 -->
@@ -41,15 +42,25 @@
   <p class="sub">2026-12</p>
 
   <div class="side">
+    <h2>整個流程</h2>
+    <div class="entries">
+      <a class="entry" href="flow-walkthrough.html">
+        <span class="name">流程走查｜跨裝置一次走完</span>
+        <span class="desc">左邊電腦、手機或 App 操作，右邊手機收簡訊看驗證碼，六種情境切換。</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="side">
     <h2>網站</h2>
     <div class="entries">
       <a class="entry" href="forgot-password(PasswordForgot).html">
-        <span class="name">忘記密碼頁｜傳送重設連結</span>
-        <span class="desc">只輸入手機。傳送後倒數 60 秒才能重送，號碼打錯在欄內按修改。</span>
+        <span class="name">忘記密碼頁｜傳送與輸入驗證碼</span>
+        <span class="desc">先輸入手機傳送驗證碼，同一張卡片接著輸入驗證碼，錯 5 次鎖 10 分鐘。</span>
       </a>
       <a class="entry" href="reset-password(new).html">
-        <span class="name">重設連結頁｜設定新密碼</span>
-        <span class="desc">從面板裡的簡訊點開。一個或多個帳號、失效、完成三種畫面。</span>
+        <span class="name">設定新密碼頁｜驗證後設定</span>
+        <span class="desc">驗證碼通過後才進得來。一個或多個帳號、驗證失效、完成三種畫面。</span>
       </a>
       <a class="entry" href="password-change(PasswordChange).html">
         <span class="name">會員中心更改密碼｜目前密碼</span>
@@ -63,11 +74,15 @@
     <div class="entries">
       <a class="entry" href="app-forgot-password(ForgotPasswordScreen).html?ver=new">
         <span class="name">APP 忘記密碼｜新版畫面</span>
-        <span class="desc">照註冊頁的欄位與按鈕，只負責傳送重設連結，傳送後鎖住帳號欄。</span>
+        <span class="desc">照註冊頁的帳號、驗證碼兩欄，傳送後才出現驗證碼欄與紅色「下一步」。</span>
       </a>
       <a class="entry" href="app-forgot-password(ForgotPasswordScreen).html?ver=old">
         <span class="name">APP 忘記密碼｜舊版會看到的</span>
-        <span class="desc">舊版畫面不改，伺服器改成寄連結後，按鈕下方顯示的黃字。</span>
+        <span class="desc">舊版畫面不改，伺服器不寄簡訊，按鈕下方黃字請他到網站重設。</span>
+      </a>
+      <a class="entry" href="app-reset-password(new).html">
+        <span class="name">APP 設定新密碼｜驗證後設定</span>
+        <span class="desc">照更改密碼的白色卡片，多帳號時多一張帳號卡片，成功後直接登入。</span>
       </a>
       <a class="entry" href="app-change-password(ChangePasswordScreen).html">
         <span class="name">APP 更改密碼｜目前密碼</span>

@@ -28,6 +28,11 @@ body{ margin:0; font-family:'Noto Sans TC','Microsoft JhengHei',-apple-system,sa
 .ios-alert-msg{ margin:4px 0 0; font-size:13px; color:#000; line-height:1.4; }
 .ios-alert-btn{ display:block; width:100%; height:44px; border:0; border-top:1px solid rgba(60,60,67,.29); background:none; color:#007AFF; font-size:17px; font-weight:600; cursor:pointer; font-family:inherit; }
 
+/* 被流程走查頁嵌進手機外框時：滿版，但保留狀態列（外框由走查頁畫） */
+.is-embed body{ display:block; padding:0; background:transparent; min-height:0; }
+.is-embed .app-frame{ width:100vw; height:100vh; border-radius:0; box-shadow:none; }
+.is-embed .app-statusbar, .is-embed .app-home-indicator{ display:flex; }
+
 /* 真手機打開：滿版 */
 @media (max-width:480px){
   body{ display:block; padding:0; }

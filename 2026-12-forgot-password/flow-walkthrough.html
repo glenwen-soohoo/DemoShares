@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 忘記密碼與帳號保護・流程走查（左右對照）
+  工具頁：正式站無對應（不是要開發的頁面，工程不需照抄）
+  用途：一個畫面走完整個流程。左邊是操作的裝置（電腦瀏覽器／手機瀏覽器／App），右邊是收簡訊的手機，驗證碼從這裡看。
+  左邊的畫面是用 iframe 嵌同一資料夾的頁面，規格與交接對照看各頁自己的檔頭：
+    forgot-password(PasswordForgot).html、reset-password(new).html、password-change(PasswordChange).html、
+    app-forgot-password(ForgotPasswordScreen).html、app-reset-password(new).html、app-change-password(ChangePasswordScreen).html
+  各頁的情境、簡訊、目前網址由 assets/flow-panel.js 在嵌入時用 postMessage 送上來；這頁不讀 sessionStorage（雙擊開檔時讀不到 iframe 那一份）。
+  工具列三層：最上面選情境；「跟著做」列出這個情境的步驟並標出現在在哪一步；左半上方只放快速操作，伺服器回應等模擬收在「模擬其他情況」。
+-->
+<meta charset="UTF-8">
+<title>忘記密碼流程走查 (demo)</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  [hidden]{ display:none !important; }
+  html,body{ height:100%; }
+  body{ margin:0; display:flex; flex-direction:column; background:#c9ccce; color:#000; font-family:'Noto Sans TC','Microsoft JhengHei',-apple-system,sans-serif; overflow:hidden; }
+
+  /* 工具層（深色）：情境切換與每一半的狀態控制，正式站不會有 */
+  .wt-top{ flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:8px 16px; background:#1f2225; color:#e8eaed; font-size:13px; }
+  .wt-top h1{ margin:0 8px 0 0; font-size:14px; font-weight:700; }
+  .wt-scen{ display:flex; flex-wrap:wrap; gap:4px; }
+  .wt-btn{ padding:4px 8px; background:#3a3f44; color:#e8eaed; border:1px solid #4a5057; border-radius:4px; cursor:pointer; font:inherit; }
+  .wt-btn:hover{ border-color:#7d858c; }
+  .wt-btn.on{ background:#4ba83b; border-color:#4ba83b; color:#fff; }
+  .wt-note{ margin-left:auto; color:#9aa0a6; font-size:12px; }
+  .wt-lab{ color:#9aa0a6; font-size:12px; }
+
+  /* 跟著做：這個情境的步驟，標出現在在哪一步 */
+  .wt-steps{ flex:0 0 auto; min-height:40px; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:4px 16px; background:#2b2f33; color:#c7cbd0; font-size:13px; border-top:1px solid #3a3f44; }
+  .wt-steps-t{ margin-right:4px; font-weight:700; color:#fff; }
+  .wt-step{ padding:4px 8px; border-radius:4px; }
+  .wt-step.done{ color:#7d858c; }
+  .wt-step.now{ background:#4ba83b; color:#fff; font-weight:700; }
+  .wt-sep{ color:#5f666d; }
+
+  /* 模擬其他情況：預設收起 */
+  .wt-more{ margin-left:auto; padding:4px 8px; background:none; color:#c7cbd0; border:1px solid #4a5057; border-radius:4px; cursor:pointer; font:inherit; }
+  .wt-more:hover{ border-color:#7d858c; color:#fff; }
+  .wt-more.on{ border-color:#7d858c; color:#fff; }
+  .wt-more-bd{ flex:0 0 auto; max-height:45%; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:8px 12px 12px; background:#24282c; color:#e8eaed; font-size:13px; border-top:1px solid #3a3f44; }
+  .wt-row{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+  .wt-row-t{ flex:0 0 auto; min-width:200px; color:#c7cbd0; }
+  .wt-seg{ display:flex; flex-wrap:wrap; gap:4px; }
+  .wt-more-note{ margin:0; color:#9aa0a6; font-size:12px; }
+
+  .wt-main{ flex:1 1 auto; min-height:0; display:grid; grid-template-columns:1fr 1fr; }
+  .wt-half{ min-width:0; min-height:0; display:flex; flex-direction:column; }
+  .wt-half + .wt-half{ border-left:1px solid #a9adb0; }
+  .wt-strip{ flex:0 0 auto; min-height:44px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:8px 12px; background:#2b2f33; color:#e8eaed; font-size:13px; border-top:1px solid #1f2225; }
+  .wt-strip .wt-who{ font-weight:700; color:#fff; }
+  .wt-ctrls{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+  .wt-hint{ color:#9aa0a6; font-size:12px; }
+  .wt-stage{ flex:1 1 auto; min-height:0; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+  .wt-fit{ position:relative; flex:0 0 auto; }
+  .wt-fit > .dev{ position:absolute; left:0; top:0; transform-origin:0 0; }
+
+  /* 電腦瀏覽器外框（工具層） */
+  .dk{ width:1024px; display:flex; flex-direction:column; background:#fff; border-radius:8px; overflow:hidden; box-shadow:0 12px 40px rgba(0,0,0,.22); }
+  .dk-bar{ flex:0 0 auto; height:44px; display:flex; align-items:center; gap:8px; padding:0 12px; background:#e5e5e5; }
+  .nav-back{ width:32px; height:32px; border:0; border-radius:4px; background:none; color:#333; font-size:24px; line-height:1; cursor:pointer; padding:0 0 4px; }
+  .nav-back:disabled{ color:#aaa; cursor:default; }
+  .dk-url{ flex:1; height:28px; display:flex; align-items:center; padding:0 12px; background:#fff; border-radius:9999px; color:#333; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dk iframe{ flex:1; width:100%; border:0; display:block; }
+
+  /* 手機外框（DemoShares-shell 殼三的尺寸） */
+  .ph{ width:390px; height:812px; position:relative; display:flex; flex-direction:column; background:#fff; border-radius:40px; overflow:hidden; box-shadow:0 12px 40px rgba(0,0,0,.22); }
+  .ph > iframe{ flex:1; width:100%; border:0; display:block; }
+  .ph-status{ flex:0 0 auto; height:44px; display:flex; align-items:center; justify-content:space-between; padding:0 28px; font-size:14px; font-weight:600; color:#000; background:#fff; }
+  .ph-status .icons{ display:flex; align-items:center; gap:4px; }
+  .ph-status .bar{ display:inline-block; width:3px; background:#000; }
+  .ph-status .batt{ display:inline-block; width:24px; height:12px; border:1px solid #000; border-radius:4px; padding:1px; margin-left:4px; }
+  .ph-status .batt i{ display:block; width:70%; height:100%; background:#000; border-radius:2px; }
+  .ph-home{ flex:0 0 auto; height:28px; display:flex; align-items:center; justify-content:center; background:#fff; }
+  .ph-home i{ display:block; width:134px; height:4px; border-radius:9999px; background:#000; }
+  .ph-view{ flex:1; min-height:0; display:flex; flex-direction:column; }
+
+  /* 手機瀏覽器網址列（系統畫的） */
+  .br-bar{ flex:0 0 auto; height:48px; display:flex; align-items:center; gap:8px; padding:0 8px; background:#f5f5f5; border-bottom:1px solid #e5e5e5; }
+  .br-url{ flex:1; height:32px; display:flex; align-items:center; padding:0 12px; background:#e5e5e5; border-radius:8px; color:#333; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ph-view > iframe{ flex:1; width:100%; border:0; display:block; }
+
+  /* 簡訊 App（系統畫的） */
+  .msg-head{ flex:0 0 auto; display:flex; flex-direction:column; align-items:center; gap:4px; padding:4px 0 8px; border-bottom:1px solid #e5e5e5; background:#f5f5f5; }
+  .msg-avatar{ width:40px; height:40px; border-radius:9999px; background:#a6a6ab; color:#fff; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:600; }
+  .msg-name{ font-size:12px; color:#000; }
+  .msg-list{ flex:1; min-height:0; overflow-y:auto; padding:8px 12px 16px; }
+  .msg-time{ margin:12px 0 4px; text-align:center; font-size:11px; color:#8e8e93; }
+  .msg-bubble{ max-width:80%; margin-bottom:4px; padding:8px 12px; background:#e9e9eb; border-radius:16px; font-size:15px; line-height:1.4; color:#000; word-break:break-all; }
+
+  @media (max-width:999px){
+    body{ overflow:auto; }
+    .wt-main{ grid-template-columns:1fr; }
+    .wt-half{ height:860px; }
+    .wt-half + .wt-half{ border-left:0; border-top:1px solid #a9adb0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wt-top">
+  <h1>忘記密碼流程走查</h1>
+  <span class="wt-lab">情境</span>
+  <div class="wt-scen" id="scen"></div>
+  <button class="wt-btn" type="button" id="restart">重新開始</button>
+  <span class="wt-note">此頁是預覽工具，正式站不會有</span>
+</div>
+
+<div class="wt-steps" id="steps"></div>
+
+<div class="wt-main">
+  <section class="wt-half">
+    <div class="wt-strip"><span class="wt-who" id="l-who"></span><div class="wt-ctrls" id="l-quick"></div><button class="wt-more" type="button" id="more-btn" hidden></button></div>
+    <div class="wt-more-bd" id="more" hidden></div>
+    <div class="wt-stage" id="l-stage"></div>
+  </section>
+  <section class="wt-half">
+    <div class="wt-strip"><span class="wt-who" id="r-who"></span><div class="wt-ctrls" id="r-ctrls"></div></div>
+    <div class="wt-stage" id="r-stage">
+      <div class="wt-fit" id="r-fit">
+        <div class="dev ph" id="r-phone">
+          <div class="ph-status"><span>9:41</span><span class="icons"><span class="bar" style="height:4px"></span><span class="bar" style="height:6px"></span><span class="bar" style="height:8px"></span><span class="bar" style="height:10px"></span><span class="batt"><i></i></span></span></div>
+          <!-- 簡訊 App -->
+          <div class="ph-view" id="r-msgs">
+            <div class="msg-head"><span class="msg-avatar">無</span><span class="msg-name">無毒農</span></div>
+            <div class="msg-list" id="msg-list"></div>
+          </div>
+          <div class="ph-home"><i></i></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var SCEN = [
+    { key: 'web', label: '電腦網站忘記密碼', left: { type: 'desktop', who: '電腦：網站', src: 'forgot-password(PasswordForgot).html?from=checkout' }, rightWho: '手機：簡訊' },
+    { key: 'mweb', label: '手機網站忘記密碼', left: { type: 'browser', who: '手機：瀏覽器', src: 'forgot-password(PasswordForgot).html?from=checkout' }, rightWho: '同一支手機：簡訊' },
+    { key: 'app', label: 'App 忘記密碼（新版）', left: { type: 'app', who: '手機：無毒農 App（新版）', src: 'app-forgot-password(ForgotPasswordScreen).html?ver=new' }, rightWho: '同一支手機：簡訊' },
+    { key: 'app-old', label: 'App 忘記密碼（舊版）', left: { type: 'app', who: '手機：無毒農 App（舊版）', src: 'app-forgot-password(ForgotPasswordScreen).html?ver=old' }, rightWho: '同一支手機：簡訊' },
+    { key: 'web-change', label: '網站更改密碼', left: { type: 'desktop', who: '電腦：會員中心', src: 'password-change(PasswordChange).html' }, rightWho: '手機：簡訊' },
+    { key: 'app-change', label: 'App 更改密碼', left: { type: 'app', who: '手機：無毒農 App', src: 'app-change-password(ChangePasswordScreen).html' }, rightWho: '同一支手機：簡訊' }
+  ];
+  var STATUS = '<div class="ph-status"><span>9:41</span><span class="icons"><span class="bar" style="height:4px"></span><span class="bar" style="height:6px"></span><span class="bar" style="height:8px"></span><span class="bar" style="height:10px"></span><span class="batt"><i></i></span></span></div>';
+  var $ = function (id) { return document.getElementById(id); };
+
+  var cur = null;          // 目前情境
+  var L = {};              // 左邊裝置：{ frame, fit, dev, type, url, back, hist }
+  var R = { fit: $('r-fit'), dev: $('r-phone'), type: 'phone' };
+  var cfg = null;          // 左邊頁面送上來的情境
+  var sms = [];            // 左邊頁面送上來的簡訊
+  var marks = {};          // 左邊頁面目前的狀態（畫面狀態等），決定現在在哪一步、哪些快速操作用得到
+  var curHref = '';        // 左邊頁面目前的網址
+  var moreOpen = false;    // 「模擬其他情況」展開與否，換頁時保留
+
+  /* ---------- 跟著做：每種流程的步驟 ---------- */
+  var STEPS = {
+    'forgot-web': ['填手機，按「傳送驗證碼」', '看右邊手機的簡訊，把驗證碼填進去，按「下一步」', '設定新密碼，按「儲存新密碼」', '完成：已登入，右邊手機收到密碼變更通知'],
+    'forgot-app': ['填手機，按「傳送驗證碼」', '看右邊手機的簡訊，把驗證碼填進去，按「下一步」', '設定新密碼，按「儲存新密碼」', '完成：App 已登入，右邊手機收到密碼變更通知'],
+    'forgot-app-old': ['填手機，按「以簡訊發送新密碼」', '按鈕下方請他到網站重設，右邊手機不會收到簡訊'],
+    'change-web': ['填目前密碼與新密碼，按「儲存」', '完成：維持登入，右邊手機收到密碼變更通知'],
+    'change-app': ['填目前密碼與新密碼，按「確認修改」', '完成：維持登入，右邊手機收到密碼變更通知']
+  };
+  var NUM = ['①', '②', '③', '④'];
+
+  /* ---------- 網址列：demo 檔名換回正式站網址 ---------- */
+  function realUrl(href) {
+    var u;
+    try { u = new URL(href); } catch (e) { return ''; }
+    var file = decodeURIComponent(u.pathname.split('/').pop());
+    if (/^forgot-password\(/.test(file)) {
+      var r = { checkout: '/Orders/ConfirmOrder', member: '/Volunteers/Index' }[u.searchParams.get('from')];
+      return 'greenbox.tw/Login/PasswordForgot' + (r ? '?ReturnUrl=' + r : '');
+    }
+    if (/^reset-password\(/.test(file)) return 'greenbox.tw/Login/PasswordReset';
+    if (/^password-change\(/.test(file)) return 'greenbox.tw/Volunteers/PasswordChange';
+    return u.host + u.pathname;
+  }
+
+  /* ---------- 縮放：讓裝置塞進每一半 ---------- */
+  function fit(side) {
+    var stage = side === L ? $('l-stage') : $('r-stage');
+    var w = stage.clientWidth - 32, h = stage.clientHeight - 32;
+    if (side.type === 'desktop') {
+      var s = Math.min(1, w / 1024);
+      var vh = Math.max(480, h / s);
+      side.dev.style.height = vh + 'px';
+      side.dev.style.transform = 'scale(' + s + ')';
+      side.fit.style.width = 1024 * s + 'px';
+      side.fit.style.height = vh * s + 'px';
+    } else {
+      var p = Math.min(1, w / 390, h / 812);
+      side.dev.style.transform = 'scale(' + p + ')';
+      side.fit.style.width = 390 * p + 'px';
+      side.fit.style.height = 812 * p + 'px';
+    }
+  }
+  // 工具列換行會讓舞台變矮，所以看舞台本身的尺寸，不只看視窗
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { if (L.dev) fit(L); }).observe($('l-stage'));
+    new ResizeObserver(function () { fit(R); }).observe($('r-stage'));
+  } else {
+    window.addEventListener('resize', function () { if (L.dev) fit(L); fit(R); });
+  }
+
+  /* ---------- iframe 自己的上一頁（不用瀏覽器的 history，避免左右互相影響） ---------- */
+  function onLoc(side, href) {
+    if (side.goingBack) side.goingBack = false;
+    else if (side.hist[side.hist.length - 1] !== href) side.hist.push(href);
+    if (side.back) side.back.disabled = side.hist.length < 2;
+    if (side.url) side.url.textContent = realUrl(href);
+  }
+  function goBack(side) {
+    if (side.hist.length < 2) return;
+    side.hist.pop();
+    side.goingBack = true;
+    side.frame.src = side.hist[side.hist.length - 1];
+  }
+
+  /* ---------- 工具列：各頁送上來的情境 ---------- */
+  function hintText() {
+    if (cur.key === 'app-old') return '舊版 App 按了不會寄簡訊';
+    if (/change/.test(cur.key)) return '改完密碼後，通知簡訊會出現在這支手機';
+    return '左邊傳送驗證碼後，簡訊會出現在這支手機';
+  }
+  function renderRight() {
+    var box = $('r-ctrls');
+    box.innerHTML = '';
+    var clear = document.createElement('button');
+    clear.className = 'wt-btn'; clear.type = 'button'; clear.textContent = '清空簡訊';
+    clear.addEventListener('click', function () { L.frame.contentWindow.postMessage({ type: 'fp-clear' }, '*'); });
+    box.appendChild(clear);
+    if (!sms.length) { var h = document.createElement('span'); h.className = 'wt-hint'; h.textContent = hintText(); box.appendChild(h); }
+  }
+  function send(data) { if (L.frame) L.frame.contentWindow.postMessage(data, '*'); }
+  function btn(label, onClick) {
+    var b = document.createElement('button');
+    b.className = 'wt-btn'; b.type = 'button'; b.textContent = label;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  function btnLabel(bt) { return typeof bt === 'string' ? bt : bt.label; }
+  // 快速操作只放「現在這個畫面用得到」的；其餘情境收進「模擬其他情況」
+  function renderLeft() {
+    var quick = $('l-quick'), more = $('more'), mb = $('more-btn');
+    quick.innerHTML = ''; more.innerHTML = '';
+    mb.hidden = !cfg;
+    if (!cfg) { more.hidden = true; return; }
+    cfg.sections.forEach(function (sec) {
+      if (sec.title === '快速操作') {
+        (sec.buttons || []).forEach(function (bt, j) {
+          if (bt.when && bt.when.indexOf(marks.view) < 0) return;
+          if (!quick.childNodes.length) { var t = document.createElement('span'); t.className = 'wt-lab'; t.textContent = '快速操作'; quick.appendChild(t); }
+          quick.appendChild(btn(btnLabel(bt), function () { send({ type: 'fp-btn', i: sec.i, j: j }); }));
+        });
+        return;
+      }
+      var row = document.createElement('div'); row.className = 'wt-row';
+      var tt = document.createElement('span'); tt.className = 'wt-row-t'; tt.textContent = sec.title; row.appendChild(tt);
+      var seg = document.createElement('div'); seg.className = 'wt-seg';
+      (sec.choices || []).forEach(function (ch) {
+        var b = btn(ch.label, function () {
+          sec.value = ch.v;
+          if (sec.id) marks[sec.id] = ch.v;
+          send({ type: 'fp-choose', i: sec.i, v: ch.v });
+          renderLeft(); renderSteps();
+        });
+        if (ch.v === sec.value) b.classList.add('on');
+        seg.appendChild(b);
+      });
+      (sec.buttons || []).forEach(function (bt, j) { seg.appendChild(btn(btnLabel(bt), function () { send({ type: 'fp-btn', i: sec.i, j: j }); })); });
+      row.appendChild(seg);
+      more.appendChild(row);
+    });
+    if (cfg.note) { var n = document.createElement('p'); n.className = 'wt-more-note'; n.textContent = cfg.note; more.appendChild(n); }
+    more.hidden = !moreOpen;
+    mb.classList.toggle('on', moreOpen);
+    mb.textContent = moreOpen ? '收起 ▴' : '模擬其他情況 ▾';
+  }
+  $('more-btn').addEventListener('click', function () { moreOpen = !moreOpen; renderLeft(); });
+
+  /* ---------- 跟著做：從左邊目前的頁面與畫面狀態算出在哪一步 ---------- */
+  function fileOf(href) { try { return decodeURIComponent(new URL(href).pathname.split('/').pop()); } catch (e) { return ''; } }
+  function kindOf(href) {
+    var file = fileOf(href);
+    if (/^(forgot|reset)-password\(/.test(file)) return 'forgot-web';
+    if (/^app-forgot-password\(/.test(file)) return new URL(href).searchParams.get('ver') === 'old' ? 'forgot-app-old' : 'forgot-app';
+    if (/^app-reset-password\(/.test(file)) return 'forgot-app';
+    if (/^password-change\(/.test(file)) return 'change-web';
+    if (/^app-change-password\(/.test(file)) return 'change-app';
+    return '';
+  }
+  function stepNow(kind) {
+    var file = fileOf(curHref), v = marks.view;
+    if (kind === 'forgot-web') return /^reset-/.test(file) ? (/^done/.test(v) ? 3 : 2) : (v === 'input' ? 0 : 1);
+    if (kind === 'forgot-app') return /^app-reset-/.test(file) ? (v === 'done' ? 3 : 2) : (v === 'input' ? 0 : 1);
+    if (kind === 'forgot-app-old') return marks.step === 'msg' ? 1 : 0;
+    return sms.some(function (m) { return m.type === 'S2'; }) ? 1 : 0;
+  }
+  function renderSteps() {
+    var box = $('steps');
+    box.innerHTML = '';
+    var kind = kindOf(curHref), list = STEPS[kind];
+    if (!list) return;
+    var now = stepNow(kind);
+    var t = document.createElement('span'); t.className = 'wt-steps-t'; t.textContent = '跟著做'; box.appendChild(t);
+    list.forEach(function (text, i) {
+      if (i) { var sp = document.createElement('span'); sp.className = 'wt-sep'; sp.textContent = '›'; box.appendChild(sp); }
+      var s = document.createElement('span');
+      s.className = 'wt-step' + (i < now ? ' done' : i === now ? ' now' : '');
+      s.textContent = NUM[i] + ' ' + text;
+      box.appendChild(s);
+    });
+  }
+
+  window.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (!L.frame || e.source !== L.frame.contentWindow) return;
+    if (d.type === 'fp-sms') { sms = d.sms || []; renderSms(); renderSteps(); return; }
+    if (d.type === 'fp-loc') { curHref = d.href; onLoc(L, d.href); renderSteps(); return; }
+    if (d.type === 'fp-config') {
+      cfg = d; marks = {};
+      cfg.sections.forEach(function (sec) { if (sec.id) marks[sec.id] = sec.value; });
+      renderLeft(); renderSteps();
+    }
+    if (d.type === 'fp-mark') {
+      marks[d.id] = d.v;
+      if (cfg) cfg.sections.forEach(function (sec) { if (sec.id === d.id) sec.value = d.v; });
+      renderLeft(); renderSteps();
+    }
+  });
+
+  /* ---------- 右邊手機：簡訊 ---------- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function clock(t) { var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function stamp(t) { var d = new Date(t); return pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + clock(t); }
+  function smsText(m) {
+    return m.type === 'S1'
+      ? '【無毒農】重設密碼驗證碼 ' + m.code + '，10 分鐘內有效。請勿告訴任何人，包括客服人員。不是本人操作請忽略。'
+      : '【無毒農】您的會員密碼已於 ' + stamp(m.created) + ' 變更。如果不是您本人操作，請立即聯絡客服 (02)2771-2900。';
+  }
+
+  function renderSms() {
+    var list = sms, box = $('msg-list');
+    box.innerHTML = '';
+    var lastT = 0;
+    list.forEach(function (m) {
+      if (m.created - lastT > 60 * 1000) {
+        var t = document.createElement('div'); t.className = 'msg-time'; t.textContent = '今天 ' + clock(m.created); box.appendChild(t);
+      }
+      lastT = m.created;
+      var b = document.createElement('div'); b.className = 'msg-bubble';
+      b.textContent = smsText(m);
+      box.appendChild(b);
+    });
+    box.scrollTop = box.scrollHeight;
+    renderRight();
+  }
+
+  /* ---------- 左邊裝置 ---------- */
+  function buildLeft(sc) {
+    var stage = $('l-stage');
+    stage.innerHTML = '';
+    var fitEl = document.createElement('div'); fitEl.className = 'wt-fit';
+    var dev = document.createElement('div');
+    var frame = document.createElement('iframe'); frame.title = sc.left.who;
+    frame.name = 'fp-run-' + Date.now();   // 新的 name 讓左邊頁面從頭開始（flow-panel.js）
+    L = { type: sc.left.type === 'desktop' ? 'desktop' : 'phone', frame: frame, fit: fitEl, dev: dev, hist: [] };
+    if (sc.left.type === 'desktop') {
+      dev.className = 'dev dk';
+      var bar = document.createElement('div'); bar.className = 'dk-bar';
+      L.back = document.createElement('button'); L.back.className = 'nav-back'; L.back.type = 'button'; L.back.textContent = '‹'; L.back.disabled = true;
+      L.url = document.createElement('span'); L.url.className = 'dk-url';
+      bar.appendChild(L.back); bar.appendChild(L.url);
+      dev.appendChild(bar); dev.appendChild(frame);
+    } else if (sc.left.type === 'browser') {
+      dev.className = 'dev ph';
+      dev.innerHTML = STATUS;
+      var bb = document.createElement('div'); bb.className = 'br-bar';
+      L.back = document.createElement('button'); L.back.className = 'nav-back'; L.back.type = 'button'; L.back.textContent = '‹'; L.back.disabled = true;
+      L.url = document.createElement('span'); L.url.className = 'br-url';
+      bb.appendChild(L.back); bb.appendChild(L.url);
+      var view = document.createElement('div'); view.className = 'ph-view';
+      view.appendChild(bb); view.appendChild(frame);
+      dev.appendChild(view);
+      var home = document.createElement('div'); home.className = 'ph-home'; home.innerHTML = '<i></i>';
+      dev.appendChild(home);
+    } else {
+      dev.className = 'dev ph';
+      dev.appendChild(frame);
+    }
+    if (L.back) L.back.addEventListener('click', function () { goBack(L); });
+    fitEl.appendChild(dev); stage.appendChild(fitEl);
+    $('l-who').textContent = sc.left.who;
+    frame.src = sc.left.src;
+    fit(L);
+  }
+
+  function start(key) {
+    cur = SCEN.filter(function (s) { return s.key === key; })[0] || SCEN[0];
+    cfg = null;
+    sms = [];
+    marks = {};
+    curHref = '';
+    renderLeft();
+    renderSteps();
+    $('r-who').textContent = cur.rightWho;
+    renderSms();
+    buildLeft(cur);
+    fit(R);
+    document.querySelectorAll('#scen .wt-btn').forEach(function (b) { b.classList.toggle('on', b.dataset.k === cur.key); });
+    if (location.hash !== '#' + cur.key) history.replaceState(null, '', '#' + cur.key);
+  }
+
+  SCEN.forEach(function (s) {
+    var b = document.createElement('button');
+    b.className = 'wt-btn'; b.type = 'button'; b.textContent = s.label; b.dataset.k = s.key;
+    b.addEventListener('click', function () { start(s.key); });
+    $('scen').appendChild(b);
+  });
+  $('restart').addEventListener('click', function () { start(cur.key); });
+  start(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>

@@ -28,3 +28,9 @@
 @media (max-width:480px){
   .devpanel{ left:8px; right:8px; bottom:8px; width:auto; max-height:60vh; }
 }
+
+/* 嵌進走查頁的手機框時：手機的捲軸是浮在內容上的，不要讓桌機瀏覽器的捲軸吃掉寬度 */
+@media (max-width:767px){
+  .is-embed, .is-embed *{ scrollbar-width:none; }
+  .is-embed ::-webkit-scrollbar{ display:none; }
+}
