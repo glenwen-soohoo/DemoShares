@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 忘記密碼與帳號保護 demo・portal 入口
+  portal 無對應正式站 view（純 demo 索引頁，工程不需照抄）。
+  連到的子頁（各頁檔頭有自己的對照）：
+    網站：forgot-password(PasswordForgot).html、reset-password(new).html、password-change(PasswordChange).html
+    App：app-forgot-password(ForgotPasswordScreen).html?ver=new、?ver=old、app-change-password(ChangePasswordScreen).html
+  共用：assets/flow-panel.js、flow-panel.css（左下開發預覽面板與簡訊）、gbl.css（登入小視窗卡片樣式）、app-frame.css（手機框）
+  規格：D:\Obsidian\GreenBox\02_一般需求\202612_登入安全升級\忘記密碼帳號保護_需求與UI.md
+-->
+<meta charset="UTF-8">
+<title>忘記密碼與帳號保護 demo 索引</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  body{ margin:0; padding:56px 20px; font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;
+        font-size:16px; line-height:1.7; color:#1a1a1a; background:#fafbfb; }
+  .wrap{ max-width:960px; margin:0 auto; }
+  h1{ font-size:30px; margin:0 0 4px; color:#4ba83b; }
+  .sub{ color:#999; font-size:14px; margin:0 0 32px; }
+
+  .side{ margin-bottom:40px; }
+  .side>h2{ font-size:20px; font-weight:700; color:#1a1a1a; margin:0 0 16px; padding-left:12px; border-left:4px solid #4ba83b; }
+
+  .entries{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  @media (max-width:760px){ .entries{ grid-template-columns:1fr; } }
+
+  .entry{ display:flex; flex-direction:column; background:#fff; border:1px solid #e0e4e6; border-radius:4px;
+          padding:20px; text-decoration:none; color:inherit; transition:border-color .15s, box-shadow .15s, transform .15s; }
+  .entry:hover{ border-color:#4ba83b; box-shadow:0 4px 14px rgba(0,0,0,.08); transform:translateY(-2px); }
+  .entry .name{ font-size:16px; font-weight:700; color:#4ba83b; margin-bottom:4px; }
+  .entry .desc{ font-size:13px; color:#595757; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>忘記密碼與帳號保護・demo</h1>
+  <p class="sub">2026-12</p>
+
+  <div class="side">
+    <h2>網站</h2>
+    <div class="entries">
+      <a class="entry" href="forgot-password(PasswordForgot).html">
+        <span class="name">忘記密碼頁｜傳送重設連結</span>
+        <span class="desc">只輸入手機。傳送後倒數 60 秒才能重送，號碼打錯在欄內按修改。</span>
+      </a>
+      <a class="entry" href="reset-password(new).html">
+        <span class="name">重設連結頁｜設定新密碼</span>
+        <span class="desc">從面板裡的簡訊點開。一個或多個帳號、失效、完成三種畫面。</span>
+      </a>
+      <a class="entry" href="password-change(PasswordChange).html">
+        <span class="name">會員中心更改密碼｜目前密碼</span>
+        <span class="desc">多一欄目前密碼與「忘記目前密碼？」，連錯 5 次鎖定 30 分鐘。</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="side">
+    <h2>App</h2>
+    <div class="entries">
+      <a class="entry" href="app-forgot-password(ForgotPasswordScreen).html?ver=new">
+        <span class="name">APP 忘記密碼｜新版畫面</span>
+        <span class="desc">照註冊頁的欄位與按鈕，只負責傳送重設連結，傳送後鎖住帳號欄。</span>
+      </a>
+      <a class="entry" href="app-forgot-password(ForgotPasswordScreen).html?ver=old">
+        <span class="name">APP 忘記密碼｜舊版會看到的</span>
+        <span class="desc">舊版畫面不改，伺服器改成寄連結後，按鈕下方顯示的黃字。</span>
+      </a>
+      <a class="entry" href="app-change-password(ChangePasswordScreen).html">
+        <span class="name">APP 更改密碼｜目前密碼</span>
+        <span class="desc">白色卡片多一列目前密碼，成功跳「密碼已更新」對話框。</span>
+      </a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

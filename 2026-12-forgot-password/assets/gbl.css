@@ -1,0 +1,43 @@
+/* 登入小視窗 #modal_login 的 gbl 卡片樣式，照 HuashanCRM/Views/Shared/LayoutOpt.cshtml（origin/dev）原值搬過來。
+   正式站這組樣式限定在 #modal_login 底下；發起頁與連結頁要套同一套（規格 4.2），demo 改掛在 .gbl-page 底下。 */
+.gbl-page [hidden]{ display:none !important; }
+.gbl-page{ padding:40px 12px; }
+.gbl-page .gb-login{ position:relative; max-width:400px; margin:0 auto; background:#fff; border:none; border-radius:16px;
+  box-shadow:0 12px 40px rgba(0,0,0,.18); overflow:hidden; }
+.gbl-page .gbl-body{ padding:22px 20px 18px; font-family:"Microsoft JhengHei","PingFang TC",sans-serif; color:#333; font-size:14px; line-height:1.42857; }
+.gbl-page .gbl-title{ margin:0 0 14px; font-size:22px; font-weight:bold; color:#333; text-align:center; letter-spacing:1px; }
+.gbl-page .gbl-field{ position:relative; margin-bottom:12px; }
+/* Bootstrap 3 .form-control 基本值（正式站由 layout-min.css 提供） */
+.gbl-page .form-control{ display:block; width:100%; box-sizing:border-box; color:#555; background:#fff; line-height:1.42857; outline:0; font-family:inherit; }
+.gbl-page .gbl-field input.form-control{ height:48px; font-size:16px; border-radius:10px; border:1px solid #d6d6d6; box-shadow:none; padding:0 14px; margin:0; }
+.gbl-page .gbl-field input.form-control:focus{ border-color:#4ba83b; box-shadow:0 0 0 3px rgba(75,168,59,.15); }
+.gbl-page .gbl-field input.form-control[readonly]{ background:#f5f5f5; color:#555; padding-right:64px; }
+.gbl-page .gbl-field.is-error input.form-control{ border-color:#d24c4c; }
+.gbl-page .gbl-field-err{ display:none; margin-top:4px; font-size:13px; color:#d24c4c; text-align:left; }
+.gbl-page .gbl-field.is-error .gbl-field-err{ display:block; }
+.gbl-page .gbl-inline-btn{ position:absolute; top:8px; right:8px; height:32px; padding:0 12px; border:1px solid #4ba83b; border-radius:8px;
+  background:#fff; color:#4ba83b; font-size:14px; font-family:inherit; cursor:pointer; }
+.gbl-page .gbl-hint{ margin:-2px 0 12px; font-size:14px; color:#555; line-height:1.5; }
+.gbl-page .gbl-forgot{ text-align:right; margin:-2px 0 16px; font-size:14px; }
+.gbl-page .gbl-forgot a{ color:#888; text-decoration:underline; }
+.gbl-page .gbl-agree{ display:flex; align-items:flex-start; gap:8px; margin:2px 0 16px; font-size:13px; font-weight:normal; color:#555; line-height:1.5; }
+.gbl-page .gbl-agree input{ margin:3px 0 0; flex:0 0 auto; }
+.gbl-page .gbl-agree a{ color:#2a6ad6; text-decoration:underline; }
+.gbl-page .gbl-btn{ display:block; width:100%; height:48px; line-height:46px; border-radius:999px; font-size:17px; font-weight:bold;
+  letter-spacing:2px; text-align:center; text-decoration:none; padding:0; margin:0; font-family:inherit; cursor:pointer; }
+.gbl-page .gbl-btn-primary{ border:1px solid #4ba83b; background:#4ba83b; color:#fff; box-shadow:0 6px 16px -8px rgba(75,168,59,.8); }
+.gbl-page .gbl-btn-primary:disabled{ border-color:#bdbdbd; background:#bdbdbd; box-shadow:none; cursor:default; }
+.gbl-page .gbl-err{ min-height:18px; margin:10px 0 0; font-size:14px; color:#d24c4c; text-align:center; }
+
+/* 新增：客服連結列（文字照 .gbl-hint，連結照 .gbl-agree a） */
+.gbl-page .gbl-help{ margin:12px 0 0; font-size:14px; color:#555; line-height:1.5; text-align:center; }
+.gbl-page .gbl-help a{ color:#2a6ad6; text-decoration:underline; }
+
+@media (max-width:767px){
+  .gbl-page{ padding:16px 12px; }
+  /* demo 外殼的 .page 左右另有 20px，抵掉讓卡片兩側只留 12px（規格 4.2） */
+  .page > .gbl-page{ margin:0 -20px; }
+}
+@media (min-width:768px){
+  .gbl-page .gbl-body{ padding:28px 24px 22px; }
+}

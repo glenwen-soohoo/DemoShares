@@ -1,0 +1,30 @@
+/* 開發預覽面板（工具層，正式頁不會有）。照 2026-09-product-addon 的 .devpanel 慣例：深色、fixed、可收合、放左下 */
+.devpanel{ position:fixed; bottom:12px; left:12px; z-index:9000; width:288px; max-height:calc(100vh - 24px);
+  display:flex; flex-direction:column; background:#2b2f33; color:#e8eaed; border-radius:6px;
+  box-shadow:0 6px 20px rgba(0,0,0,.25); font-size:13px; line-height:1.5;
+  font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif; overflow:hidden; }
+.devpanel-hd{ flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:#1f2225; font-weight:700; }
+.devpanel-hd button{ background:none; border:0; color:#e8eaed; font-size:16px; cursor:pointer; padding:0 4px; }
+.devpanel-bd{ flex:1 1 auto; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:12px; }
+.devpanel.collapsed .devpanel-bd{ display:none; }
+.devsec-title{ margin:0 0 4px; color:#c7cbd0; font-weight:700; }
+.devlist{ display:flex; flex-direction:column; gap:4px; }
+.devlist a, .devlist button{ display:block; width:100%; text-align:left; padding:4px 8px; background:#3a3f44; color:#e8eaed;
+  border:1px solid #4a5057; border-radius:4px; cursor:pointer; font:inherit; text-decoration:none; }
+.devlist a.on, .devlist button.on{ background:#4ba83b; border-color:#4ba83b; color:#fff; }
+.devlist a:hover, .devlist button:hover{ border-color:#7d858c; }
+.devact{ display:flex; gap:4px; flex-wrap:wrap; }
+.devact button{ padding:4px 8px; background:#3a3f44; color:#e8eaed; border:1px solid #4a5057; border-radius:4px; cursor:pointer; font:inherit; }
+.devnote{ margin:0; color:#9aa0a6; font-size:12px; line-height:1.5; }
+
+/* 手機收到的簡訊（工具層） */
+.devsms{ display:flex; flex-direction:column; gap:8px; }
+.devsms-empty{ color:#9aa0a6; font-size:12px; }
+.devsms-item{ background:#e9e9eb; color:#111; border-radius:12px; padding:8px 12px; font-size:13px; line-height:1.5; word-break:break-all; }
+.devsms-item a{ color:#0a64d8; text-decoration:underline; }
+.devsms-meta{ margin-top:4px; color:#6b6f73; font-size:11px; }
+.devsms-item.is-dead{ opacity:.6; }
+
+@media (max-width:480px){
+  .devpanel{ left:8px; right:8px; bottom:8px; width:auto; max-height:60vh; }
+}
