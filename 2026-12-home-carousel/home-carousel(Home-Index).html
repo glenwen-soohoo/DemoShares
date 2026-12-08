@@ -235,8 +235,9 @@
     overflow: hidden;
     opacity: .5;
     cursor: pointer;
-    transition: width .5s ease, opacity .5s ease, box-shadow .5s ease;
+    transition: opacity .5s ease, box-shadow .5s ease;
 }
+.gbc.is-sliding .gbc__card { transition-property: width, opacity, box-shadow; }
 /* 隔兩張的那一對：更淡，再加上可視區邊緣的漸層 */
 .gbc__card--far { opacity: .35; }
 .gbc__card.is-active {
@@ -363,6 +364,32 @@
 }
 .devseg button.on { background: #4ba83b; border-color: #4ba83b; color: #fff; }
 .devnote { margin: 0; color: #9aa0a6; font-size: 11px; line-height: 1.5; }
+.dev-side-count { min-width: 0; margin: 0; padding: 0; border: 0; font-family: 'Noto Sans TC', sans-serif; }
+.dev-side-count legend { margin: 0 0 8px; padding: 0; border: 0; color: inherit; font: inherit; }
+.dev-side-count .devseg { gap: 4px; }
+.dev-side-count button { padding: 4px 0; }
+.dev-side-count button:disabled { opacity: .5; cursor: default; }
+.dev-height {
+    display: grid;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #4a5057;
+    font-family: 'Noto Sans TC', sans-serif;
+}
+.dev-height-row { display: flex; align-items: center; gap: 8px; }
+.dev-height-row label { flex: 1; }
+.dev-height input[type="number"], .dev-height button {
+    padding: 4px 8px;
+    border: 1px solid #4a5057;
+    border-radius: 4px;
+    background: #3a3f44;
+    color: #e8eaed;
+    font: inherit;
+}
+.dev-height input[type="number"] { width: 64px; color-scheme: dark; }
+.dev-height input[type="range"] { flex: 1; width: 100%; min-width: 0; margin: 0; accent-color: #4ba83b; }
+.dev-height button { white-space: nowrap; cursor: pointer; }
+@media (max-width: 767px) { .dev-height { display: none; } }
 </style>
 </head>
 <body>
@@ -503,6 +530,24 @@
             <button type="button" data-n="1">1 張</button>
         </div>
         <p class="devnote">切換「啟用中的輪播張數」：7 張是目前正式站的狀況，2 張左右會重複同一張，1 張是靜態不輪播。此面板僅供預覽，正式頁不會有。</p>
+        <fieldset class="dev-side-count" id="devSideCount" hidden>
+            <legend>兩側各放</legend>
+            <div class="devseg">
+                <button type="button" data-sides="1" aria-pressed="false">1 張（共 3 張）</button>
+                <button type="button" data-sides="2" class="on" aria-pressed="true">2 張（共 5 張）</button>
+            </div>
+        </fieldset>
+        <div class="dev-height">
+            <div class="dev-height-row">
+                <label for="devHeight">Banner 高度</label>
+                <input type="number" id="devHeight" min="160" max="520" step="1" aria-describedby="devHeightUnit">
+                <span id="devHeightUnit">px</span>
+            </div>
+            <div class="dev-height-row">
+                <input type="range" id="devHeightSlider" min="160" max="520" step="1" aria-label="Banner 高度（像素）">
+                <button type="button" id="devHeightReset">還原</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -516,6 +561,12 @@ var SLIDES = [{"link": "https://greenbox.tw/campaign/anniversary-2026/", "target
     var track = document.getElementById('gbc-track');
     var root = document.getElementById('gbc');
     var counter = document.getElementById('gbc-counter');
+    var devHeight = document.getElementById('devHeight');
+    var devHeightSlider = document.getElementById('devHeightSlider');
+    var devSideCount = document.getElementById('devSideCount');
+    var devSideBtns = devSideCount.querySelectorAll('button');
+    var previewHeight = null;
+    var sideCount = 2;
     var list = all.slice(), idx = 0, timer = null, paused = false;
 
     function pic(src, webp, cls) {
@@ -561,6 +612,29 @@ var SLIDES = [{"link": "https://greenbox.tw/campaign/anniversary-2026/", "target
         // 這一段只排三張（中間 + 左右各一），不往外超出，中間因此可以放大。
         var tablet = !mobile && winW < 1070;
         var gap = mobile ? 10 : 16;
+        var desktop = !mobile && !tablet;
+        var showSides = desktop && list.length >= 2;
+        var showFive = showSides && sideCount === 2;
+        devSideCount.hidden = !desktop;
+        devSideCount.disabled = list.length < 2;
+
+        var bleed = 0, fade = 0;
+        var layoutWidth = W;
+        if (showSides) {
+            // 三張和五張都推出版心，對齊下方商品輪播箭頭。
+            var arrow = document.querySelector('.home-products__arrow');
+            var cont = root.closest('.container');
+            var arrowBleed = arrow ? Math.round(rect.left - arrow.getBoundingClientRect().left)
+                : (cont ? Math.round(rect.left - cont.getBoundingClientRect().left) : 15) + 67;
+            bleed = Math.max(0, Math.min(arrowBleed, Math.round(rect.left), Math.round(winW - rect.right)));
+            if (showFive) {
+                // 外側空間不足時，從版心讓出一部分給最外側兩張。
+                layoutWidth -= Math.max(0, gap + 24 - bleed) * 2;
+            } else {
+                layoutWidth += bleed * 2;
+                fade = Math.round(bleed / 2);
+            }
+        }
         var side, center, h;
         if (list.length < 2) {
             center = W;
@@ -581,26 +655,28 @@ var SLIDES = [{"link": "https://greenbox.tw/campaign/anniversary-2026/", "target
             }
             h = Math.round(center / 2.4);
         } else {
-            side = Math.round(W * 0.167);
-            center = W - side * 2 - gap * 2;
+            var centerBudget = showFive ? layoutWidth : W;
+            center = centerBudget - Math.round(centerBudget * 0.167) * 2 - gap * 2;
+            side = (layoutWidth - center - gap * 2) / 2;
             h = Math.round(center / 2.4);
         }
-        // 中間加第一圈剛好填滿版心，可視區再往外超出到下方商品輪播箭頭的外緣：
-        // 那排箭頭落在版心（.container 外緣）再外面 67px。
-        // 超出來的那一截扣掉間距，就是第二圈露出來的寬度。
-        var bleed = 0, fade = 0;
-        if (list.length >= 2 && !mobile && !tablet) {
-            // demo 是直接量那排箭頭的位置來對齊；
-            // 正式站實作不要退回來查別的元件，直接寫死「版心外 67px」就好（實測值）。
-            var arrow = document.querySelector('.home-products__arrow');
-            if (arrow) {
-                bleed = Math.round(rect.left - arrow.getBoundingClientRect().left);
-            } else {
-                var cont = root.closest('.container');
-                bleed = (cont ? Math.round(rect.left - cont.getBoundingClientRect().left) : 15) + 67;
+        if (!mobile) {
+            if (previewHeight !== null) {
+                h = previewHeight;
+                if (list.length >= 2) {
+                    // 中間優先維持 2.4:1，每側至少留 48px。到達上限後由 object-fit 裁圖。
+                    center = Math.min(Math.round(h * 2.4), layoutWidth - 2 * (48 + gap));
+                    side = (layoutWidth - center - gap * 2) / 2;
+                }
             }
-            bleed = Math.max(0, Math.min(bleed, Math.round(rect.left), Math.round(winW - rect.right)));
-            fade = Math.round(Math.max(0, bleed - gap) * 0.5);
+            devHeightSlider.value = h;
+            if (document.activeElement !== devHeight) devHeight.value = h;
+        }
+        if (showFive) {
+            // 第一圈以外最多只顯示第二圈，避免兩側卡片變窄時多露出一張。
+            var outerWidth = (W - layoutWidth) / 2 + bleed;
+            bleed -= Math.max(0, outerWidth - side - gap * 2);
+            fade = Math.round((W - layoutWidth + bleed * 2 - gap * 2) / 4);
         } else if (list.length >= 2 && mobile) {
             fade = 20;
         }
@@ -618,6 +694,7 @@ var SLIDES = [{"link": "https://greenbox.tw/campaign/anniversary-2026/", "target
         var cards = track.children, n = list.length;
         if (!cards.length) return;
         idx = Math.max(0, Math.min(cards.length - 1, idx));
+        root.classList.toggle('is-sliding', animate);
         var v = vars();
         if (!v) return;
         for (var i = 0; i < cards.length; i++) {
@@ -678,6 +755,39 @@ var SLIDES = [{"link": "https://greenbox.tw/campaign/anniversary-2026/", "target
     });
 
     window.addEventListener('resize', function () { layout(false); });
+
+    devHeightSlider.addEventListener('input', function () {
+        previewHeight = devHeightSlider.valueAsNumber;
+        layout(false);
+    });
+    devHeight.addEventListener('input', function () {
+        if (devHeight.value === '' || !devHeight.validity.valid) return;
+        previewHeight = devHeight.valueAsNumber;
+        layout(false);
+    });
+    devHeight.addEventListener('blur', function () {
+        if (Number.isFinite(devHeight.valueAsNumber) && !devHeight.validity.valid) {
+            previewHeight = Math.min(Number(devHeight.max), Math.max(Number(devHeight.min), Math.round(devHeight.valueAsNumber)));
+        }
+        layout(false);
+        devHeight.value = devHeightSlider.value;
+    });
+    document.getElementById('devHeightReset').addEventListener('click', function () {
+        previewHeight = null;
+        layout(false);
+    });
+
+    devSideBtns.forEach(function (button) {
+        button.addEventListener('click', function () {
+            sideCount = Number(button.dataset.sides);
+            devSideBtns.forEach(function (choice) {
+                var selected = choice === button;
+                choice.classList.toggle('on', selected);
+                choice.setAttribute('aria-pressed', String(selected));
+            });
+            layout(false);
+        });
+    });
 
     var devToggle = document.getElementById('devToggle');
     devToggle.addEventListener('click', function () {
