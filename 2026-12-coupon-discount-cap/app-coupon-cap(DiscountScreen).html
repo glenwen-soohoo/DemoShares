@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <!--
+    DemoShares 交接對照 | App 優惠方案畫面＋購物車・優惠券折抵上限的呈現
+    改的是既有介面：App 優惠方案（選券）畫面  route AppNavigator「優惠方案」  screen fruit_app src/screens/DiscountScreen/DiscountScreen.tsx
+                    以及 App 購物車底部列與「已折明細」  screen fruit_app src/screens/CartScreen/
+    這次要動的檔（改既有 4 支 ／ 新建 0 項）：
+      [改既有] fruit_app src/screens/DiscountScreen/CouponList.tsx                     使用限制的「最高折抵」改讀 API 的上限（:59-115 現在寫死三張月券名）；卡片多一行「本單可折」（選做）
+      [改既有] fruit_app src/screens/DiscountScreen/DiscountScreen.tsx                 handleSelectCoupon（:240-290）折抵改用 API 的上限；選中的券撞到上限時，把上限傳給底部列
+      [改既有] fruit_app src/screens/DiscountScreen/DiscountBottomTab.tsx              「總共折扣」下面多一行「優惠券已達最高折抵 X 元」
+      [改既有] fruit_app src/screens/CartScreen/ThresholdDifferenceDiscountModal.tsx   已折明細多一行「優惠券已達最高折抵 X 元」（比照同一個彈窗的「已達免運門檻」紅字）
+      [只參考] fruit_app src/screens/CartScreen/BottomTab.tsx                           「優惠方案 -250」那一列不動
+      [只參考] fruit_app src/services/getMemberCoupons.type.ts                          ICoupon 要多一個選填的上限欄位 ⚠ 欄位名待工程定案（舊版後端沒有這欄時退回券名對照）
+      [只參考] fruit_app src/screens/CheckoutScreen/CheckoutPayment.tsx                 結帳頁「優惠方案 -250」那一列不動
+    真相來源：fruit_app origin/dev 7324f68（2026-12-02）
+    對應正式站：
+      screen     : src/screens/DiscountScreen/DiscountScreen.tsx（版面 :380-500、樣式 :502-588）
+      component  : CouponList.tsx（卡片 :30-170）、DiscountBottomTab.tsx、CartScreen/BottomTab.tsx、ThresholdDifferenceDiscountModal.tsx
+      theme      : src/utils/constant.ts（primary #4BA83B、red #FF4040）
+    上限的來源：方案 A，API 帶券上的上限；上線前發的舊好友券沒有上限，卡片寫「使用限制 無」
+  -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>好友券折抵上限・App 優惠方案 (demo)</title>
+  <link rel="icon" href="data:,">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <style>
+    *,*::before,*::after{ box-sizing:border-box; }
+    body{ margin:0; font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif; background:#c9ccce; color:#000;
+          display:flex; justify-content:center; padding:24px 0; }
+    /* 手機框（DemoShares-shell 殼三） */
+    .app{ width:390px; height:min(812px, calc(100vh - 48px)); border-radius:28px; overflow:hidden; background:#fff;
+          box-shadow:0 12px 40px rgba(0,0,0,.22); position:relative; display:flex; flex-direction:column; }
+    .statusbar{ height:34px; background:#fff; display:flex; align-items:center; justify-content:space-between; padding:0 20px; font-size:13px; font-weight:700; flex:0 0 auto; }
+    .statusbar .icons{ display:flex; gap:6px; font-size:12px; }
+    .appbar{ height:48px; background:#fff; display:flex; align-items:center; padding:0 6px; flex:0 0 auto; }
+    .appbar button{ width:40px; height:40px; border:0; background:none; font-size:22px; color:#000; cursor:pointer; }
+    .appbar .title{ flex:1; text-align:center; font-size:16px; font-weight:600; }
+    .screen{ flex:1 1 auto; position:relative; overflow:hidden; display:none; }
+    .screen.on{ display:block; }
+    .scroll{ position:absolute; inset:0; overflow-y:auto; scrollbar-width:none; }
+    .scroll::-webkit-scrollbar{ display:none; }
+
+    /* ── 優惠方案畫面（DiscountScreen.tsx） ── */
+    #scrDiscount{ background:#4BA83B; }
+    .ds-body{ padding:0 16px 16px; }
+    /* InputField.tsx */
+    .ds-input{ display:flex; align-items:center; background:rgba(255,255,255,.25); border-radius:20px; padding:0 16px; margin-top:8px; flex:1; }
+    .ds-input .lb{ width:72px; font-size:16px; line-height:19px; color:#fff; font-weight:600; text-align:right; margin:11px 0; flex:0 0 auto; }
+    .ds-input input{ flex:1; min-width:0; font-size:16px; color:#fff; margin-left:16px; background:none; border:0; outline:0; font-family:inherit; }
+    .ds-input input::placeholder{ color:rgba(255,255,255,.6); }
+    .ds-input .sfx{ font-size:14px; flex:0 0 auto; }
+    .ds-row{ display:flex; }
+    .ds-row .ds-input{ min-width:0; }
+    .ds-usebtn{ flex:0 0 auto; margin-top:8px; margin-left:8px; padding:0 24px; border-radius:20px; background:#FF8E3D; color:#fff; font-size:16px; font-weight:600; line-height:19px; border:0; font-family:inherit; }
+    .ds-box{ background:rgba(255,255,255,.25); border-radius:20px; padding:16px; margin-top:8px; }
+    .ds-box .t{ font-size:16px; font-weight:600; color:#fff; }
+    .ds-box .st{ font-size:12px; color:#fff; margin-top:4px; }
+    .ds-box.dis .cp-list{ margin-top:8px; }
+
+    /* CouponList.tsx 的 Coupon */
+    .cp{ position:relative; display:flex; margin-top:8px; border-radius:8px; overflow:hidden; cursor:pointer; }
+    .cp-head{ display:flex; align-items:center; justify-content:center; padding:0 12px; background:#4BA83B; flex:0 0 auto; }
+    .cp-head span{ font-size:20px; font-weight:600; color:#fff; text-align:center; white-space:pre; line-height:1.25; }
+    .cp-desc{ flex:1; display:flex; background:#fff; padding:8px 16px 8px 8px; position:relative; }
+    .cp-desc .txt{ flex:1; min-width:0; }
+    .cp-disc{ font-size:18px; font-weight:600; color:#4BA83B; }
+    .cp-name{ font-size:14px; font-weight:600; color:#4BA83B; margin-top:4px; }
+    .cp-line{ font-size:12px; color:#8A8A8E; margin-top:4px; }
+    .cp-btn{ display:flex; align-items:center; justify-content:center; font-size:24px; color:#4BA83B; }
+    /* 票券缺口：顏色＝綠底上疊 25% 白（跟外層盒子同色） */
+    .cp-notch{ position:absolute; left:-4px; width:8px; height:8px; border-radius:4px; background:#4BA83B; overflow:hidden; }
+    .cp-notch::after{ content:''; position:absolute; inset:0; background:rgba(255,255,255,.25); }
+    .cp-notch.top{ top:-4px; } .cp-notch.bottom{ bottom:-4px; }
+    .cp-mask{ position:absolute; inset:0; background:rgba(0,0,0,.5); }
+    .cp.disabled{ cursor:default; }
+
+    /* DiscountBottomTab.tsx */
+    .ds-bottom{ position:absolute; left:0; right:0; bottom:0; background:rgba(255,255,255,.5); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); padding-bottom:18px; }
+    .ds-bottom .sum{ display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px 0; }
+    .ds-bottom .sum .v{ font-size:18px; }
+    .ds-bottom .ok{ display:block; margin:0 16px 8px; width:calc(100% - 32px); border-radius:24px; background:#FF4040; padding:12px 0; color:#fff; font-size:17px; font-weight:600; border:0; font-family:inherit; cursor:pointer; }
+
+    /* ▼ 新增：本次需求 */
+    .cpcap-est{ font-size:12px; color:#000; margin-top:4px; }
+    .cpcap-est:empty{ display:none; }
+    .cpcap-hit{ color:#FF0000; }
+    .ds-bottom .cpcap-note{ font-size:13px; color:#FF0000; margin-top:4px; }
+    .ds-bottom .cpcap-note:empty{ display:none; }
+    .td-cap{ font-size:16px; margin-bottom:8px; }
+    .td-cap:empty{ display:none; }
+    /* ▲ 新增 */
+
+    /* ── 購物車（CartScreen，沿用 2026-09-product-addon 的 1:1 還原） ── */
+    #scrCart{ background:#4BA83B; }
+    .group-wrap{ border-radius:20px; overflow:hidden; margin:16px; }
+    .group{ background:#fff; }
+    .group-title{ padding:16px; background:#00D18B; }
+    .group-title span{ font-size:18px; font-weight:600; color:#fff; }
+    .item{ padding:16px 16px 12px; display:flex; border-bottom:.5px solid #C6C6C8; }
+    .item .thumb{ width:78px; height:66px; border-radius:8px; object-fit:cover; background:#C6C6C6; margin-right:8px; flex:0 0 auto; }
+    .item .body{ flex:1; min-width:0; }
+    .item .top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:2px; }
+    .item .nm{ font-size:16px; flex:1; margin-right:4px; line-height:1.35; }
+    .item .rm{ color:#C6C6C8; font-size:22px; }
+    .item .spec{ margin-bottom:4px; }
+    .item .spec span{ border:1px solid #909090; color:#909090; border-radius:4px; padding:2px 4px; font-size:13px; }
+    .item .temp{ margin-bottom:4px; }
+    .tag{ display:inline-block; color:#fff; font-size:12px; line-height:14px; border-radius:4px; padding:2px; background:#FFA451; }
+    .item .pricerow{ display:flex; align-items:center; justify-content:space-between; }
+    .item .price{ color:#FF0000; font-size:18px; }
+    .qty{ display:inline-flex; align-items:center; }
+    .qty i{ color:#C6C6C8; font-size:24px; }
+    .qty .n{ margin:0 16px; font-size:16px; }
+    .ship{ border-bottom:.5px solid #C6C6C8; padding-left:16px; }
+    .ship-btn{ padding:12px 16px 12px 0; display:flex; justify-content:space-between; align-items:center; }
+    .ship-btn .l{ font-size:17px; } .ship-btn .free{ font-size:17px; color:#8A8A8E; }
+    .subtotal{ padding:12px 16px; display:flex; justify-content:space-between; align-items:center; }
+    .subtotal .l{ font-size:17px; } .subtotal .v{ font-size:17px; color:#FF0000; }
+    /* BottomTab.tsx */
+    .ct-bottom{ position:absolute; left:0; right:0; bottom:0; background:rgba(255,255,255,.9); z-index:3; }
+    .b-discount{ display:flex; justify-content:space-between; align-items:center; padding:12px 8px 12px 16px; border-bottom:1px solid #C6C6C8; cursor:pointer; }
+    .b-discount .l{ display:flex; align-items:center; }
+    .b-discount .t{ font-size:18px; }
+    .b-discount .v{ margin-left:12px; color:#FF0000; font-size:18px; }
+    .b-total{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; padding:8px 16px; }
+    .b-total .orig{ font-size:16px; text-decoration:line-through; color:#909090; margin-bottom:4px; }
+    .b-total .row{ display:flex; align-items:center; }
+    .b-total .t{ font-size:18px; } .b-total .note{ font-size:12px; } .b-total .amt{ font-size:16px; }
+    .b-total .detail{ font-size:16px; color:#909090; margin-top:4px; cursor:pointer; }
+    .b-total .detail i{ margin-left:4px; font-size:16px; }
+    .b-checkout{ padding:12px 24px; border-radius:24px; background:#FF4040; color:#fff; font-size:17px; font-weight:600; border:0; font-family:inherit; }
+    /* ThresholdDifferenceDiscountModal.tsx */
+    .td-backdrop{ position:absolute; left:0; right:0; top:0; bottom:105px; background:rgba(0,0,0,.5); z-index:4; display:none; }
+    .td-modal{ position:absolute; left:0; right:0; bottom:86px; background:#fff; padding:12px 8px 12px 16px; border-radius:18px 18px 0 0; z-index:5; display:none;
+               box-shadow:0 5px 5px rgba(165,165,165,.4); }
+    .td-open .td-backdrop, .td-open .td-modal{ display:block; }
+    .td-close{ display:flex; justify-content:flex-end; color:#8A8A8E; font-size:18px; cursor:pointer; }
+    .td-title{ font-size:20px; font-weight:800; margin-bottom:8px; color:#5B8C00; }
+    .td-line{ font-size:16px; }
+    .red{ color:#FF0000; }
+
+    /* 開發預覽面板：框外左下 */
+    .devpanel{ position:fixed; bottom:14px; left:14px; z-index:20; width:240px; background:#2b2f33; color:#e8eaed; border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.25); font-size:13px; overflow:hidden; }
+    .devpanel-hd{ display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:#1f2225; font-weight:700; }
+    .devpanel-hd button{ background:none; border:0; color:#e8eaed; font-size:16px; cursor:pointer; }
+    .devpanel-bd{ padding:12px; display:flex; flex-direction:column; gap:12px; }
+    .devpanel.collapsed .devpanel-bd{ display:none; }
+    .devseg{ display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+    .devseg button{ flex:1 1 auto; padding:5px 4px; background:#3a3f44; color:#e8eaed; border:1px solid #4a5057; border-radius:4px; cursor:pointer; font-family:inherit; font-size:12px; }
+    .devseg button.on{ background:#4ba83b; border-color:#4ba83b; color:#fff; }
+    .devnote{ margin:0; color:#9aa0a6; font-size:11px; line-height:1.5; }
+
+    /* 真手機打開：滿版、拿掉圓角陰影與假狀態列 */
+    @media (max-width:480px){
+      body{ display:block; margin:0; padding:0; }
+      .app{ width:100vw; height:100dvh; border-radius:0; box-shadow:none; }
+      .statusbar{ display:none; }
+      .devpanel{ width:190px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- 開發預覽面板（工具，正式 App 沒有） -->
+<div class="devpanel" id="devpanel">
+  <div class="devpanel-hd"><span>開發預覽面板</span><button id="devToggle" type="button">－</button></div>
+  <div class="devpanel-bd">
+    <div>購物車金額
+      <div class="devseg" id="devAmount">
+        <button type="button" data-v="2" class="on">$3,160 撞到上限</button>
+        <button type="button" data-v="1">$1,580 沒撞到</button>
+      </div>
+    </div>
+    <div>會員手上的券
+      <div class="devseg" id="devHold">
+        <button type="button" data-v="new" class="on">只有新券</button>
+        <button type="button" data-v="both">新舊同名都有</button>
+      </div>
+    </div>
+    <div>呈現方式
+      <div class="devseg" id="devMode">
+        <button type="button" data-v="base">需求單原本</button>
+        <button type="button" data-v="line">加結帳說明</button>
+        <button type="button" data-v="card" class="on">再加卡片試算</button>
+      </div>
+    </div>
+    <p class="devnote">按「確認使用」到購物車，再點「已折明細」看明細。此面板僅供預覽，正式 App 不會有。</p>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <div class="statusbar"><span>9:41</span><span class="icons"><i class="fa fa-signal"></i><i class="fa fa-wifi"></i><i class="fa fa-battery-three-quarters"></i></span></div>
+  <div class="appbar"><button type="button" id="btnBack"><i class="fa fa-angle-left"></i></button><span class="title" id="barTitle">優惠方案</span><span style="width:40px"></span></div>
+
+  <!-- 既有畫面：優惠方案（DiscountScreen.tsx） -->
+  <div class="screen on" id="scrDiscount">
+    <div class="scroll">
+      <div class="ds-body">
+        <div class="ds-input"><span class="lb">購物金</span><input placeholder="請輸入使用金額" inputmode="decimal"><span class="sfx">/ 剩餘 60 元</span></div>
+        <div class="ds-input"><span class="lb">紅利點數</span><input placeholder="請輸入使用點數" inputmode="decimal"><span class="sfx">/ 剩餘 37 元</span></div>
+        <div class="ds-row">
+          <div class="ds-input"><span class="lb">折扣碼</span><input placeholder="請輸入折扣碼"></div>
+          <button type="button" class="ds-usebtn">使用</button>
+        </div>
+        <div class="ds-box">
+          <div class="t">可使用的優惠券</div>
+          <div class="st">同筆訂單中折扣碼與優惠券請擇一使用</div>
+          <div class="cp-list" id="listActive"></div>
+        </div>
+        <div class="ds-box dis" id="boxInactive">
+          <div class="t">不可使用的優惠券</div>
+          <div class="cp-list" id="listInactive"></div>
+        </div>
+      </div>
+      <div style="height:140px"></div>
+    </div>
+    <!-- 既有：DiscountBottomTab.tsx；新增 .cpcap-note -->
+    <div class="ds-bottom">
+      <div class="sum"><span class="v" id="dsTotal">總共折扣：250</span><span class="cpcap-note" id="dsCapNote"></span></div>
+      <button type="button" class="ok" id="btnConfirm">確認使用</button>
+    </div>
+  </div>
+
+  <!-- 既有畫面：購物車（CartScreen） -->
+  <div class="screen" id="scrCart">
+    <div class="scroll">
+      <div class="group-wrap">
+        <div class="group">
+          <div class="group-title"><span>產地直送</span></div>
+          <div class="item">
+            <img class="thumb" src="https://greenboxcdn.azureedge.net/upload/Album_3035/File/202608250221461.jpg" alt="老欉文旦禮盒">
+            <div class="body">
+              <div class="top"><span class="nm">【老欉文旦禮盒】樂古農園</span><i class="fa fa-times-circle-o rm"></i></div>
+              <div class="spec"><span>規格：1 盒（優選 10 斤裝）</span></div>
+              <div class="temp"><span class="tag">常溫</span></div>
+              <div class="pricerow"><span class="price">$1,580</span>
+                <span class="qty"><i class="fa fa-minus-circle"></i><span class="n" id="ctQty">2</span><i class="fa fa-plus-circle"></i></span>
+              </div>
+            </div>
+          </div>
+          <div class="ship"><div class="ship-btn"><span class="l">運費</span><span class="free">免運</span></div></div>
+          <div class="subtotal"><span class="l">商品小計</span><span class="v" id="ctSub">$3160</span></div>
+        </div>
+      </div>
+      <div style="height:200px"></div>
+    </div>
+    <!-- 既有：ThresholdDifferenceDiscountModal.tsx；新增 .td-cap -->
+    <div class="td-backdrop" id="tdBackdrop"></div>
+    <div class="td-modal">
+      <div class="td-close" id="tdClose"><i class="fa fa-times"></i></div>
+      <div class="td-title">優惠券折扣後小計</div>
+      <div class="td-cap" id="tdCap"></div>
+      <div class="td-line" id="tdLine"></div>
+    </div>
+    <!-- 既有：CartScreen/BottomTab.tsx -->
+    <div class="ct-bottom">
+      <div class="b-discount" id="btnToDiscount"><span class="l"><span class="t">優惠方案</span><span class="v" id="ctDisc">-250</span></span><i class="fa fa-angle-right" style="color:#C6C6C8;font-size:20px"></i></div>
+      <div class="b-total">
+        <div>
+          <div class="orig" id="ctOrig">原價：$3160</div>
+          <div class="row"><span class="t">商品總金額</span><span class="note">(不含運)：</span><span class="amt" id="ctTotal">$2910</span></div>
+          <div class="detail" id="btnDetail"><span id="ctDetail">已折$250明細</span><i class="fa fa-angle-up" id="ctChevron"></i></div>
+        </div>
+        <button class="b-checkout" type="button">結帳</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* demo 用的情境資料與互動，工程不用抄 */
+(function(){
+  // GetMemberCoupons.ICoupon；cap＝API 帶的券上限，舊好友券沒有
+  var COUPONS = [
+    { id:31048211, name:'SVIP好友邀請券', isPercent:true, discount:0.88, cap:250, priceLimit:0, start:'2026/12/16', end:'2027/01/15', hold:'new' },
+    { id:30566102, name:'SVIP好友邀請券', isPercent:true, discount:0.88, cap:null, priceLimit:0, start:'2026/11/22', end:'2026/12/22', hold:'both' },
+    { id:30912764, name:'SVIP折扣券', isPercent:true, discount:0.88, cap:250, priceLimit:0, start:'2026/12/01', end:'2026/12/31', hold:'new' },
+    { id:30877419, name:'生日禮優惠券', isPercent:false, discount:100, cap:null, priceLimit:3500, start:'2026/12/01', end:'2026/12/31', hold:'new' }
+  ];
+  var PRICE = 1580;
+  var state = { qty:2, hold:'new', mode:'card', picked:31048211, applied:31048211 };
+
+  function total(){ return PRICE * state.qty; }
+  function visible(){ return COUPONS.filter(function(c){ return c.hold === 'new' || state.hold === 'both'; }); }
+  function active(c){ return total() >= c.priceLimit; }
+  function byId(id){ return COUPONS.filter(function(c){ return c.id === id && (c.hold === 'new' || state.hold === 'both'); })[0]; }
+  function calc(c){
+    if(!c) return { off:0, hit:false };
+    if(!c.isPercent) return { off:Math.min(total(), c.discount), hit:false };
+    var raw = Math.round((1 - c.discount) * total());
+    var hit = c.cap != null && raw > c.cap;
+    return { off: hit ? c.cap : raw, hit: hit };
+  }
+  // CouponList.tsx 的文字
+  function face(c){ return c.isPercent ? String(c.discount).replace(/(^.+\.|0$)/g, '') + '折' : '$' + c.discount; }
+  function limitText(c){
+    var cap = c.cap != null ? '最高折抵' + c.cap + '元' : '';
+    if(c.priceLimit) return '需消費滿' + c.priceLimit + '方可使用' + (cap ? ', ' + cap : '');
+    return cap || '無';
+  }
+  function estHtml(c){
+    if(state.mode !== 'card' || !c.isPercent || !active(c)) return '';
+    var r = calc(c);
+    return '本單可折 ' + r.off + ' 元' + (r.hit ? '<span class="cpcap-hit">（已達上限）</span>' : '');
+  }
+  function card(c, disabled){
+    var sel = state.picked === c.id && !disabled;
+    return '<div class="cp' + (disabled ? ' disabled' : '') + '" data-id="' + c.id + '">' +
+      '<div class="cp-head"><span>全\n品項</span></div>' +
+      '<div class="cp-desc">' +
+        '<div class="txt">' +
+          '<div class="cp-disc">' + face(c) + '</div>' +
+          '<div class="cp-name">' + c.name + '</div>' +
+          '<div class="cp-line">使用期限 ' + c.start + ' ~ ' + c.end + '</div>' +
+          '<div class="cp-line">使用限制 ' + limitText(c) + '</div>' +
+          '<div class="cpcap-est">' + estHtml(c) + '</div>' +   /* 新增 */
+        '</div>' +
+        '<div class="cp-btn"><i class="fa ' + (sel ? 'fa-check-circle' : 'fa-circle-thin') + '"></i></div>' +
+        '<span class="cp-notch top"></span><span class="cp-notch bottom"></span>' +
+      '</div>' +
+      (disabled ? '<div class="cp-mask"></div>' : '') +
+    '</div>';
+  }
+
+  function renderDiscount(){
+    var list = visible();
+    var act = list.filter(active), ina = list.filter(function(c){ return !active(c); });
+    document.getElementById('listActive').innerHTML = act.map(function(c){ return card(c, false); }).join('');
+    document.getElementById('listInactive').innerHTML = ina.map(function(c){ return card(c, true); }).join('');
+    document.getElementById('boxInactive').style.display = ina.length ? '' : 'none';
+    var c = byId(state.picked);
+    var r = calc(c && active(c) ? c : null);
+    document.getElementById('dsTotal').textContent = '總共折扣：' + r.off;
+    document.getElementById('dsCapNote').textContent = (state.mode !== 'base' && r.hit) ? '優惠券已達最高折抵 ' + c.cap + ' 元' : '';
+    document.querySelectorAll('#listActive .cp').forEach(function(el){
+      el.addEventListener('click', function(){
+        var id = Number(el.dataset.id);
+        state.picked = state.picked === id ? null : id;   // 再點一次取消，同 handleSelectCoupon
+        renderDiscount();
+      });
+    });
+  }
+
+  function renderCart(){
+    var c = byId(state.applied);
+    var r = calc(c && active(c) ? c : null);
+    var t = total();
+    document.getElementById('ctQty').textContent = state.qty;
+    document.getElementById('ctSub').textContent = '$' + t;
+    var has = r.off > 0;
+    document.getElementById('ctDisc').textContent = has ? '-' + r.off : '請輸入或選擇您的優惠方案';
+    document.getElementById('ctDisc').style.color = has ? '#FF0000' : '#909090';
+    document.getElementById('ctDisc').style.fontSize = has ? '18px' : '16px';
+    document.getElementById('ctOrig').style.display = has ? '' : 'none';
+    document.getElementById('ctOrig').textContent = '原價：$' + t;
+    document.getElementById('ctTotal').textContent = '$' + (t - r.off);
+    document.getElementById('btnDetail').style.display = has ? '' : 'none';
+    document.getElementById('ctDetail').textContent = '已折$' + r.off + '明細';
+    document.getElementById('tdCap').innerHTML = (state.mode !== 'base' && r.hit) ? '優惠券<span class="red">已達最高折抵 ' + c.cap + ' 元</span>' : '';
+    document.getElementById('tdLine').innerHTML = '產地直送常溫 ' + t + '<span class="red">-' + r.off + '</span>=' + (t - r.off) + '(<span class="red">已達免運門檻</span>)';
+  }
+
+  function renderAll(){ renderDiscount(); renderCart(); }
+
+  function show(id){
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.toggle('on', s.id === id); });
+    document.getElementById('barTitle').textContent = id === 'scrDiscount' ? '優惠方案' : '購物車';
+    document.getElementById('btnBack').style.visibility = id === 'scrDiscount' ? 'visible' : 'hidden';
+    setDetail(false);
+  }
+  // 已折明細開關（同 BottomTab：開著時箭頭朝下）
+  function setDetail(open){
+    document.getElementById('scrCart').classList.toggle('td-open', open);
+    document.getElementById('ctChevron').className = 'fa ' + (open ? 'fa-angle-down' : 'fa-angle-up');
+  }
+  document.getElementById('btnConfirm').addEventListener('click', function(){ state.applied = state.picked; renderCart(); show('scrCart'); });
+  document.getElementById('btnBack').addEventListener('click', function(){ show('scrCart'); });
+  document.getElementById('btnToDiscount').addEventListener('click', function(){ state.picked = state.applied; renderDiscount(); show('scrDiscount'); });
+  document.getElementById('btnDetail').addEventListener('click', function(){ setDetail(!document.getElementById('scrCart').classList.contains('td-open')); });
+  document.getElementById('tdClose').addEventListener('click', function(){ setDetail(false); });
+  document.getElementById('tdBackdrop').addEventListener('click', function(){ setDetail(false); });
+
+  function syncSeg(id, v){ document.querySelectorAll('#' + id + ' button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); }); }
+  function bindSeg(id, apply){
+    document.querySelectorAll('#' + id + ' button').forEach(function(b){
+      b.addEventListener('click', function(){ syncSeg(id, b.dataset.v); apply(b.dataset.v); renderAll(); });
+    });
+  }
+  bindSeg('devAmount', function(v){ state.qty = Number(v); });
+  bindSeg('devHold', function(v){
+    state.hold = v;
+    if(v === 'new'){
+      if(state.picked === 30566102) state.picked = 31048211;
+      if(state.applied === 30566102) state.applied = 31048211;
+    }
+  });
+  bindSeg('devMode', function(v){ state.mode = v; });
+  document.getElementById('devToggle').addEventListener('click', function(){
+    var p = document.getElementById('devpanel');
+    p.classList.toggle('collapsed');
+    this.textContent = p.classList.contains('collapsed') ? '＋' : '－';
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

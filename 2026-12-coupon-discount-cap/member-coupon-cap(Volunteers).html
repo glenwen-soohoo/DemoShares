@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <!--
+    DemoShares 交接對照 | 會員中心優惠券・折抵上限的呈現
+    改的是既有介面：會員中心（前台）優惠券區塊  route /Volunteers/Index#coupon  view HuashanCRM/Views/Volunteers/Index.cshtml
+    這次要動的檔（改既有 2 支 ／ 新建 0 項）：
+      [改既有] fruit_web HuashanCRM/Views/Volunteers/Index.cshtml                  拿掉券名對照表 discountCaps（:40）；「低消門檻」那一列不再接「，折抵上限」（:419），改成逐張券自己的「最高折抵」一列，沒有上限的券不出這列；內層分組鍵要加上限，同名新舊券才不會併成一列
+      [改既有] fruit_web HuashanCRM/Controllers/VolunteersController.cs             Index 帶 ViewBag.coupons 的查詢要多帶上限欄位 ⚠ 欄位名待工程定案（方案 A 的 DiscountCap）
+      [只參考] fruit_web HuashanCRM/Content/SCSS/Volunteers/MemberCenterContent.scss  .cp-row 既有樣式沿用，新的一列就是多一個 .cp-row，不用加樣式
+      [只參考] fruit_web HuashanCRM/Views/Shared/_PartialVolunteersMenu.cshtml       左側選單，不動
+      [只參考] greenbox.tw/Dist/Css/Volunteers/MemberCenterContent-min.css?v=6、MemberAreaShell-min.css?v=3、Content/Web/MemberLeftMenu.css   本頁直接連真站
+    真相來源：fruit_web origin/master 01bdd473d（2026-12-08）
+    對應正式站：
+      view       : HuashanCRM/Views/Volunteers/Index.cshtml（優惠券 :236-509、手風琴 JS :524-540）
+      partial    : HuashanCRM/Views/Shared/_PartialVolunteersMenu.cshtml
+    上限的來源：方案 A，券上的 DiscountCap；舊券為空值＝不封頂
+  -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>好友券折抵上限・會員中心優惠券 (demo)</title>
+  <link rel="icon" href="data:,">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- 真站樣式（版型 → 左選單 → 外殼 → 內容區，順序同正式站） -->
+  <link href="https://www.greenbox.tw/Dist/Css/layout-min.css?v=3.3.4.4" rel="stylesheet">
+  <link href="https://greenbox.tw/Scripts/plugin/bootstrap/css/bootstrap.css" rel="stylesheet">
+  <link href="https://greenbox.tw/Content/Web/MemberLeftMenu.css" rel="stylesheet">
+  <link href="https://greenbox.tw/Dist/Css/Volunteers/MemberAreaShell-min.css?v=3" rel="stylesheet">
+  <link href="https://greenbox.tw/Dist/Css/Volunteers/MemberCenterContent-min.css?v=6" rel="stylesheet">
+  <link rel="stylesheet" href="assets/header.css">
+  <link rel="stylesheet" href="assets/footer.css">
+  <style>
+    body{ font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif; background:#fff; }
+    .icon{ display:inline-block; width:1em; text-align:center; font-style:normal; line-height:1; }
+    /* 省略標記：會員資料・錢包・禮物券跟這次無關，只留位置 */
+    .demo-skip{ margin:24px 0 0; padding:16px; background:#f5f5f5; border-radius:4px; color:#999; font-size:16px; text-align:center; }
+
+    /* 開發預覽面板（左下） */
+    .devpanel{ position:fixed; bottom:14px; left:14px; z-index:9999; width:240px; background:#2b2f33; color:#e8eaed; border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.25); font-size:13px; overflow:hidden; }
+    .devpanel-hd{ display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:#1f2225; font-weight:700; }
+    .devpanel-hd button{ background:none; border:0; color:#e8eaed; font-size:16px; cursor:pointer; }
+    .devpanel-bd{ padding:12px; display:flex; flex-direction:column; gap:12px; }
+    .devpanel.collapsed .devpanel-bd{ display:none; }
+    .devseg{ display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+    .devseg button{ flex:1 1 auto; padding:5px 4px; background:#3a3f44; color:#e8eaed; border:1px solid #4a5057; border-radius:4px; cursor:pointer; font-family:inherit; font-size:12px; }
+    .devseg button.on{ background:#4ba83b; border-color:#4ba83b; color:#fff; }
+    .devnote{ margin:0; color:#9aa0a6; font-size:11px; line-height:1.5; }
+    @media (max-width:720px){ .devpanel{ width:200px; } }
+  </style>
+</head>
+<body>
+
+<!-- 開發預覽面板（工具，正式頁沒有） -->
+<div class="devpanel" id="devpanel">
+  <div class="devpanel-hd"><span>開發預覽面板</span><button id="devToggle" type="button">－</button></div>
+  <div class="devpanel-bd">
+    <div>會員手上的券
+      <div class="devseg" id="devHold">
+        <button type="button" data-v="new">只有新券</button>
+        <button type="button" data-v="both" class="on">新舊同名都有</button>
+      </div>
+    </div>
+    <div>呈現方式
+      <div class="devseg" id="devMode">
+        <button type="button" data-v="now">現況（看券名）</button>
+        <button type="button" data-v="cap" class="on">改後（看券上限）</button>
+      </div>
+    </div>
+    <p class="devnote">現況只認三張月券的名字，好友券不會出現上限。此面板僅供預覽，正式頁不會有。</p>
+  </div>
+</div>
+
+<!-- ======= Header（沿用 DemoShares 前台 demo 的頁首） ======= -->
+<header class="gb-head">
+  <div class="top-bar">
+    <div class="logo-wrap"><a href="#"><img src="assets/images/logo.svg" alt="無毒農"></a></div>
+    <div class="search-box"><i class="icon">&#128269;</i><input type="text" placeholder="請輸入關鍵字"></div>
+    <div class="spacer"></div>
+    <div class="right-area">
+      <a class="member-wrap-link" href="#"><img src="assets/images/smallNormal.svg" width="16" alt=""><span class="username">農粉會員　|　會員中心　|</span></a>
+      <a class="member-wrap-link" href="#">登出</a>
+      <button class="cart-btn" type="button"><i class="icon">&#128722;</i><span class="badge">1</span></button>
+    </div>
+  </div>
+  <nav class="nav-row">
+    <a href="#">關於無毒農</a><a href="#">粥寶寶</a><a href="#">益菓保</a>
+    <a href="#">綠時光</a>
+    <a href="#">產地直送(免運)</a><a href="#">冷凍超市</a><a href="#">等家寶寶</a><a href="#">部落格</a>
+  </nav>
+</header>
+
+<!-- 既有區塊：會員專區兩欄外殼（Index.cshtml :103） -->
+<div class="sb-site-container mc-layout mc-layout--boxed">
+  <!-- 既有區塊：_PartialVolunteersMenu.cshtml -->
+  <div class="mc-side">
+    <div class="left_menu">
+      <fieldset class="menu_member">
+        <img class="hat" style="margin-bottom:10px;" src="https://greenboxcdn.azureedge.net/images/Shared/hat.png" width="130"/>
+        <legend class="memu_title">會員專區</legend>
+        <ul class="member-left-menu-frame">
+          <li><img src="https://greenboxcdn.azureedge.net/images/Shared/apple.png"/><a href="#" style="color:#22ac38!important;">會員中心</a></li>
+          <li><img src="https://greenboxcdn.azureedge.net/images/Shared/apple.png"/><a href="#">好友分享</a></li>
+          <li><img src="https://greenboxcdn.azureedge.net/images/Shared/orange.png"/><a href="#">個人資料修改</a></li>
+          <li><img src="https://greenboxcdn.azureedge.net/images/Shared/green.png"/><a href="#">更改密碼</a></li>
+          <li><img src="https://greenboxcdn.azureedge.net/images/Shared/tomato.png"/><a href="#">訂購記錄</a></li>
+          <li><img src="https://greenboxcdn.azureedge.net/images/Shared/tomato.png"/><a href="#">訂閱制商品</a></li>
+          <li><img src="https://greenboxcdn.azureedge.net/images/Shared/grape.png"/><a href="#">回饋填寫(領優惠券)</a></li>
+          <li><img src="https://greenboxcdn.azureedge.net/images/Shared/apple.png"/><a href="#">行銷優惠通知管理</a></li>
+          <li><img src="https://fruitbox.blob.core.windows.net/images/Shared/banana.png"/><a href="#">登出</a></li>
+        </ul>
+      </fieldset>
+    </div>
+    <div class="mc-tree">
+      <div class="area-style-1-ex">
+        <div class="font-style-2-ex"><a href="#">小樹成長進度</a></div>
+        <img id="tree-image" class="img-style-4" style="margin-left: unset;" src="https://fruitbox.blob.core.windows.net/pagematerials/volunteers/tree_pic1.png">
+        <div id="tree-state-word-left" class="font-style-7">填寫產品回饋即可開始種植回饋小樹，當小樹順利開花結果，就有意想不到的驚喜喔！</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="right_content">
+    <div class="mc3">
+      <h1>會員中心</h1>
+      <div class="demo-skip">會員資料・錢包・禮物券（略）</div>
+
+      <!-- 既有區塊：優惠券（Index.cshtml :236-509）。卡片由下方 JS 依情境資料畫出，markup 與真站 foreach 那段相同 -->
+      <div class="panel" id="coupon" style="scroll-margin-top: 140px;">
+        <div class="panel-head">
+          <h2>優惠券</h2>
+          <span class="meta" id="cp-meta"></span>
+        </div>
+        <div class="panel-body" id="cpcapBody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======= Footer（沿用 DemoShares 前台 demo 的頁尾） ======= -->
+<footer class="gb-footer">
+  <div class="wrap">
+    <div><h4>無毒農標準</h4><a href="#">安心檢驗日報</a><a href="#">PGS參與式驗證</a><a href="#">無毒農部落格</a></div>
+    <div><h4>安心選購</h4><a href="#">粥寶寶</a><a href="#">益菓保</a><a href="#">產地直送</a><a href="#">冷凍超市</a></div>
+    <div><h4>幫助/政策</h4><a href="#">常見問題</a><a href="#">隱私權政策</a><a href="#">使用者條款</a><a href="#">退貨辦法</a></div>
+    <div><h4>認識無毒農</h4><a href="#">關於無毒農</a><a href="#">團隊介紹</a><a href="#">人才招募</a><a href="#">等家寶寶</a></div>
+    <div><h4>追蹤我們</h4>
+      <div class="social"><a href="#"><img src="assets/images/fb.svg" alt="FB"></a><a href="#"><img src="assets/images/line.svg" alt="LINE"></a><a href="#"><img src="assets/images/ig.svg" alt="IG"></a><a href="#"><img src="assets/images/yt.svg" alt="YT"></a></div>
+      <div class="info">總部地址：106 臺北市大安區仁愛路四段 2 號 11 樓<br>電話：(02) 2771-2900</div>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="slogan"><img src="assets/images/footer_logo.svg" alt="無毒農"><span>用信任連結產地和餐桌</span></div>
+    <div class="legal"><p>舒果農企業有限公司／無毒農　統編：42829375</p><p>© 無毒農 All Rights Reserved.</p></div>
+  </div>
+</footer>
+
+<script>
+/* demo 用的情境資料與互動，工程不用抄；要抄的是 .cp-ticket-group 裡多出來的那一列 */
+(function(){
+  var TODAY = new Date(2026, 11, 9);
+  // 內層分組後的結果（group.detail）。cap＝券上的上限；舊好友券是空值
+  var GROUPS = [
+    { origin:'SVIP好友邀請券', detail:[
+      { isPercent:true, amount:0.88, count:1, usage:0, cap:250, start:'2026/12/16', end:'2027/01/15', hold:'new' },
+      { isPercent:true, amount:0.88, count:1, usage:0, cap:null, start:'2026/11/22', end:'2026/12/22', hold:'both' }
+    ]},
+    { origin:'SVIP折扣券', detail:[
+      { isPercent:true, amount:0.88, count:2, usage:0, cap:250, start:'2026/12/01', end:'2026/12/31', hold:'new' }
+    ]},
+    { origin:'生日禮優惠券', detail:[
+      { isPercent:false, amount:100, count:1, usage:3500, cap:null, start:'2026/12/01', end:'2026/12/31', hold:'new' }
+    ]}
+  ];
+  // 現況：Index.cshtml :40 的券名對照表
+  var NAME_CAPS = { 'VIP折扣券':100, 'VVIP折扣券':170, 'SVIP折扣券':250 };
+  var state = { hold:'both', mode:'cap' };
+
+  function days(end){ var p = end.split('/'); return Math.round((new Date(+p[0], +p[1]-1, +p[2]) - TODAY) / 86400000); }
+  function pct(a){ var p = String(+a.toFixed(3)); return p.indexOf('0.') === 0 ? p.substring(2) : p; }
+
+  function render(){
+    var html = '', kinds = 0, total = 0;
+    GROUPS.forEach(function(g){
+      var detail = g.detail.filter(function(d){ return d.hold === 'new' || state.hold === 'both'; });
+      if(!detail.length) return;
+      var count = detail.reduce(function(s, d){ return s + d.count; }, 0);
+      kinds++; total += count;
+      var soon = Math.min.apply(null, detail.map(function(d){ return days(d.end); })) <= 30;
+      var amounts = detail.map(function(d){ return d.amount; }).filter(function(a, i, arr){ return arr.indexOf(a) === i; });
+      var allPercent = detail.every(function(d){ return d.isPercent; });
+      var face = allPercent ? (amounts.length === 1 ? pct(amounts[0]) + ' 折' : '多種折數') : (amounts.length === 1 ? amounts[0] + ' 元' : '多種面額');
+
+      html += '<div class="cp-card' + (soon ? ' is-soon' : '') + '">' +
+        '<div class="cp-bar" data-cp-toggle>' +
+          '<span class="cp-title">' + g.origin + '</span>' +
+          '<span class="cp-remain">剩餘 ' + count + ' 張</span>' +
+          '<span class="cp-face">' + face + '</span>' +
+          '<span class="cp-arrow">&#9660;</span>' +
+        '</div>' +
+        '<div class="cp-detail"><div class="cp-tickets">';
+      detail.forEach(function(s){
+        var left = days(s.end), tSoon = left <= 30;
+        var usageText = s.usage > 0 ? '滿 ' + s.usage + ' 元可用' : '無低消';
+        if(state.mode === 'now' && NAME_CAPS[g.origin]) usageText += '，折抵上限 ' + NAME_CAPS[g.origin] + ' 元';
+        html += '<div class="cp-ticket-group">' +
+          '<div class="cp-ticket">' +
+            '<span class="cp-t-face">' + (s.isPercent ? pct(s.amount) + ' 折' : s.amount + ' 元') + '</span>' +
+            '<span class="cp-t-exp' + (tSoon ? ' is-soon' : '') + '">' + s.start + ' ～ ' + s.end + ' 23:59' +
+              (tSoon && left > 0 ? '（剩 ' + left + ' 天）' : tSoon && left === 0 ? '（今日到期）' : '') + '</span>' +
+            '<span class="cp-t-code">剩 ' + s.count + ' 張</span>' +
+          '</div>' +
+          '<div class="cp-row"><span class="k">低消門檻</span><span class="v">' + usageText + '</span></div>' +
+          /* 新增：券上有上限才出這一列 */
+          (state.mode === 'cap' && s.cap != null ? '<div class="cp-row"><span class="k">最高折抵</span><span class="v">' + s.cap + ' 元</span></div>' : '') +
+          '<div class="cp-row"><span class="k">限定產線</span><span class="v"><span class="cp-chips"><span class="cp-chip is-all">全部產線適用</span></span></span></div>' +
+        '</div>';
+      });
+      html += '</div></div></div>';
+    });
+    var body = document.getElementById('cpcapBody');
+    var open = Array.prototype.map.call(body.querySelectorAll('.cp-card'), function(c){ return c.classList.contains('is-open'); });
+    body.innerHTML = html;
+    // 切情境時保留展開狀態；第一次進來展開第一張
+    body.querySelectorAll('.cp-card').forEach(function(c, i){ if(open.length ? open[i] : i === 0) c.classList.add('is-open'); });
+    document.getElementById('cp-meta').textContent = kinds ? (kinds + ' 種、共 ' + total + ' 張') : '沒有可用的券';
+  }
+
+  // 既有：手風琴（Index.cshtml :527）
+  document.getElementById('cpcapBody').addEventListener('click', function(e){
+    var bar = e.target.closest('[data-cp-toggle]');
+    if(bar) bar.closest('.cp-card').classList.toggle('is-open');
+  });
+
+  function syncSeg(id, v){ document.querySelectorAll('#' + id + ' button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); }); }
+  function bindSeg(id, apply){
+    document.querySelectorAll('#' + id + ' button').forEach(function(b){
+      b.addEventListener('click', function(){ syncSeg(id, b.dataset.v); apply(b.dataset.v); render(); });
+    });
+  }
+  bindSeg('devHold', function(v){ state.hold = v; });
+  bindSeg('devMode', function(v){ state.mode = v; });
+  document.getElementById('devToggle').addEventListener('click', function(){
+    var p = document.getElementById('devpanel');
+    p.classList.toggle('collapsed');
+    this.textContent = p.classList.contains('collapsed') ? '＋' : '－';
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

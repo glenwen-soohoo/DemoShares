@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <!--
+    DemoShares 交接對照 | 結帳頁・優惠券折抵上限的呈現＋金額區整理
+    改的是既有介面：結帳頁／確認訂單（前台）  route /Orders/ConfirmOrder  view HuashanCRM/Views/Orders/ConfirmOrder.cshtml
+    這次要動的檔（改既有 7 支 ／ 新建 0 項）：
+      [改既有] fruit_web HuashanCRM/Models/Activity/CouponModel.cs          GetCardTexts（約 :192）：「最高折抵X元」改讀券上的上限，不再用券名對照（GetDiscountCap :111）
+      [改既有] fruit_web HuashanCRM/Views/Orders/ConfirmOrder.cshtml        選券卡片（約 :1029）radio 多帶 data-cap、.cp-pick-body 多一個 .cpcap-est；金額區（:642-671）改成 demo 的 #cpsum：原價、優惠券、紅利點數、購物金逐列減到總金額；displayCategoryShippingInfo（:1336）不再列每一格的「折扣後小計」算式，只有某一格折完未滿免運門檻時才出現運費 ⚠ 運費擺法兩案待定案（demo 面板「免運」）：「列進金額區」要讓 callThresholdDifferece（:1286）沒用券時也呼叫，總金額改含運費；「金額下方提醒」維持現在只有用券才呼叫
+      [改既有] fruit_web HuashanCRM/Scripts/Web/Orders/ConfirmOrder.js      useCoupon（:1939）與 checkCode（:1616）不再組 #discount-text 字串，改呼叫一支畫 #cpsum 的函式；兩處 addClass("animated flip")（:1731、:1971）拿掉，改成 .cpsum-in 淡入；checkBonus（:3427）與 updatemoney（:3507）算完把紅利點數、購物金寫進 #cpsum；getTotalPriceStr（:4125）不再用；refreshCouponAvailability（:2045）算每張卡「本單可折」；刪掉 vipAndHigherMembersDiscountCap（:2105，radio 值是券 Id，從來沒作用過）
+      [改既有] fruit_web HuashanCRM/Controllers/OrdersController.cs         GetPercentDiscount（:6113）回傳折抵金額之外，多回上限與「是否撞到」 ⚠ 回傳格式待工程定案
+      [改既有] fruit_web GreenBox.Domain/Dtos/OrderUnit/CategoryShippingInfoResponseDto.cs   多兩個欄位 ShippingFee、FreeShippingThreshold（內部的 CategoryShippingInfoDto 本來就有，只是沒回給前台）
+      [改既有] fruit_web GreenBox.Domain/Dtos/OrderUnit/ThresholdDifferenceDto.cs            ConvertToThresholdDifferenceResponseDto（:40）把上面兩個欄位帶出去
+      [改既有] fruit_web HuashanCRM/Content/SCSS/Order/ConfirmOrder.scss    新增 .cpcap-* 與 .cpsum-* 樣式（demo 裡「新增：本次需求」那段）
+      [只參考] fruit_web HuashanCRM/Content/SCSS/Order/ConfirmOrder.scss    .cp-pick／.cp-picked 既有票券卡片樣式沿用，不用改
+      [只參考] fruit_web HuashanCRM/Content/animate.css（ConfirmOrder.cshtml :83 載入）   整理後不再用 flip；別頁可能還在用，檔案不要刪
+      [只參考] greenbox.tw/Dist/Css/Order/ConfirmOrder-min.css?v=17、order-payment-min.css、layout-min.css、bootstrap.css   本頁直接連真站
+    真相來源：fruit_web origin/master 01bdd473d（2026-12-08）
+    對應正式站：
+      view       : HuashanCRM/Views/Orders/ConfirmOrder.cshtml（優惠方案 :339-415、金額區 :642-671、選券彈窗 :1005-1044、displayCategoryShippingInfo :1336）
+      partial    : HuashanCRM/Views/Shared/_ConfirmProduct.cshtml（產線標題 :310、小計 :1113）
+      controller : OrdersController.GetPercentDiscount（:6113）；api/orders/ThresholdDifference（Controllers/Api/Orders/OrdersController.cs :70，每格 產線×溫層 的折扣分攤與免運差額）
+      js         : Scripts/Web/Orders/ConfirmOrder.js（useCoupon :1939、GetPercentCouponDiscount :2204、checkBonus :3427、updatemoney :3507、getTotalPriceStr :4125）
+    上限的來源：方案 A，券上的 DiscountCap；舊券為空值＝不封頂，卡片與結帳行都不出現上限字樣
+    假資料：商品、價格、券、紅利點數與購物金餘額都是假的；粥寶寶專區（常溫）免運門檻假設 1,500、運費假設 150，產地直送商品含運一律免運
+  -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>好友券折抵上限・結帳頁 (demo)</title>
+  <link rel="icon" href="data:,">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <!-- 真站樣式（結帳頁的載入順序：layout → bootstrap → order-payment → ConfirmOrder） -->
+  <link href="https://www.greenbox.tw/Dist/Css/layout-min.css?v=3.3.4.4" rel="stylesheet">
+  <link href="https://greenbox.tw/Scripts/plugin/bootstrap/css/bootstrap.css" rel="stylesheet">
+  <link href="https://greenbox.tw/Dist/Css/Order/order-payment-min.css?v=8" rel="stylesheet">
+  <link href="https://greenbox.tw/Dist/Css/Order/ConfirmOrder-min.css?v=17" rel="stylesheet">
+  <!-- 真站結帳頁載入的 animate.css（照舊版面的 flip 動畫用） -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.7.2/animate.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/header.css">
+  <link rel="stylesheet" href="assets/footer.css">
+  <style>
+    /* 真站結帳頁根字級是 10px（ConfirmOrder-min.css 用 rem 計算） */
+    html{ font-size:10px; }
+    body{ font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif; background:#f2f2f0; color:#33435a; font-size:14px; }
+    .icon{ display:inline-block; width:1em; text-align:center; font-style:normal; line-height:1; }
+    .co-wrap{ max-width:1040px; margin:0 auto; padding:20px; }
+    .co-wrap::after{ content:''; display:table; clear:both; }
+    /* 外層純白容器：只給白底＋清浮動 */
+    .co-cartbox{ background:#fff; margin-bottom:16px; }
+    .co-cartbox::after{ content:''; display:table; clear:both; }
+    #page-top, .co-cartbox, .co-promo-wrap{ clear:both; }
+    .co-promo-wrap::after{ content:''; display:table; clear:both; }
+    .co-cartbox .cartItem-area .field-pd img{ width:150px; height:auto; }
+    .co-cartbox .field-delete a{ color:#8a8a8a; }
+    .co-temp-row{ font-weight:bolder; background:#fff; font-size:1.3em; padding:13px; }
+    /* 省略的重複商品列（同版型，略） */
+    .co-omit{ background:#f2f2f0; color:#8a8a8a; font-size:13px; padding:12px 16px; margin:8px 0; }
+    [hidden]{ display:none !important; }
+    #BonusValid, #RedPointValid{ display:none; }
+    /* demo 沒有載入站上的 bootstrap modal JS，用 .in 與 display 直接開關 */
+    #coupon-modal.in{ display:block; }
+    .modal-backdrop{ display:none; }
+    .modal-backdrop.in{ display:block; }
+
+    /* ▼ 新增：本次需求（工程要加進 ConfirmOrder.scss） */
+    /* 選券卡片「本單可折」：只有折數券、而且這筆訂單可用時才出現 */
+    #coupon-modal .modal-content .modal-body .cp-pick .cpcap-est,
+    #selected-coupon-code .cp-picked .cpcap-est{ color:#33435a; font-size:12px; line-height:1.4; }
+    #coupon-modal .modal-content .modal-body .cp-pick .cpcap-est:empty,
+    #selected-coupon-code .cp-picked .cpcap-est:empty{ display:none; }
+    .cpcap-est .cpcap-hit{ color:#dc4e43; }
+    /* 照舊版面：撞到上限時，總折扣下面多一行 */
+    #discount-text .cpcap-note{ display:block; margin-top:4px; color:#dc4e43; font-size:13px; }
+    /* 整理後的金額區：一列一項，由上往下減到商品總金額 */
+    .cpsum{ width:100%; max-width:400px; margin:0 0 0 auto; text-align:left; font-size:15px; color:#33435a; }
+    .cpsum-row{ display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:4px 0; }
+    .cpsum-row .k{ flex:1 1 auto; min-width:0; }
+    .cpsum-row .v{ flex:0 0 auto; white-space:nowrap; text-align:right; }
+    .cpsum-row .k .cpsum-name{ color:#8a8a8a; font-size:13px; margin-left:8px; }
+    .cpsum-row.is-minus .v{ color:#4ba83b; }
+    /* 列底下的紅字小行：優惠券「已達最高折抵」、運費「哪一格差多少免運」 */
+    .cpsum-row .cpsum-cap, .cpsum-row .cpsum-sub{ display:block; color:#dc4e43; font-size:13px; }
+    .cpsum-row .cpsum-sub a, .cpsum-note a{ color:inherit; text-decoration:underline; }
+    .cpsum-sub .nw, .cpsum-note .nw{ white-space:nowrap; }
+    .cpsum-row.is-total{ border-top:1px solid #dbdbdb; margin-top:4px; padding-top:8px; }
+    .cpsum-row.is-total.is-only{ border-top:0; margin-top:0; padding-top:4px; }
+    .cpsum-row.is-total .amount_cart-total-title{ margin:0; }
+    .cpsum-row.is-total .v{ font-size:18px; font-weight:700; }
+    /* 免運「金額下方提醒」那案：總金額下面，只有折完未滿免運的格子才出現 */
+    .cpsum-note{ margin-top:8px; padding-top:8px; border-top:1px solid #dbdbdb; color:#dc4e43; font-size:13px; }
+    .cpsum-note p{ margin:0; padding:4px 0; }
+    /* 選了優惠券時的動畫：原地淡入，取代整塊翻轉的 animated flip */
+    .cpsum-in{ animation:cpsumIn .24s ease-out; }
+    @keyframes cpsumIn{ from{ opacity:0; transform:translateY(-4px); } to{ opacity:1; transform:none; } }
+    /* ▲ 新增 */
+
+    /* 開發預覽面板（左下，比選券彈窗低一層，不蓋住彈窗） */
+    .devpanel{ position:fixed; bottom:16px; left:16px; z-index:1030; width:248px; background:#2b2f33; color:#e8eaed; border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.25); font-size:13px; overflow:hidden; }
+    .devpanel-hd{ display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:#1f2225; font-weight:700; }
+    .devpanel-hd button{ background:none; border:0; color:#e8eaed; font-size:16px; cursor:pointer; }
+    .devpanel-bd{ padding:12px; display:flex; flex-direction:column; gap:12px; max-height:calc(100vh - 80px); overflow-y:auto; }
+    .devpanel.collapsed .devpanel-bd{ display:none; }
+    .devseg{ display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+    .devseg.is-list{ flex-direction:column; }
+    .devseg button{ flex:1 1 auto; padding:4px 8px; background:#3a3f44; color:#e8eaed; border:1px solid #4a5057; border-radius:4px; cursor:pointer; font-family:inherit; font-size:12px; text-align:left; line-height:1.5; }
+    .devseg:not(.is-list) button{ text-align:center; }
+    .devseg button.on{ background:#4ba83b; border-color:#4ba83b; color:#fff; }
+    .devseg button small{ display:block; color:inherit; opacity:.75; font-size:11px; }
+    .devnote{ margin:0; color:#9aa0a6; font-size:11px; line-height:1.5; }
+
+    /* RWD：真站 <941px 是手機版（商品列只留 圖／品名／刪除／數量／規格） */
+    @media (max-width:941px){
+      .co-wrap{ padding:12px; }
+      #page-top .web-show{ display:block !important; }
+      #page-top .titles{ float:none; display:block; font-size:19px; }
+      #page-top .step{ float:none; display:block; font-size:13px; margin-top:8px; }
+      .co-cartbox .top-field{ display:none; }
+      .co-cartbox .cartItem-area{ position:relative; padding:12px 16px; }
+      .co-cartbox .cartItem-area .field-order-time,
+      .co-cartbox .cartItem-area .field-price,
+      .co-cartbox .cartItem-area .field-pd-total{ display:none !important; }
+      .co-cartbox .cartItem-area .base-field{ float:none !important; }
+      .co-cartbox .cartItem-area .field-pd{ display:flex; gap:12px; padding:0 !important; width:100% !important; }
+      .co-cartbox .cartItem-area .field-pd > .col-xs-4{ width:33% !important; max-width:120px; flex:0 0 33%; float:none !important; padding:0 !important; }
+      .co-cartbox .cartItem-area .field-pd img{ width:100% !important; }
+      .co-cartbox .cartItem-area .field-pd .pd-descs{ flex:1; min-width:0; display:block !important; height:auto !important; }
+      .co-cartbox .cartItem-area .field-pd .pd-spec{ position:static !important; top:auto !important; margin-top:8px; }
+      .co-cartbox .cartItem-area .field-amt{ width:100% !important; text-align:left !important; padding:8px 0 0 !important; }
+      .co-cartbox .cartItem-area .field-amt select{ margin:0 !important; }
+      .co-cartbox .cartItem-area .field-delete{ position:absolute !important; top:12px; right:12px; width:auto !important; padding:0 !important; }
+      .co-cartbox .cart-order-totel .content > .col-xs-6{ display:none; }
+      .co-cartbox .cart-order-totel .field-pd-total,
+      .co-cartbox .cart-order-totel .field-delete{ width:auto !important; display:inline-block; }
+      .cpsum{ max-width:none; margin-top:16px; }
+      .devpanel{ width:216px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- 開發預覽面板（工具，正式頁沒有） -->
+<div class="devpanel" id="devpanel">
+  <div class="devpanel-hd"><span>開發預覽面板</span><button id="devToggle" type="button">－</button></div>
+  <div class="devpanel-bd">
+    <div>情境
+      <div class="devseg is-list" id="devPreset">
+        <button type="button" data-v="hit" class="on">好友券撞到上限<small>文旦 2 盒 $3,160，88折應折 379</small></button>
+        <button type="button" data-v="under">好友券沒撞到上限<small>文旦 1 盒 $1,580，88折折 190</small></button>
+        <button type="button" data-v="old">上線前領的舊券<small>同名舊券沒有上限，折滿 379</small></button>
+        <button type="button" data-v="split">兩個產線，用券後沒免運<small>粥寶寶 1,600 分攤折完剩 1,474</small></button>
+        <button type="button" data-v="short">兩個產線，本來就沒免運<small>粥寶寶 1,200，用券前就差 300</small></button>
+        <button type="button" data-v="ok">兩個產線，用券後仍免運<small>粥寶寶 2,400，折完還滿 1,500</small></button>
+        <button type="button" data-v="points">再加紅利點數與購物金<small>紅利 10 點、購物金 5 元</small></button>
+        <button type="button" data-v="fixed">固定金額券<small>生日禮 $100，沒有上限</small></button>
+        <button type="button" data-v="none">沒用優惠券，只用紅利<small>紅利 20 點</small></button>
+      </div>
+    </div>
+    <div>金額區版面
+      <div class="devseg" id="devLayout">
+        <button type="button" data-v="old">照舊</button>
+        <button type="button" data-v="new" class="on">整理後</button>
+      </div>
+    </div>
+    <div id="devShipWrap">免運（整理後）
+      <div class="devseg" id="devShip">
+        <button type="button" data-v="row" class="on">列進金額區</button>
+        <button type="button" data-v="note">金額下方提醒</button>
+      </div>
+    </div>
+    <p class="devnote">切完情境再按「使用優惠券」選一張，可以看到選券後的動畫。此面板僅供預覽，正式頁不會有。</p>
+  </div>
+</div>
+
+<!-- ======= Header（沿用 DemoShares 前台 demo 的頁首） ======= -->
+<header class="gb-head">
+  <div class="top-bar">
+    <div class="logo-wrap"><a href="#"><img src="assets/images/logo.svg" alt="無毒農"></a></div>
+    <div class="search-box"><i class="icon">&#128269;</i><input type="text" placeholder="請輸入關鍵字"></div>
+    <div class="spacer"></div>
+    <div class="right-area">
+      <a class="member-wrap-link" href="#"><img src="assets/images/smallNormal.svg" width="16" alt=""><span class="username">農粉會員　|　會員中心　|</span></a>
+      <a class="member-wrap-link" href="#">登出</a>
+      <button class="cart-btn" type="button"><i class="icon">&#128722;</i><span class="badge" id="cpcapBadge">1</span></button>
+    </div>
+  </div>
+  <nav class="nav-row">
+    <a href="#">關於無毒農</a><a href="#">粥寶寶</a><a href="#">益菓保</a>
+    <a href="#">綠時光</a>
+    <a href="#">產地直送(免運)</a><a href="#">冷凍超市</a><a href="#">等家寶寶</a><a href="#">部落格</a>
+  </nav>
+</header>
+
+<div class="co-wrap">
+
+  <!-- 既有區塊：訂單結帳標題＋步驟（真站 #page-top） -->
+  <section id="page-top">
+    <div class="container web-show">
+      <div class="col-xs-2 p-0 titles">訂單結帳</div>
+      <div class="col-xs-10 step">
+        <span class="num">1</span>確認訂單 ------------
+        <span class="num-empty">2</span>填寫資訊 ------------
+        <span class="num-empty">3</span>訂購成功
+      </div>
+    </div>
+  </section>
+
+  <!-- 既有區塊：購物車（_ConfirmProduct.cshtml） -->
+  <div class="co-cartbox">
+    <section class="col-xs-12 order-field-basc top-field">
+      <div class="base-field field-pd col-xs-4">商品</div>
+      <div class="base-field field-order-time col-xs-2">出貨時間</div>
+      <div class="base-field field-price col-xs-1">單價</div>
+      <div class="base-field field-amt col-xs-2">數量</div>
+      <div class="base-field field-pd-total col-xs-2">總計</div>
+      <div class="base-field field-delete col-xs-1">刪除</div>
+    </section>
+
+    <!-- 產線一：產地直送（完整代表） -->
+    <section class="col-xs-12 base-field order-field-basc categorey-title" data-type="0">
+      <img src="https://fruitbox.blob.core.windows.net/pagematerials/shared/產地直送_icon.png" />
+      <span>產地直送</span>
+    </section>
+    <div class="col-xs-12 order-field-basc co-temp-row"><span>常溫</span></div>
+    <section class="col-xs-12 order-field-basc cartItem-area pd-mark">
+      <div class="base-field field-pd col-xs-4">
+        <div class="col-xs-4 p-0">
+          <img src="https://greenboxcdn.azureedge.net/upload/Album_3035/File/202608250221461.jpg" alt="老欉文旦禮盒" />
+        </div>
+        <div class="col-xs-8 pd-descs">
+          <div class="pd-title">【老欉文旦禮盒】樂古農園</div>
+          <div class="pd-spec">規格：1 盒 (優選 10 斤裝)</div>
+        </div>
+      </div>
+      <div class="base-field field-order-time col-xs-2">12/16～12/30</div>
+      <div class="base-field field-price col-xs-1">$1,580</div>
+      <div class="base-field field-amt col-xs-2">
+        <select class="form-control" id="cpcapQty" style="width:65px;margin:auto;display:inline"><option>1</option><option selected>2</option></select>
+      </div>
+      <div class="base-field field-pd-total col-xs-2" id="cpcapLineTotal">$3,160</div>
+      <div class="base-field field-delete col-xs-1"><a href="javascript:void(0)"><i class="fa fa-trash" style="font-size:22px;"></i></a></div>
+    </section>
+    <section class="col-xs-12 order-field-basc cart-order-totel" data-type="0">
+      <div class="col-xs-12 content">
+        <div class="col-xs-6"></div>
+        <div class="base-field field-pd-total col-xs-3 p-0">小計</div>
+        <div class="base-field field-delete col-xs-3 cartorder_statistics-money" id="cpcapSubtotal">$3,160</div>
+      </div>
+    </section>
+
+    <!-- 產線二：粥寶寶專區（「兩個產線」情境才出現；商品列同版型，略） -->
+    <div id="cpcapCatB" hidden>
+      <section class="col-xs-12 base-field order-field-basc categorey-title" data-type="1">
+        <img src="https://fruitbox.blob.core.windows.net/pagematerials/shared/粥寶寶專區_icon.png" />
+        <span>粥寶寶專區</span>
+      </section>
+      <div class="col-xs-12"><div class="co-omit">粥寶寶專區商品（相同版型，略）…</div></div>
+      <section class="col-xs-12 order-field-basc cart-order-totel" data-type="1">
+        <div class="col-xs-12 content">
+          <div class="col-xs-6"></div>
+          <div class="base-field field-pd-total col-xs-3 p-0">小計</div>
+          <div class="base-field field-delete col-xs-3 cartorder_statistics-money" id="cpcapSubtotalB">$1,600</div>
+        </div>
+        <!-- 既有：未滿門檻時的免運提示（_ConfirmProduct.cshtml :1213，用券前的金額） -->
+        <div class="col-xs-12 content" id="cpcapFreeNoteB" hidden>
+          <div class="col-xs-6"></div>
+          <a class="noteFreeFreight" href="javascript:void(0)">
+            <span>粥寶寶專區(常溫)運費為150元，如滿1500元可享免運優惠</span>
+            <div id="cpcapFreeNoteDiff">(尚差300)</div>
+          </a>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 既有區塊：優惠方案（ConfirmOrder.cshtml :339-415，逐字搬；@Html helper 換成靜態 input） -->
+  <div class="co-promo-wrap">
+    <section class="col-xs-12 base-field order-field-basc categorey-title-ticket m-t-20">
+      <img src="https://fruitbox.blob.core.windows.net/pagematerials/shared/icon-ticket.png" />
+      <span>
+        優惠方案
+      </span>
+      <span style="color:red;font-size:15px">
+        (同筆訂單中折扣碼與優惠券請擇一使用)
+      </span>
+    </section>
+    <section class="col-xs-12 base-field order-field-basc" id="ticket-use">
+      <div class=" col-xs-12 col-md-3 mobile-m-t Discount-code">
+        <div class="col-xs-12 p-0 Discount-code-div">
+          <div class="Discount-code-div-frame">
+            <div class="col-xs-12 col-md-12 ">
+              <p class="col-xs-5 p-0  col-md-3">折扣碼</p>
+              <div class="col-xs-5 col-md-6 DiscountCodeTextbox"><input class="form-control offer-text col-xs-12" id="PromoteCode" name="PromoteCode" placeholder="輸入折扣碼" style="float: right;width:100%;margin:0" type="text" value=""></div>
+              <button type="button" class="offer-btn  col-xs-2 col-md-3" style="padding:5px 10px;background-color: gray;"><i class="fa fa-times" aria-hidden="true"></i></button>
+            </div>
+            <div id="promoteCode-err" class="col-xs-12 p-0"></div>
+          </div>
+        </div>
+      </div>
+      <div class=" col-xs-12 col-md-3 mobile-m-t">
+        <div class="col-xs-12">
+          <p class="col-xs-5 col-md-4 p-0">優惠券</p>
+          <div class="col-xs-7 col-md-8 ">
+            <button type="button" class="greenBoxbutton" id="selected-coupon-btn" style="background-color: #4ba83b;">
+              使用優惠券
+            </button>
+          </div>
+        </div>
+        <div class="col-xs-12 m-t-10">
+          <div id="selected-coupon-code"></div>
+        </div>
+      </div>
+      <div class=" col-xs-12 col-md-3 mobile-m-t" style="float:right;">
+        <div class="col-xs-12">
+          <p class="col-xs-5 col-md-5 p-0">使用購物金</p>
+          <div class="col-xs-5 col-md-7"><input class="form-control" id="Bonus" min="0" name="Bonus" placeholder="0" type="number" value="0"></div>
+        </div>
+        <div class="left col-xs-12">
+          <div class="col-xs-12 col-md-12 p-0">(剩餘：<span id="bonus-owned">60</span>)</div>
+          <div class="col-xs-6 col-md-7"></div>
+        </div>
+      </div>
+      <div class=" col-xs-12 col-md-3 mobile-m-t" style="float:right;">
+        <div class="col-xs-12">
+          <p class="col-xs-5 col-md-5 p-0" style="color:red">使用紅利點數</p>
+          <div class="col-xs-5 col-md-7"><input class="form-control" id="RedPoint" min="0" name="RedPoint" placeholder="0" type="number" value="0"></div>
+        </div>
+        <div class="left col-xs-12">
+          <div class="col-xs-6 col-md-12 p-0">(剩餘：<span id="redPoint-owned">37</span>)</div>
+          <div class="col-xs-6 col-md-7"></div>
+        </div>
+      </div>
+
+      <!-- 既有區塊：金額區（ConfirmOrder.cshtml :642-671） -->
+      <div class="col-xs-12" style="text-align: right;">
+        <div class=" col-xs-12 valid-text alert-style" id="BonusValid">您的購物金不足</div>
+        <div class=" col-xs-12 valid-text alert-style" id="RedPointValid">您的紅利點數不足</div>
+
+        <!-- 照舊版面（正式站現在的樣子）：折扣後小計 → 原價／總折扣 → 商品總金額 -->
+        <div id="cpcapOldLayout">
+          <div class="col-xs-12" id="category-shipping-container" style="display: none;"></div>
+          <div class="col-xs-12 alert-style" id="amount_discount" style="display:none">
+            <span id="discount-text" style="color: green;"></span>
+          </div>
+          <p class="col-xs-12 ">
+            <span class="amount_cart-total-title">商品總金額：　</span>
+            <span id="amount_cart-total" name="FrontTotal">2910</span> 元
+          </p>
+        </div>
+
+        <!-- 新增：本次需求　整理後版面：原價 → 優惠券／紅利點數／購物金逐列減 → 商品總金額 → 折扣後小計 -->
+        <div class="col-xs-12" id="cpcapNewLayout">
+          <div class="cpsum" id="cpsum"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ======= Footer（沿用 DemoShares 前台 demo 的頁尾） ======= -->
+<footer class="gb-footer">
+  <div class="wrap">
+    <div><h4>無毒農標準</h4><a href="#">安心檢驗日報</a><a href="#">PGS參與式驗證</a><a href="#">無毒農部落格</a></div>
+    <div><h4>安心選購</h4><a href="#">粥寶寶</a><a href="#">益菓保</a><a href="#">產地直送</a><a href="#">冷凍超市</a></div>
+    <div><h4>幫助/政策</h4><a href="#">常見問題</a><a href="#">隱私權政策</a><a href="#">使用者條款</a><a href="#">退貨辦法</a></div>
+    <div><h4>認識無毒農</h4><a href="#">關於無毒農</a><a href="#">團隊介紹</a><a href="#">人才招募</a><a href="#">等家寶寶</a></div>
+    <div><h4>追蹤我們</h4>
+      <div class="social"><a href="#"><img src="assets/images/fb.svg" alt="FB"></a><a href="#"><img src="assets/images/line.svg" alt="LINE"></a><a href="#"><img src="assets/images/ig.svg" alt="IG"></a><a href="#"><img src="assets/images/yt.svg" alt="YT"></a></div>
+      <div class="info">總部地址：106 臺北市大安區仁愛路四段 2 號 11 樓<br>電話：(02) 2771-2900</div>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="slogan"><img src="assets/images/footer_logo.svg" alt="無毒農"><span>用信任連結產地和餐桌</span></div>
+    <div class="legal"><p>舒果農企業有限公司／無毒農　統編：42829375</p><p>© 無毒農 All Rights Reserved.</p></div>
+  </div>
+</footer>
+
+<!-- 既有區塊：選券彈窗（ConfirmOrder.cshtml :1005-1044）。卡片由下方 JS 依情境資料畫出，markup 與真站 @foreach 那段相同 -->
+<section id="coupon-modal" class="modal fade modal-style">
+  <div class="modal-dialog" role="document" style="color:black">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="circle-close" id="cpcapClose" aria-label="Close">
+          <img style="position: absolute;left: 50%;transform: translate(-50%,-50%);top: 50%;" aria-hidden="true" src="https://fruitbox.blob.core.windows.net/images/btn-close.png" />
+          <br />
+        </button>
+        <span>選擇優惠券</span>
+      </div>
+      <div class="modal-body">
+        <div class="editor-label cp-pick-list" id="cpcapList"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="modal-backdrop fade" id="cpcapBackdrop"></div>
+
+<script>
+/* demo 用的情境資料與互動，工程不用抄；要抄的是卡片 markup、#cpsum 的列與 .cpsum-in 動畫 */
+(function(){
+  // 會員手上的券（GetCardTexts 的輸出）。cap＝券上的 DiscountCap；舊好友券是空值
+  var COUPONS = [
+    { id:31048211, name:'SVIP好友邀請券', isPercent:true, amount:0.88, cap:250, usage:0, period:'2026/12/16 ~ 2027/01/15', old:false },
+    { id:30566102, name:'SVIP好友邀請券', isPercent:true, amount:0.88, cap:null, usage:0, period:'2026/11/22 ~ 2026/12/22', old:true },
+    { id:30912764, name:'SVIP折扣券', isPercent:true, amount:0.88, cap:250, usage:0, period:'2026/12/01 ~ 2026/12/31', old:false },
+    { id:30877419, name:'生日禮優惠券', isPercent:false, amount:100, cap:null, usage:1500, period:'2026/12/01 ~ 2026/12/31', old:false }
+  ];
+  var FRIEND = 31048211, FRIEND_OLD = 30566102, BIRTHDAY = 30877419;
+  // 免運門檻一格一個（產線×溫層，同 ThresholdDifference 的 CategoryShippingInfos）
+  // 產地直送商品含運，一律免運；粥寶寶專區（常溫）門檻假設 1,500、運費假設 150
+  var PRICE_A = 1580, THRESHOLD_B = 1500, FEE_B = 150;
+  var OWNED = { bonus:60, red:37 };
+
+  // catB＝粥寶寶專區小計，0＝購物車只有產地直送
+  var PRESETS = {
+    hit:    { qty:2, catB:0,    oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
+    under:  { qty:1, catB:0,    oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
+    old:    { qty:2, catB:0,    oldCoupon:true,  picked:FRIEND_OLD, red:0,  bonus:0 },
+    split:  { qty:1, catB:1600, oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
+    short:  { qty:1, catB:1200, oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
+    ok:     { qty:1, catB:2400, oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
+    points: { qty:2, catB:0,    oldCoupon:false, picked:FRIEND,     red:10, bonus:5 },
+    fixed:  { qty:1, catB:0,    oldCoupon:false, picked:BIRTHDAY,   red:0,  bonus:0 },
+    none:   { qty:2, catB:0,    oldCoupon:false, picked:null,       red:20, bonus:0 }
+  };
+  var state = { layout:'new', ship:'row', qty:2, catB:0, oldCoupon:false, picked:FRIEND, red:0, bonus:0 };
+
+  function $(id){ return document.getElementById(id); }
+  function fmt(n){ return n.toLocaleString('en-US'); }
+  function cats(){
+    var a = [{ name:'產地直送', temp:'常溫', total:PRICE_A * state.qty, threshold:0, fee:0 }];
+    if(state.catB) a.push({ name:'粥寶寶專區', temp:'常溫', total:state.catB, threshold:THRESHOLD_B, fee:FEE_B });
+    return a;
+  }
+  function subtotal(){ return cats().reduce(function(s, c){ return s + c.total; }, 0); }
+  function visible(){ return COUPONS.filter(function(c){ return !c.old || state.oldCoupon; }); }
+  function usable(c){ return subtotal() >= c.usage; }
+  function picked(){
+    var c = COUPONS.filter(function(x){ return x.id === state.picked; })[0];
+    return c && usable(c) && (!c.old || state.oldCoupon) ? c : null;
+  }
+  // 折抵＝min(商品金額 ×（1−折數）, 上限)；固定金額券折面額
+  function calc(c){
+    if(!c.isPercent) return { off:Math.min(c.amount, subtotal()), raw:c.amount, hit:false };
+    var raw = Math.round(subtotal() * (1 - c.amount));
+    var hit = c.cap != null && raw > c.cap;
+    return { off: hit ? c.cap : raw, raw: raw, hit: hit };
+  }
+  // 折扣按每格金額比例分攤（ShareAmount），尾數給最後一格；折完跟門檻比（FreeShippingDifference）
+  function shares(off){
+    var list = cats(), sum = subtotal(), left = off;
+    return list.map(function(cat, i){
+      var s = i === list.length - 1 ? left : Math.round(off * cat.total / sum);
+      left -= s;
+      var after = Math.max(cat.total - s, 0);
+      var diff = cat.threshold > 0 ? cat.threshold - after : 0;
+      return { cat:cat, share:s, after:after, diff:diff, short:diff > 0 };
+    });
+  }
+  function cellName(cat){ return cat.name + '(' + cat.temp + ')'; }
+  function faceLabel(c){ return c.isPercent ? Math.round(c.amount*100)/10 + '折' : '$' + c.amount; }
+  function conditionText(c){
+    var a = [];
+    if(c.usage > 0) a.push('需消費滿' + c.usage + '方可使用');
+    if(c.cap != null) a.push('最高折抵' + c.cap + '元');
+    return a.length ? a.join('，') : '無';
+  }
+  // 新增：卡片「本單可折」——整理後版面、折數券、這筆可用時才寫
+  function estHtml(c){
+    if(state.layout !== 'new' || !c.isPercent || !usable(c)) return '';
+    var r = calc(c);
+    return '本單可折 ' + r.off + ' 元' + (r.hit ? '<span class="cpcap-hit">（已達上限）</span>' : '');
+  }
+  // 紅利點數、購物金：超過持有量就跳「不足」，不扣（同 caluculateRedPoint／checkBonus）
+  function pointsOk(){ return state.red <= OWNED.red && state.bonus <= OWNED.bonus; }
+  function deductPoints(){ return pointsOk() ? state.red + state.bonus : 0; }
+
+  function renderCart(){
+    $('cpcapQty').value = String(state.qty);
+    $('cpcapLineTotal').textContent = '$' + fmt(PRICE_A * state.qty);
+    $('cpcapSubtotal').textContent = '$' + fmt(PRICE_A * state.qty);
+    $('cpcapCatB').hidden = !state.catB;
+    if(state.catB){
+      $('cpcapSubtotalB').textContent = '$' + fmt(state.catB);
+      var pre = THRESHOLD_B - state.catB;
+      $('cpcapFreeNoteB').hidden = pre <= 0;
+      $('cpcapFreeNoteDiff').textContent = '(尚差' + pre + ')';
+    }
+    $('cpcapBadge').textContent = state.catB ? '2' : '1';
+    $('RedPoint').value = state.red;
+    $('Bonus').value = state.bonus;
+    $('RedPointValid').style.display = state.red > OWNED.red ? 'block' : 'none';
+    $('BonusValid').style.display = state.bonus > OWNED.bonus ? 'block' : 'none';
+  }
+
+  function renderList(){
+    var html = visible().map(function(c, i){
+      var dis = usable(c) ? '' : ' disabled';
+      var chk = state.picked === c.id ? ' checked' : '';
+      return '<label class="cp-pick cp-theme-all">' +
+        '<span class="cp-pick-face">全\n品項</span>' +
+        '<span class="cp-pick-body">' +
+          '<span class="cp-pick-amount">' + faceLabel(c) + '</span>' +
+          '<span class="cp-pick-name">' + c.name + '</span>' +
+          '<span class="cp-pick-line cp-pick-period">使用期限 ' + c.period + '</span>' +
+          '<span class="cp-pick-line">使用限制 ' + conditionText(c) + '</span>' +
+          '<span class="cpcap-est">' + estHtml(c) + '</span>' +   /* 新增 */
+        '</span>' +
+        '<input class="rad-coupon" id="RadCoupon' + i + '" name="RadCoupon" type="radio" value="' + c.id + '" data-cap="' + (c.cap == null ? '' : c.cap) + '"' + dis + chk + '>' +
+        '<p class="coupon-value" style="display:none">' + c.id + '</p>' +
+      '</label>';
+    }).join('');
+    // 可用的排前面（同 sortCouponCards）
+    var box = $('cpcapList');
+    box.innerHTML = html;
+    Array.prototype.slice.call(box.children)
+      .filter(function(el){ return el.querySelector('.rad-coupon').disabled; })
+      .forEach(function(el){ box.appendChild(el); });
+    box.querySelectorAll('.rad-coupon').forEach(function(r){
+      r.addEventListener('click', function(){
+        state.picked = Number(r.value);
+        clearPreset();
+        closeModal();
+        renderAll();
+        playCouponAnimation();
+      });
+    });
+  }
+
+  function renderPicked(){
+    var target = $('selected-coupon-code');
+    var card = document.querySelector('#cpcapList .rad-coupon:checked');
+    target.innerHTML = '';
+    if(!card || !picked()) return;
+    // 同 .rad-coupon change：複製色塊與內文成縮小卡片，期限不帶
+    var label = card.closest('.cp-pick');
+    var box = document.createElement('div');
+    box.className = 'cp-picked cp-theme-all';
+    box.appendChild(label.querySelector('.cp-pick-face').cloneNode(true));
+    var body = label.querySelector('.cp-pick-body').cloneNode(true);
+    body.querySelector('.cp-pick-period').remove();
+    box.appendChild(body);
+    target.appendChild(box);
+  }
+
+  // 照舊：正式站現在的組法（displayCategoryShippingInfo＋getTotalPriceStr＋「－總折扣」，紅利與購物金只反映在總金額）
+  function renderOld(c, r, total, cells){
+    var ship = $('category-shipping-container');
+    if(c){
+      ship.innerHTML = '<p class="amount_cart-total-title">折扣後小計</p>' + cells.map(function(s){
+        var hint = s.diff <= 0 ? '(<span style="color: red;">已達免運金額</span>)' : '(尚差<span style="color: red;">' + s.diff + '</span>免運)';
+        return '<p><a style="color: black; text-decoration: underline; font-weight: bold;" href="javascript:void(0)">' + s.cat.name + s.cat.temp + '</a> ' +
+          s.cat.total + '<span style="color: red;">-' + s.share + '</span>=' + s.after + ' ' + hint + '</p>';
+      }).join('');
+      ship.style.display = 'block';
+      var text = " <span style='color:#736b6b;font-size:14px;text-decoration: line-through;'>原價 ： " + subtotal().toFixed(1) + " 元    </span> <br><br>" +
+                 "－總折扣：　  　" + r.off + (c.isPercent ? " 元 (" + (c.amount * 100) + "折)" : " 元     ");
+      // 新增：撞到上限時多一行
+      if(r.hit) text += '<span class="cpcap-note">優惠券已達最高折抵 ' + c.cap + ' 元</span>';
+      $('discount-text').innerHTML = text;
+      $('amount_discount').style.display = 'block';
+    }else{
+      ship.style.display = 'none';
+      $('amount_discount').style.display = 'none';
+    }
+    $('amount_cart-total').textContent = total;
+  }
+
+  // 整理後：原價 → 每一項加減多少 → 總金額。免運只在某一格折完未滿門檻時出現，兩種擺法：
+  //   row ＝運費列進金額區（總金額含運費）；note ＝總金額下面一行提醒（總金額不含運費，同現在）
+  function row(cls, k, v){ return '<div class="cpsum-row ' + cls + '"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
+  function cellLink(cat){ return '<a href="javascript:void(0)">' + cellName(cat) + '</a>'; }
+  function renderNew(c, r, total, cells){
+    var h = '';
+    var pts = pointsOk();
+    var short = cells.filter(function(s){ return s.short; });
+    var fee = short.reduce(function(n, s){ return n + s.cat.fee; }, 0);
+    var shipRow = state.ship === 'row' && fee > 0;
+    var lines = c || (pts && (state.red > 0 || state.bonus > 0)) || shipRow;
+    if(lines) h += row('', '商品原價', fmt(subtotal()) + ' 元');
+    if(c){
+      var k = '優惠券<span class="cpsum-name">' + c.name + '　' + faceLabel(c) + '</span>' +
+              (r.hit ? '<span class="cpsum-cap">已達最高折抵 ' + c.cap + ' 元</span>' : '');
+      h += row('is-minus is-coupon', k, '−' + fmt(r.off) + ' 元');
+    }
+    if(pts && state.red > 0) h += row('is-minus', '紅利點數', '−' + fmt(state.red) + ' 元');
+    if(pts && state.bonus > 0) h += row('is-minus', '購物金', '−' + fmt(state.bonus) + ' 元');
+    if(shipRow){
+      h += row('is-ship', '運費' + short.map(function(s){
+        return '<span class="cpsum-sub">' + cellLink(s.cat) + (c ? '用券後 ' : ' ') + fmt(s.after) + ' 元，<span class="nw">差 ' + fmt(s.diff) + ' 元免運</span></span>';
+      }).join(''), '+' + fmt(fee) + ' 元');
+    }
+    var label = state.ship === 'row' ? '總金額' : '商品總金額';
+    h += row(lines ? 'is-total' : 'is-total is-only', '<span class="amount_cart-total-title">' + label + '</span>', fmt(total + (shipRow ? fee : 0)) + ' 元');
+    if(state.ship === 'note' && c && short.length){
+      h += '<div class="cpsum-note">' + short.map(function(s){
+        return '<p>' + cellLink(s.cat) + '用券後 ' + fmt(s.after) + ' 元，<span class="nw">差 ' + fmt(s.diff) + ' 元免運</span>，<span class="nw">下一步會加收運費 ' + fmt(s.cat.fee) + ' 元</span></p>';
+      }).join('') + '</div>';
+    }
+    $('cpsum').innerHTML = h;
+  }
+
+  function renderSummary(){
+    var c = picked();
+    var r = c ? calc(c) : { off:0, hit:false };
+    var total = Math.max(subtotal() - r.off - deductPoints(), 0);
+    var cells = shares(r.off);
+    $('cpcapOldLayout').hidden = state.layout !== 'old';
+    $('cpcapNewLayout').hidden = state.layout !== 'new';
+    $('devShipWrap').hidden = state.layout !== 'new';
+    renderOld(c, r, total, cells);
+    renderNew(c, r, total, cells);
+  }
+
+  function renderAll(){ renderCart(); renderList(); renderPicked(); renderSummary(); }
+
+  // 選券後的動畫：照舊＝真站的 animated flip（整塊繞 Y 軸翻一圈）；整理後＝優惠券、運費、總金額那幾列原地淡入
+  function replay(el, classes){
+    classes.forEach(function(k){ el.classList.remove(k); });
+    void el.offsetWidth;
+    classes.forEach(function(k){ el.classList.add(k); });
+  }
+  function playCouponAnimation(){
+    if(!picked()) return;
+    if(state.layout === 'old'){
+      replay($('amount_discount'), ['animated', 'flip']);
+    }else{
+      document.querySelectorAll('#cpsum .is-coupon, #cpsum .is-ship, #cpsum .is-total, #cpsum .cpsum-note').forEach(function(el){ replay(el, ['cpsum-in']); });
+    }
+  }
+
+  function openModal(){ $('coupon-modal').classList.add('in'); $('cpcapBackdrop').classList.add('in'); }
+  function closeModal(){ $('coupon-modal').classList.remove('in'); $('cpcapBackdrop').classList.remove('in'); }
+  $('selected-coupon-btn').addEventListener('click', openModal);
+  $('cpcapClose').addEventListener('click', closeModal);
+  $('cpcapBackdrop').addEventListener('click', closeModal);
+  $('coupon-modal').addEventListener('click', function(e){ if(e.target === this) closeModal(); });
+  $('cpcapQty').addEventListener('change', function(){ state.qty = Number(this.value); clearPreset(); renderAll(); });
+  function readNum(el){ var n = parseInt(el.value, 10); return isNaN(n) || n < 0 ? 0 : n; }
+  $('RedPoint').addEventListener('change', function(){ state.red = readNum(this); clearPreset(); renderAll(); });
+  $('Bonus').addEventListener('change', function(){ state.bonus = readNum(this); clearPreset(); renderAll(); });
+
+  // 開發預覽面板
+  function syncSeg(id, v){
+    document.querySelectorAll('#' + id + ' button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); });
+  }
+  function clearPreset(){ syncSeg('devPreset', ''); }
+  function applyPreset(key){
+    var p = PRESETS[key];
+    Object.keys(p).forEach(function(k){ state[k] = p[k]; });
+    syncSeg('devPreset', key);
+    renderAll();
+  }
+  document.querySelectorAll('#devPreset button').forEach(function(b){
+    b.addEventListener('click', function(){ applyPreset(b.dataset.v); });
+  });
+  document.querySelectorAll('#devLayout button').forEach(function(b){
+    b.addEventListener('click', function(){ state.layout = b.dataset.v; syncSeg('devLayout', b.dataset.v); renderAll(); });
+  });
+  document.querySelectorAll('#devShip button').forEach(function(b){
+    b.addEventListener('click', function(){ state.ship = b.dataset.v; syncSeg('devShip', b.dataset.v); renderAll(); });
+  });
+  $('devToggle').addEventListener('click', function(){
+    var p = $('devpanel');
+    p.classList.toggle('collapsed');
+    this.textContent = p.classList.contains('collapsed') ? '＋' : '－';
+  });
+
+  applyPreset('hit');
+})();
+</script>
+</body>
+</html>
