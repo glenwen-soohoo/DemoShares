@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | A/B 實驗基礎建設 demo・portal 入口
+  portal 無對應正式站 view（純 demo 索引頁，工程不需照抄）。
+  連到的子頁（各頁檔頭有自己的對照）：
+    後台：ab-experiment-list(new).html、ab-experiment-edit(new).html、ab-member-lookup(new).html
+  規格：Obsidian GreenBox/02_一般需求/202612_產地直送商品頁AB測試/1204_A／B 分群基礎建設：分群模式、分群表與後台.md
+-->
+<meta charset="UTF-8">
+<title>A/B 實驗基礎建設 demo 索引</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  body{ margin:0; padding:56px 20px; font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;
+        font-size:16px; line-height:1.7; color:#1a1a1a; background:#fafbfb; }
+  .wrap{ max-width:960px; margin:0 auto; }
+  h1{ font-size:30px; margin:0 0 4px; color:#4ba83b; }
+  .sub{ color:#999; font-size:14px; margin:0 0 32px; }
+
+  .side{ margin-bottom:40px; }
+  .side>h2{ font-size:20px; font-weight:700; color:#1a1a1a; margin:0 0 16px; padding-left:12px; border-left:4px solid #4ba83b; }
+
+  .entries{ display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
+  @media (max-width:760px){ .entries{ grid-template-columns:1fr; } }
+
+  .entry{ display:flex; flex-direction:column; background:#fff; border:1px solid #e0e4e6; border-radius:4px;
+          padding:20px; text-decoration:none; color:inherit; transition:border-color .15s, box-shadow .15s, transform .15s; }
+  .entry:hover{ border-color:#4ba83b; box-shadow:0 4px 16px rgba(0,0,0,.08); transform:translateY(-2px); }
+  .entry .name{ font-size:16px; font-weight:700; color:#4ba83b; margin-bottom:4px; }
+  .entry .desc{ font-size:13px; color:#595757; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>A/B 實驗基礎建設・demo</h1>
+  <p class="sub">2026-12</p>
+
+  <div class="side">
+    <h2>後台</h2>
+    <div class="entries">
+      <a class="entry" href="ab-experiment-list(new).html">
+        <span class="name">A/B 實驗列表｜狀態、分配與互斥群組</span>
+        <span class="desc">每個實驗在哪測、誰參加、怎麼分、各組人數；同群組同時在跑的會標出互斥。</span>
+      </a>
+      <a class="entry" href="ab-experiment-edit(new).html?id=AB2612-05">
+        <span class="name">編輯實驗｜參加條件、抽樣與分層</span>
+        <span class="desc">草稿用近 30 天登入會員試算，改條件、參與比例、分層或 A/B 比例，人數跟著變。</span>
+      </a>
+      <a class="entry" href="ab-experiment-edit(new).html?id=AB2612-01">
+        <span class="name">編輯實驗｜進行中能改與不能改的</span>
+        <span class="desc">開始後只能改名稱與比例，其餘鎖定；可暫停、結束、複製成新實驗、匯出分組。</span>
+      </a>
+      <a class="entry" href="ab-member-lookup(new).html">
+        <span class="name">會員查詢｜客服查分組</span>
+        <span class="desc">輸入會員編號，看他在每個實驗的組別與現在看到哪一版。</span>
+      </a>
+    </div>
+  </div>
+</div>
+</body>
+</html>
