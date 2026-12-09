@@ -569,6 +569,15 @@
   //   row ＝運費列進金額區（總金額含運費）；note ＝總金額下面一行提醒（總金額不含運費，同現在）
   function row(cls, k, v){ return '<div class="cpsum-row ' + cls + '"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
   function cellLink(cat){ return '<a href="javascript:void(0)">' + cellName(cat) + '</a>'; }
+  // 沒免運那一格怎麼算出來的：這格商品金額 → 分攤到的優惠券 → 剩多少 → 門檻。每個數字都要在畫面上找得到來源
+  // （折扣是按金額比例分給每一格，只寫「用券後 1,474」客人會拿 1,600−250 去對，對不上）
+  function shortText(s){
+    var nw = function(x){ return '<span class="nw">' + x + '</span>'; };
+    var a = [cellLink(s.cat) + ' ' + nw(fmt(s.cat.total) + ' 元')];
+    if(s.share > 0) a.push(nw('分攤優惠券 ' + fmt(s.share) + ' 元後') + nw('剩 ' + fmt(s.after) + ' 元'));
+    a.push(nw('未滿 ' + fmt(s.cat.threshold) + ' 元免運'));
+    return a.join('，');
+  }
   function renderNew(c, r, total, cells){
     var h = '';
     var pts = pointsOk();
@@ -586,14 +595,14 @@
     if(pts && state.bonus > 0) h += row('is-minus', '購物金', '−' + fmt(state.bonus) + ' 元');
     if(shipRow){
       h += row('is-ship', '運費' + short.map(function(s){
-        return '<span class="cpsum-sub">' + cellLink(s.cat) + (c ? '用券後 ' : ' ') + fmt(s.after) + ' 元，<span class="nw">差 ' + fmt(s.diff) + ' 元免運</span></span>';
+        return '<span class="cpsum-sub">' + shortText(s) + '</span>';
       }).join(''), '+' + fmt(fee) + ' 元');
     }
     var label = state.ship === 'row' ? '總金額' : '商品總金額';
     h += row(lines ? 'is-total' : 'is-total is-only', '<span class="amount_cart-total-title">' + label + '</span>', fmt(total + (shipRow ? fee : 0)) + ' 元');
     if(state.ship === 'note' && c && short.length){
       h += '<div class="cpsum-note">' + short.map(function(s){
-        return '<p>' + cellLink(s.cat) + '用券後 ' + fmt(s.after) + ' 元，<span class="nw">差 ' + fmt(s.diff) + ' 元免運</span>，<span class="nw">下一步會加收運費 ' + fmt(s.cat.fee) + ' 元</span></p>';
+        return '<p>' + shortText(s) + '，<span class="nw">下一步會加收運費 ' + fmt(s.cat.fee) + ' 元</span></p>';
       }).join('') + '</div>';
     }
     $('cpsum').innerHTML = h;
