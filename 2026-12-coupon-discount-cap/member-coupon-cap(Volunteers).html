@@ -4,9 +4,9 @@
   <!--
     DemoShares 交接對照 | 會員中心優惠券・折抵上限的呈現
     改的是既有介面：會員中心（前台）優惠券區塊  route /Volunteers/Index#coupon  view HuashanCRM/Views/Volunteers/Index.cshtml
-    這次要動的檔（改既有 1 支 ／ 新建 0 項）；實作細節以需求資料夾的 1209_開發規劃.md（PR 3）為準：
-      [改既有] fruit_web HuashanCRM/Views/Volunteers/Index.cshtml                  券名對照表 discountCaps（:42）刪掉，改呼叫 CouponDiscountCapRules.GetCap(券名)；「低消門檻」那一列不再接「，折抵上限」（:419），改成逐張券自己的「最高折抵」一列，沒有上限的券不出這列。分組不用改
-      [只參考] fruit_web GreenBox.Persistence/Data/CouponDiscountCapRules.cs   全站唯一一份券名對照（三張月券＋8 種好友券），GetCap(券名) 回上限；在網頁「收成一支」那個 PR 新建，本頁只呼叫
+    這次要動的檔（改既有 1 支 ／ 新建 0 項）；實作細節以需求資料夾的 1209_開發規劃.md（前端畫面 PR）為準：
+      [改既有] fruit_web HuashanCRM/Views/Volunteers/Index.cshtml                  前端畫面 PR：「低消門檻」那一列不再接「，折抵上限」（:419），改成逐張券自己的「最高折抵」一列，先讀券名對照表 discountCaps（:42），沒有上限的券不出這列。改上限 PR：刪 discountCaps，這一列改呼叫 CouponDiscountCapRules.GetCap(券名)。分組不用改
+      [只參考] fruit_web GreenBox.Persistence/Data/CouponDiscountCapRules.cs   全站唯一一份券名對照（三張月券＋8 種好友券），GetCap(券名) 回上限；在改上限 PR 新建，本頁只呼叫
       [只參考] fruit_web HuashanCRM/Controllers/VolunteersController.cs             Index 的 ViewBag.coupons（:135-139）不用改，券名本來就有
       [只參考] fruit_web HuashanCRM/Content/SCSS/Volunteers/MemberCenterContent.scss  .cp-row 既有樣式沿用，新的一列就是多一個 .cp-row，不用加樣式
       [只參考] fruit_web HuashanCRM/Views/Shared/_PartialVolunteersMenu.cshtml       左側選單，不動
@@ -29,7 +29,7 @@
   <link href="https://greenbox.tw/Dist/Css/Volunteers/MemberAreaShell-min.css?v=3" rel="stylesheet">
   <link href="https://greenbox.tw/Dist/Css/Volunteers/MemberCenterContent-min.css?v=6" rel="stylesheet">
   <link rel="stylesheet" href="assets/header.css">
-  <link rel="stylesheet" href="assets/footer.css">
+  <link rel="stylesheet" href="assets/footer.css?v=4">
   <style>
     body{ font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif; background:#fff; }
     .icon{ display:inline-block; width:1em; text-align:center; font-style:normal; line-height:1; }

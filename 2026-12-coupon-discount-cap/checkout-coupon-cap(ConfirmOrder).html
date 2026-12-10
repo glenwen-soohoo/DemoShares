@@ -9,14 +9,14 @@
       B 一列一項、不列運費；用了券或碼時，總金額下面列每一格的免運狀態
       C 一列一項、運費列進金額區、總金額含運費
     三案都要動的檔：
-      [改既有] fruit_web HuashanCRM/Models/Activity/CouponModel.cs          GetDiscountCap（:115）的券名 switch 改呼叫 CouponDiscountCapRules.GetCap(券名)；GetCardTexts（約 :192）照舊輸出「最高折抵X元」，好友券加進對照後就會出現
-      [只參考] fruit_web GreenBox.Persistence/Data/CouponDiscountCapRules.cs   全站唯一一份券名對照（三張月券＋8 種好友券），GetCap(券名) 回上限；在網頁「收成一支」那個 PR 新建，本頁只呼叫
-      [改既有] fruit_web HuashanCRM/Controllers/OrdersController.cs         GetPercentDiscount（:6113）上限改由 CouponDiscountCapRules.GetCap(券名) 取（刪 :6132 的券名對照）；回傳 { result, discountCap, isCapReached }：折抵金額、上限（沒有回 null）、是否撞到
-      [改既有] fruit_web HuashanCRM/Content/SCSS/Order/ConfirmOrder.scss    A 用 #discount-text .cpcap-note；B、C 用 .cpcap-est 與 .cpsum-*（demo 裡「新增：本次需求」那段）；ConfirmOrder.cshtml :85 的 css 版本號加一
+      [改既有] fruit_web HuashanCRM/Models/Activity/CouponModel.cs          前端畫面 PR：CouponShow（:298）加 DiscountCap，值來自 GetDiscountCap（:111 從 private 改 internal）。改上限 PR：刪 GetDiscountCap，GetTitles（:133）、GetCardTexts（:206）與 CouponShow.DiscountCap 改呼叫 CouponDiscountCapRules.GetCap(券名)，好友券的「最高折抵X元」從這時起出現
+      [只參考] fruit_web GreenBox.Persistence/Data/CouponDiscountCapRules.cs   全站唯一一份券名對照（三張月券＋8 種好友券），GetCap(券名) 回上限；在改上限 PR 新建，本頁只呼叫
+      [改既有] fruit_web HuashanCRM/Controllers/OrdersController.cs         GetPercentDiscount（:6113）前端畫面 PR 先用函式裡現有的券名對照，改上限 PR 再換成 CouponDiscountCapRules.GetCap(券名)；前端畫面 PR 讓回傳 { result, discountCap, isCapReached }：折抵金額、上限（沒有回 null）、是否撞到
+      [改既有] fruit_web HuashanCRM/Content/SCSS/Order/ConfirmOrder.scss    A 用 #discount-text .cpcap-note；B、C 用 .cpcap-est 與 .cpsum-*，電腦版優惠方案分左右兩半（左邊折扣碼、優惠券／紅利點數、購物金，右邊金額區，中間分隔線）（demo 裡「新增：本次需求」那段）；ConfirmOrder.cshtml :85 的 css 版本號加一
     A 案另外要動：
       [改既有] fruit_web HuashanCRM/Scripts/Web/Orders/ConfirmOrder.js      GetPercentCouponDiscount（:2207）isCapReached 時在 #discount-text 後面接 .cpcap-note；同一行 percent*100 會把 9 折寫成「90折」，順手改
     B 案另外要動：
-      [改既有] fruit_web HuashanCRM/Views/Orders/ConfirmOrder.cshtml        金額區（:641-671）改成 #cpsum 一列一項：商品原價、整車活動折扣、指定優惠產品折扣、優惠券或折扣碼、紅利點數、購物金、商品總金額；#amount_cart-total 數字不變，保留並隱藏給 JS 讀（JS 用 parseInt 讀它，不能有千分位）；displayCategoryShippingInfo（:1336）改成畫 .cpsum-free：每格一行，達標寫「已達免運」，沒達標寫金額、分攤、剩多少、門檻，門檻＝(TotalPrice − ShareAmount) + FreeShippingDifference，API 回應不用加欄位；選券卡片（約 :1029）radio 多帶 data-cap（值由 CouponDiscountCapRules.GetCap(券名) 算）、.cp-pick-body 多一個 .cpcap-est
+      [改既有] fruit_web HuashanCRM/Views/Orders/ConfirmOrder.cshtml        金額區（:641-671）改成 #cpsum 一列一項：商品原價、整車活動折扣、指定優惠產品折扣、優惠券或折扣碼、紅利點數、購物金、商品總金額；#amount_cart-total 數字不變，保留並隱藏給 JS 讀（JS 用 parseInt 讀它，不能有千分位）；displayCategoryShippingInfo（:1336）改成畫 .cpsum-free：每格一行，達標寫「已達免運」，沒達標寫「粥寶寶專區 1,600元 −125元(分攤優惠券)＝1,475 元，未滿 1,500 元免運」，門檻＝(TotalPrice − ShareAmount) + FreeShippingDifference，API 回應不用加欄位；選券卡片（約 :1029）radio 多帶 data-cap（讀 CouponShow.DiscountCap）、.cp-pick-body 多一個 .cpcap-est；優惠方案五個區塊各加一個 cp-area-* class（電腦版排左右兩半用）
       [改既有] fruit_web HuashanCRM/Scripts/Web/Orders/ConfirmOrder.js      寫 #discount-text 的 12 處改呼叫一支畫 #cpsum 的函式（第二步也載這支，找不到 #cpsum 就 return）；拿掉兩處 addClass("animated flip")（:1731、:1971），改成 .cpsum-in 淡入；checkBonus（:3427）、updatemoney（:3507）算完把紅利點數、購物金寫成列；refreshCouponAvailability（:2045）算每張卡「本單可折」；getTotalPriceStr（:4125）不再用
     C 案在 B 之外還要動：
       [改既有] fruit_web GreenBox.Domain/Services/OrderUnit/OrderService.cs   GetThresholdDifference（:838）沒用券時走不帶折扣的分組（現在經 ValidateDiscount :1751 拋「查無優惠資訊」回 400，前端會 alert 並重新整理）；兩個混溫層配合併函式補 ShippingFee、FreeShippingThreshold（現在是 0）
@@ -33,7 +33,7 @@
       js         : Scripts/Web/Orders/ConfirmOrder.js（useCoupon :1939、GetPercentCouponDiscount :2204、checkBonus :3427、updatemoney :3507、getTotalPriceStr :4125）
     上限的來源：CouponDiscountCapRules.GetCap(券名)，看券名不看發券時間；同名的券上限相同，上線前領的舊好友券也封頂。沒有上限的券（例：生日禮固定金額券）卡片與結帳行都不出現上限字樣
     優惠券分給每一格：平均分，除不盡的零頭給第一格（250 分成 125／125）；正式版運費列顯示 API 回的 ShareAmount，前端不自己算
-    demo 沒畫的既有金額項：整車活動折扣、指定優惠產品折扣要改成 #cpsum 的減項列，排在優惠券前面（見開發規劃風險 M8）
+    demo 沒畫的既有金額項：整車活動折扣、指定優惠產品折扣要改成 #cpsum 的減項列，排在優惠券前面（見開發規劃風險 M4）
     假資料：商品、價格、券、紅利點數與購物金餘額都是假的；粥寶寶專區（常溫）免運門檻假設 1,500、運費假設 150，產地直送商品含運一律免運
   -->
   <meta charset="UTF-8">
@@ -50,13 +50,17 @@
   <!-- 真站結帳頁載入的 animate.css（A 案舊版面的 flip 動畫用） -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.7.2/animate.min.css" rel="stylesheet">
   <link rel="stylesheet" href="assets/header.css">
-  <link rel="stylesheet" href="assets/footer.css">
+  <link rel="stylesheet" href="assets/footer.css?v=4">
   <style>
     /* 真站結帳頁根字級是 10px（ConfirmOrder-min.css 用 rem 計算） */
     html{ font-size:10px; }
     body{ font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif; background:#f2f2f0; color:#33435a; font-size:14px; }
     .icon{ display:inline-block; width:1em; text-align:center; font-style:normal; line-height:1; }
-    .co-wrap{ max-width:1040px; margin:0 auto; padding:20px; }
+    /* 外層寬度照真站 fieldset.container.p-0：bootstrap container 的寬度、左右不留白（真站實測 1200px 以上是 1170px） */
+    .co-wrap{ margin:0 auto; padding:20px 0; }
+    @media (min-width:768px){ .co-wrap{ width:750px; } }
+    @media (min-width:992px){ .co-wrap{ width:970px; } }
+    @media (min-width:1200px){ .co-wrap{ width:1170px; } }
     .co-wrap::after{ content:''; display:table; clear:both; }
     /* 外層純白容器：只給白底＋清浮動 */
     .co-cartbox{ background:#fff; margin-bottom:16px; }
@@ -81,20 +85,22 @@
     #selected-coupon-code .cp-picked .cpcap-est{ color:#33435a; font-size:12px; line-height:1.4; }
     #coupon-modal .modal-content .modal-body .cp-pick .cpcap-est:empty,
     #selected-coupon-code .cp-picked .cpcap-est:empty{ display:none; }
-    .cpcap-est .cpcap-hit{ color:#dc4e43; }
+    /* 「（已達上限）」不從中間斷開：放不下時整段換到下一行 */
+    .cpcap-est .cpcap-hit{ color:#dc4e43; white-space:nowrap; }
     /* A 案（舊版面）：撞到上限時，總折扣下面多一行 */
     #discount-text .cpcap-note{ display:block; margin-top:4px; color:#dc4e43; font-size:13px; }
     /* B、C 案的金額區：一列一項，由上往下加減到總金額 */
-    .cpsum{ width:100%; max-width:400px; margin:0 0 0 auto; text-align:left; font-size:15px; color:#33435a; }
+    .cpsum{ width:100%; max-width:440px; margin:0 0 0 auto; text-align:left; font-size:15px; color:#33435a; }
     .cpsum-row{ display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:4px 0; }
     .cpsum-row .k{ flex:1 1 auto; min-width:0; }
     .cpsum-row .v{ flex:0 0 auto; white-space:nowrap; text-align:right; }
     .cpsum-row .k .cpsum-name{ color:#8a8a8a; font-size:13px; margin-left:8px; }
     .cpsum-row.is-minus .v{ color:#4ba83b; }
-    /* 列底下的紅字小行：優惠券「已達最高折抵」、運費「哪一格差多少免運」 */
-    .cpsum-row .cpsum-cap, .cpsum-row .cpsum-sub{ display:block; color:#dc4e43; font-size:13px; }
-    .cpsum-row .cpsum-sub a, .cpsum-free a{ color:inherit; text-decoration:underline; }
-    .cpsum-sub .nw, .cpsum-free .nw{ white-space:nowrap; }
+    /* 列底下的紅字小行：優惠券「已達最高折抵」在列內；C 案運費「哪一格沒免運」另起一行，不跟運費金額擠同一列 */
+    .cpsum-row .cpsum-cap{ display:block; color:#dc4e43; font-size:13px; }
+    .cpsum-subline{ margin:0; padding:0 0 4px; color:#dc4e43; font-size:13px; }
+    .cpsum-subline a, .cpsum-free a{ color:inherit; text-decoration:underline; }
+    .cpsum-subline .nw, .cpsum-free .nw{ white-space:nowrap; }
     .cpsum-row.is-total{ border-top:1px solid #dbdbdb; margin-top:4px; padding-top:8px; }
     .cpsum-row.is-total.is-only{ border-top:0; margin-top:0; padding-top:4px; }
     .cpsum-row.is-total .amount_cart-total-title{ margin:0; }
@@ -104,6 +110,25 @@
     .cpsum-free p{ margin:0; padding:4px 0; }
     .cpsum-free .cpsum-free-hd{ color:#8a8a8a; }
     .cpsum-free .is-short{ color:#dc4e43; }
+    /* 沒免運那一行在電腦版一行寫完，不換行 */
+    .cpsum-free p, .cpsum-subline{ white-space:nowrap; }
+    /* 電腦版四種優惠（折扣碼、優惠券、購物金、紅利點數）欄距從 60px 縮成 16px：
+       每欄左右留 8px、欄內那層 col-xs-12 不再留白，券卡片才寫得下「本單可折 250 元（已達上限）」一行；
+       金額區那欄跟著改成 8px，右緣才會跟「使用購物金」那欄對齊 */
+    @media (min-width:992px){
+      #ticket-use > .col-xs-12{ padding-left:8px; padding-right:8px; }
+      #ticket-use > .col-md-3 > .col-xs-12, #cpcapNewLayout{ padding-left:0; padding-right:0; }
+    }
+    /* 電腦版優惠方案分左右兩半：左邊上排折扣碼、優惠券，下排紅利點數、購物金；右邊金額區（寬 440px＋左右留白），中間一條分隔線 */
+    @media (min-width:992px){
+      #ticket-use{ display:grid; grid-template-columns:1fr 1fr 472px; grid-template-rows:auto 1fr; grid-template-areas:"code coupon sum" "bonus money sum"; row-gap:16px; align-items:start; }
+      #ticket-use > .col-xs-12{ width:auto; float:none !important; }
+      #ticket-use > .cp-area-code{ grid-area:code; }
+      #ticket-use > .cp-area-coupon{ grid-area:coupon; }
+      #ticket-use > .cp-area-bonus{ grid-area:bonus; }
+      #ticket-use > .cp-area-money{ grid-area:money; }
+      #ticket-use > .cp-area-sum{ grid-area:sum; align-self:stretch; border-left:1px solid #dbdbdb; padding-left:24px; }
+    }
     /* 選了優惠券時的動畫：原地淡入，取代整塊翻轉的 animated flip */
     .cpsum-in{ animation:cpsumIn .24s ease-out; }
     @keyframes cpsumIn{ from{ opacity:0; transform:translateY(-4px); } to{ opacity:1; transform:none; } }
@@ -125,7 +150,7 @@
 
     /* RWD：真站 <941px 是手機版（商品列只留 圖／品名／刪除／數量／規格） */
     @media (max-width:941px){
-      .co-wrap{ padding:12px; }
+      .co-wrap{ padding:12px 0; }
       #page-top .web-show{ display:block !important; }
       #page-top .titles{ float:none; display:block; font-size:19px; }
       #page-top .step{ float:none; display:block; font-size:13px; margin-top:8px; }
@@ -147,6 +172,8 @@
       .co-cartbox .cart-order-totel .field-pd-total,
       .co-cartbox .cart-order-totel .field-delete{ width:auto !important; display:inline-block; }
       .cpsum{ max-width:none; margin-top:16px; }
+      /* 手機寬度放不下一行，縮成 12px，只在「＝折後 元，」後面斷一次 */
+      .cpsum-free p, .cpsum-subline{ white-space:normal; font-size:12px; }
       .devpanel{ width:216px; }
     }
   </style>
@@ -282,7 +309,7 @@
     </div>
   </div>
 
-  <!-- 既有區塊：優惠方案（ConfirmOrder.cshtml :339-415，逐字搬；@Html helper 換成靜態 input） -->
+  <!-- 既有區塊：優惠方案（ConfirmOrder.cshtml :339-415，逐字搬；@Html helper 換成靜態 input）。新增：本次需求　五個區塊各多一個 cp-area-* class，電腦版排成左右兩半用 -->
   <div class="co-promo-wrap">
     <section class="col-xs-12 base-field order-field-basc categorey-title-ticket m-t-20">
       <img src="https://fruitbox.blob.core.windows.net/pagematerials/shared/icon-ticket.png" />
@@ -294,7 +321,7 @@
       </span>
     </section>
     <section class="col-xs-12 base-field order-field-basc" id="ticket-use">
-      <div class=" col-xs-12 col-md-3 mobile-m-t Discount-code">
+      <div class=" col-xs-12 col-md-3 mobile-m-t Discount-code cp-area-code">
         <div class="col-xs-12 p-0 Discount-code-div">
           <div class="Discount-code-div-frame">
             <div class="col-xs-12 col-md-12 ">
@@ -306,7 +333,7 @@
           </div>
         </div>
       </div>
-      <div class=" col-xs-12 col-md-3 mobile-m-t">
+      <div class=" col-xs-12 col-md-3 mobile-m-t cp-area-coupon">
         <div class="col-xs-12">
           <p class="col-xs-5 col-md-4 p-0">優惠券</p>
           <div class="col-xs-7 col-md-8 ">
@@ -319,7 +346,7 @@
           <div id="selected-coupon-code"></div>
         </div>
       </div>
-      <div class=" col-xs-12 col-md-3 mobile-m-t" style="float:right;">
+      <div class=" col-xs-12 col-md-3 mobile-m-t cp-area-money" style="float:right;">
         <div class="col-xs-12">
           <p class="col-xs-5 col-md-5 p-0">使用購物金</p>
           <div class="col-xs-5 col-md-7"><input class="form-control" id="Bonus" min="0" name="Bonus" placeholder="0" type="number" value="0"></div>
@@ -329,7 +356,7 @@
           <div class="col-xs-6 col-md-7"></div>
         </div>
       </div>
-      <div class=" col-xs-12 col-md-3 mobile-m-t" style="float:right;">
+      <div class=" col-xs-12 col-md-3 mobile-m-t cp-area-bonus" style="float:right;">
         <div class="col-xs-12">
           <p class="col-xs-5 col-md-5 p-0" style="color:red">使用紅利點數</p>
           <div class="col-xs-5 col-md-7"><input class="form-control" id="RedPoint" min="0" name="RedPoint" placeholder="0" type="number" value="0"></div>
@@ -341,7 +368,7 @@
       </div>
 
       <!-- 既有區塊：金額區（ConfirmOrder.cshtml :642-671） -->
-      <div class="col-xs-12" style="text-align: right;">
+      <div class="col-xs-12 cp-area-sum" style="text-align: right;">
         <div class=" col-xs-12 valid-text alert-style" id="BonusValid">您的購物金不足</div>
         <div class=" col-xs-12 valid-text alert-style" id="RedPointValid">您的紅利點數不足</div>
 
@@ -584,14 +611,14 @@
   //   C＝某一格折完未滿門檻時列一列運費，總金額含運費
   function row(cls, k, v){ return '<div class="cpsum-row ' + cls + '"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
   function cellLink(cat){ return '<a href="javascript:void(0)">' + cellName(cat) + '</a>'; }
-  // 沒免運那一格怎麼算出來的：這格商品金額 → 分攤到的優惠券 → 剩多少 → 門檻。每個數字都要在畫面上找得到來源
-  // （折扣是平均分給每一格，只寫「用券後 1,475」客人會拿 1,600−250 去對，對不上）
+  // 沒免運那一格：「粥寶寶專區 1,600元 −125元(分攤優惠券)＝1,475 元，未滿 1,500 元免運」
+  // 減號那段要留：折扣是平均分給每一格，只寫「1,475」客人會拿 1,600−250 去對，對不上
+  // 不寫「差 X 元」：購物車那格已經有用券前的差額，折數券多買折扣也會變，補 X 元不一定免運
   function shortText(s){
     var nw = function(x){ return '<span class="nw">' + x + '</span>'; };
-    var a = [cellLink(s.cat) + ' ' + nw(fmt(s.cat.total) + ' 元')];
-    if(s.share > 0) a.push(nw('分攤優惠券 ' + fmt(s.share) + ' 元後') + nw('剩 ' + fmt(s.after) + ' 元'));
-    a.push(nw('未滿 ' + fmt(s.cat.threshold) + ' 元免運'));
-    return a.join('，');
+    var amt = nw(fmt(s.cat.total) + '元') +
+              (s.share > 0 ? ' ' + nw('−' + fmt(s.share) + '元(分攤優惠券)＝' + fmt(s.after) + ' 元') : '');
+    return cellLink(s.cat) + ' ' + amt + '，' + nw('未滿 ' + fmt(s.cat.threshold) + ' 元免運');
   }
   function renderNew(c, r, total, cells){
     var h = '';
@@ -609,9 +636,8 @@
     if(pts && state.red > 0) h += row('is-minus', '紅利點數', '−' + fmt(state.red) + ' 元');
     if(pts && state.bonus > 0) h += row('is-minus', '購物金', '−' + fmt(state.bonus) + ' 元');
     if(shipRow){
-      h += row('is-ship', '運費' + short.map(function(s){
-        return '<span class="cpsum-sub">' + shortText(s) + '</span>';
-      }).join(''), '+' + fmt(fee) + ' 元');
+      h += row('is-ship', '運費', '+' + fmt(fee) + ' 元');
+      h += short.map(function(s){ return '<p class="cpsum-subline">' + shortText(s) + '</p>'; }).join('');
     }
     var label = state.layout === 'C' ? '總金額' : '商品總金額';
     h += row(lines ? 'is-total' : 'is-total is-only', '<span class="amount_cart-total-title">' + label + '</span>', fmt(total + (shipRow ? fee : 0)) + ' 元');
@@ -650,7 +676,7 @@
     if(state.layout === 'A'){
       replay($('amount_discount'), ['animated', 'flip']);
     }else{
-      document.querySelectorAll('#cpsum .is-coupon, #cpsum .is-ship, #cpsum .is-total, #cpsum .cpsum-free').forEach(function(el){ replay(el, ['cpsum-in']); });
+      document.querySelectorAll('#cpsum .is-coupon, #cpsum .is-ship, #cpsum .cpsum-subline, #cpsum .is-total, #cpsum .cpsum-free').forEach(function(el){ replay(el, ['cpsum-in']); });
     }
   }
 

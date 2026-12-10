@@ -5,7 +5,7 @@
     DemoShares 交接對照 | App 優惠方案畫面＋購物車・優惠券折抵上限的呈現
     改的是既有介面：App 優惠方案（選券）畫面  route AppNavigator「優惠方案」  screen fruit_app src/screens/DiscountScreen/DiscountScreen.tsx
                     以及 App 購物車底部列與「已折明細」  screen fruit_app src/screens/CartScreen/
-    這次要動的檔（改既有 7 支 ／ 新建 1 項）；實作細節以需求資料夾的 1209_開發規劃.md（PR 6）為準：
+    這次要動的檔（改既有 7 支 ／ 新建 1 項）；實作細節以需求資料夾的 1209_開發規劃.md（App PR）為準：
       [改既有] fruit_app src/services/getMemberCoupons.type.ts                          ICoupon 加 DiscountCap?: number | null（API 回的上限，null＝這張券沒有上限；舊版後端沒有這欄），照同型別 CouponType? 的寫法
       [改既有] fruit_app src/utils/coupon.ts                                            新增 getCouponDiscountCap（有 DiscountCap 欄位就用，欄位不存在才退回三張月券的券名對照）與 calcCouponDiscount；App 裡的券名對照只留這一份
       [改既有] fruit_app src/screens/DiscountScreen/CouponList.tsx                     使用限制的「最高折抵」改用 getCouponDiscountCap（刪 :59-61 常數與 :98-117 券名判斷）；卡片多一行「本單可折」
@@ -14,7 +14,7 @@
       [新建]   fruit_app src/utils/__tests__/coupon.discountCap.test.ts                 上限判斷與折抵計算的單元測試
       [改既有] fruit_app src/screens/DiscountScreen/DiscountBottomTab.tsx              「總共折扣」下面多一行「優惠券已達最高折抵 X 元」
       [改既有] fruit_app src/screens/CartScreen/ThresholdDifferenceDiscountModal.tsx   已折明細多一行「優惠券已達最高折抵 X 元」（比照同一個彈窗的「已達免運門檻」紅字）
-      [只參考] fruit_web GreenBox.Service/Implementation/Member/CouponService.cs   GroupCoupons（:61）給 MemberCoupon／MemberGroupCoupon 帶 DiscountCap，值由 CouponDiscountCapRules.GetCap(券名) 算；在網頁「收成一支」那個 PR 做
+      [只參考] fruit_web GreenBox.Service/Implementation/Member/CouponService.cs   GroupCoupons（:61）給 MemberGroupCoupon 帶 DiscountCap，值由 CouponDiscountCapRules.GetCap(券名) 算；在改上限 PR 做
       [只參考] fruit_app src/screens/CartScreen/BottomTab.tsx                           「優惠方案 -250」那一列不動
       [只參考] fruit_app src/screens/CheckoutScreen/CheckoutPayment.tsx                 結帳頁「優惠方案 -250」那一列不動
     真相來源：fruit_app origin/dev 7324f68（2026-12-02）
