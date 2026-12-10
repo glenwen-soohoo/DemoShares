@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 火鍋備料小幫手（假資料）
+  全新頁面：正式站無對應（新建）
+  這次要動的檔：無，本頁是 demo 用的空白小幫手，用來展示「一頁兩個小幫手」，正式站沒有這個活動頁
+    [只參考] 活動頁 frozen-helper  真的小幫手長什麼樣看 ../frozen-helper/；關閉鈕送 assistant:close 的寫法照它的 js/app.js
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>火鍋備料小幫手 | 無毒農</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; align-items: center; justify-content: center; background: #eef1f5; color: #8a94a6; font: 14px 'Noto Sans TC', sans-serif; }
+  #close { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 9999px; background: transparent; color: #8a94a6; cursor: pointer; }
+  #close:hover { background: #e2e6ec; }
+  #close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  #close[hidden] { display: none; }
+</style>
+</head>
+<body>
+<button type="button" id="close" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+火鍋備料小幫手
+<script>
+(function () {
+  var inFrame = window.parent !== window;
+  var btn = document.getElementById('close');
+  if (!inFrame) btn.hidden = true;
+  function close() {
+    if (inFrame) window.parent.postMessage({ type: 'assistant:close', assistant: 'hotpot-helper' }, window.location.origin);
+  }
+  btn.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+})();
+</script>
+</body>
+</html>

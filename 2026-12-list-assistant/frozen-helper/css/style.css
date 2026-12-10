@@ -1,0 +1,207 @@
+/* ===== 冷凍食材推薦小幫手 ===== */
+#fb-launcher{position:fixed;right:24px;bottom:24px;z-index:9998;width:70px;height:70px;padding:0;
+  background:transparent;border:0;border-radius:50%;box-shadow:0 4px 18px rgba(0,0,0,.18);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;transition:transform .2s,box-shadow .2s}
+#fb-launcher:hover{transform:translateY(-2px);box-shadow:0 6px 22px rgba(0,0,0,.22)}
+#fb-launcher .em{width:70px;height:70px;object-fit:cover;display:block;flex:none}
+#fb-panel{position:fixed;right:24px;bottom:24px;z-index:9999;width:380px;height:620px;max-height:calc(100vh - 48px);
+  background:#f4f6f3;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.22);display:none;flex-direction:column;overflow:hidden}
+#fb-panel.open{display:flex;animation:fbIn .22s ease-out}
+@keyframes fbIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.fb-head{background:#4ba83b;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.fb-ava{width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.fb-ava{overflow:hidden}.fb-ava img,.fb-row .mini img{width:100%;height:100%;object-fit:cover;display:block}
+.fb-head .t{flex:1;line-height:1.3}
+.fb-head .t b{display:block;font-size:15px}
+.fb-head .t small{opacity:.85;font-size:12px}
+.fb-head button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;padding:4px 6px;border-radius:6px;font-family:inherit}
+.fb-head button:hover{background:rgba(255,255,255,.18)}
+.fb-body{flex:1;overflow-y:auto;padding:14px 12px 6px;scroll-behavior:smooth;background-image:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.42)),url("https://greenboxcdn.azureedge.net/upload/prod/campaign/frozen-helper/chat-bg.bb8675d1.webp");background-size:cover;background-position:center;background-repeat:no-repeat;}
+.fb-row{display:flex;gap:8px;margin-bottom:10px;align-items:flex-end}
+.fb-row.user{justify-content:flex-end}
+.fb-row .mini{width:36px;height:36px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none;border:1px solid #e5e5e5}
+.fb-bub{max-width:78%;padding:9px 12px;border-radius:16px;font-size:14px;line-height:1.55;white-space:pre-line;word-break:break-word}
+.bot .fb-bub{background:#fff;color:#33435a;border-bottom-left-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.user .fb-bub{background:#4ba83b;color:#fff;border-bottom-right-radius:4px}
+.fb-typing span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:#b5c2b3;animation:fbDot 1s infinite}
+.fb-typing span:nth-child(2){animation-delay:.15s}.fb-typing span:nth-child(3){animation-delay:.3s}
+@keyframes fbDot{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.fb-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 10px 36px}
+.fb-chip{background:#fff;border:1.5px solid #3fabd4;color:#3b8a2e;border-radius:999px;padding:7px 12px;font-size:13.5px;cursor:pointer;font-family:inherit;line-height:1.3;transition:background .15s}
+.fb-chip:hover{background:#3fabd4;color:#fff;box-shadow:none}
+.fb-chip.sub{border-color:#c9d3c7;color:#6b7a69;font-size:12.5px}
+.fb-chips.used .fb-chip{opacity:.4;pointer-events:none}
+.fb-carousel{position:relative;margin-bottom:6px}
+.fb-cards{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px 36px;scroll-snap-type:x mandatory;scroll-padding-left:36px;scrollbar-width:thin}
+.fb-arrow{position:absolute;top:50px;width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:#3fabd4;color:#fff;
+  font-size:20px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;z-index:2;transition:opacity .15s,transform .15s;font-family:inherit;padding:0}
+.fb-arrow:hover{transform:scale(1.08);background:#3fabd4;color:#fff}
+.fb-arrow:focus-visible{outline:2px solid #4ba83b;outline-offset:2px}
+.fb-arrow.prev{left:14px}.fb-arrow.next{right:-3px}
+.fb-arrow[disabled]{opacity:0;pointer-events:none}
+.fb-card{flex:0 0 220px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08);scroll-snap-align:start;display:flex;flex-direction:column}
+.fb-card .img{position:relative;height:130px;background:#eef1ed}
+.fb-card img{width:100%;height:100%;object-fit:cover;display:block}
+.fb-badge{position:absolute;left:8px;top:8px;background:#dc4e43;color:#fff;font-size:11px;padding:2px 7px;border-radius:999px}
+.fb-card .c{padding:10px 11px 11px;display:flex;flex-direction:column;flex:1}
+.fb-card .n{font-size:13.5px;font-weight:bold;line-height:1.4;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fb-card .p{color:#dc4e43;font-weight:bold;font-size:14px;margin-bottom:6px}
+.fb-card .p s{color:#aaa;font-weight:normal;font-size:12px;margin-left:4px}
+.fb-card .why{font-size:12.5px;color:#55606f;line-height:1.5;margin-bottom:6px}
+.fb-card details{font-size:12.5px;color:#55606f;margin-bottom:8px}
+.fb-card summary{cursor:pointer;color:#3b8a2e;list-style:none}
+.fb-card summary::-webkit-details-marker{display:none}
+.fb-card details p{margin:4px 0 0;line-height:1.5;background:#f5f8f4;padding:6px 8px;border-radius:6px}
+.fb-card a.go{margin-top:auto;display:block;text-align:center;background:#4ba83b;color:#fff;border-radius:8px;padding:7px 0;font-size:13px}
+.fb-card a.go:hover{background:#3e9230}
+.fb-foot{padding:8px 12px;font-size:11.5px;color:#9aa49a;text-align:center;border-top:1px solid #e3e8e2;background:#fff}
+@media (max-width:480px){
+  #fb-panel{right:0;bottom:0;width:100%;height:100%;max-height:none;border-radius:0}
+  #fb-launcher{right:16px;bottom:16px}
+}
+
+/* 品牌綠色捲軸：底 30% / 捲軸本身 70% */
+.fb-body,
+.fb-cards{
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff rgba(138,199,226,.40);
+}
+
+.fb-body::-webkit-scrollbar{
+  width: 6px;
+}
+
+.fb-cards::-webkit-scrollbar{
+  height: 6px;
+}
+
+.fb-body::-webkit-scrollbar-track,
+.fb-cards::-webkit-scrollbar-track{
+  background: rgba(138,199,226,.40);
+  border-radius: 999px;
+}
+
+.fb-body::-webkit-scrollbar-thumb,
+.fb-cards::-webkit-scrollbar-thumb{
+  background: #ffffff;
+  border-radius: 999px;
+}
+
+
+.fb-body::-webkit-scrollbar-track,
+.fb-cards::-webkit-scrollbar-track{
+  border:none;
+  outline:none;
+  box-shadow:none;
+}
+
+.fb-body::-webkit-scrollbar-thumb,
+.fb-cards::-webkit-scrollbar-thumb{
+  border:none;
+  outline:none;
+  box-shadow:none;
+}
+
+
+/* ===== 捲軸最終覆寫：Chrome / Edge / Safari ===== */
+/* 使用 auto，避免 scrollbar-width / scrollbar-color 蓋掉 WebKit 自訂樣式 */
+.fb-body,
+.fb-cards{
+  scrollbar-width: auto !important;
+  scrollbar-color: auto !important;
+}
+
+/* 聊天區直向捲軸 */
+.fb-body::-webkit-scrollbar{
+  width: 6px !important;
+}
+
+/* 商品卡片橫向捲軸 */
+.fb-cards::-webkit-scrollbar{
+  height: 6px !important;
+}
+
+/* 捲軸底：#8ac7e2 40%，只有色塊、無外框 */
+.fb-body::-webkit-scrollbar-track,
+.fb-cards::-webkit-scrollbar-track{
+  background: rgba(138,199,226,0.40) !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 999px !important;
+}
+
+/* 捲軸本身：白色 */
+.fb-body::-webkit-scrollbar-thumb,
+.fb-cards::-webkit-scrollbar-thumb{
+  background: #ffffff !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 999px !important;
+  min-height: 24px;
+  transition: background-color .15s ease;
+}
+
+/* 滑鼠移入 / 拖曳：品牌綠 */
+.fb-body::-webkit-scrollbar-thumb:hover,
+.fb-body::-webkit-scrollbar-thumb:active,
+.fb-cards::-webkit-scrollbar-thumb:hover,
+.fb-cards::-webkit-scrollbar-thumb:active{
+  background: #4ba83b !important;
+}
+
+/* 捲軸角落避免出現深色色塊 */
+.fb-body::-webkit-scrollbar-corner,
+.fb-cards::-webkit-scrollbar-corner{
+  background: transparent !important;
+}
+
+
+/* 商品切換箭頭固定在圖片上層 */
+.fb-carousel .fb-arrow{z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.18);}
+.ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+.fb-chip{display:inline-flex;align-items:center;gap:6px}
+.fb-head button{display:flex;align-items:center;justify-content:center}.fb-head button .ic{width:19px;height:19px}
+.fb-card summary{display:flex;align-items:center;gap:5px}.fb-card summary .ic{width:15px;height:15px}
+.fb-foot{display:flex;align-items:center;justify-content:center;gap:5px}.fb-foot .ic{width:14px;height:14px}
+.fb-arrow .ic{width:20px;height:20px}
+@media (prefers-reduced-motion:reduce){#fb-launcher:hover{transform:none}}
+/* 底部跑馬燈：兩組一樣的內容接在一起，移動半個寬度後無縫重來 */
+.fb-foot{display:block;padding:8px 0}
+.fb-marquee{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.fb-track{display:flex;width:max-content;animation:fbMarquee 27s linear infinite}
+.fb-group{display:flex;flex:none}
+.fb-mi{display:inline-flex;align-items:center;gap:5px;padding:0 32px;white-space:nowrap}
+.fb-mi b{color:#4ba83b;letter-spacing:.04em}
+.fb-foot:hover .fb-track{animation-play-state:paused}
+@keyframes fbMarquee{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.fb-track{animation:none;width:auto;justify-content:center}.fb-group[aria-hidden]{display:none}.fb-group .fb-mi:not(:first-child){display:none}.fb-marquee{-webkit-mask-image:none;mask-image:none}}
+/* ===== 情境領券（示意） ===== */
+.fb-coupon{display:flex;margin:0 0 10px 44px;max-width:300px;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.1);overflow:hidden;position:relative}
+.fb-coupon .cp-l{flex:0 0 82px;background:#3fabd4;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px;position:relative}
+.fb-coupon .cp-l small{font-size:11px;opacity:.9}
+.fb-coupon .cp-l b{font-size:24px;line-height:1.1;letter-spacing:.01em}
+.fb-coupon .cp-l:after{content:"";position:absolute;right:-1px;top:8px;bottom:8px;border-right:2px dashed #fff}
+.fb-coupon .cp-r{flex:1;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.fb-coupon .cp-r b{font-size:13.5px;color:#33435a}
+.fb-coupon .cp-r span{font-size:12px;color:#6b7768}
+.fb-coupon .cp-btn{margin-top:6px;align-self:flex-start;border:0;border-radius:999px;background:#4ba83b;color:#fff;font-family:inherit;font-size:13px;padding:6px 16px;cursor:pointer}
+.fb-coupon .cp-btn:hover{background:#3e9230}
+.fb-coupon .cp-btn[disabled]{background:#c9d3c7;cursor:default}
+.fb-coupon .cp-msg{font-size:12px;margin-top:4px;color:#3b8a2e}
+.fb-coupon .cp-msg.warn{color:#c8372d}
+.fb-coupon .cp-msg a{color:#3b8a2e;font-weight:bold}
+.fb-coupon .cp-demo{position:absolute;right:8px;top:6px;font-size:10px;color:#b78400;background:#fff5d6;border-radius:999px;padding:0 6px}
+/* ===== 活動頁版：整頁就是聊天框（外層官網用內嵌框控制大小與位置）===== */
+html,body{margin:0;height:100%;background:#f4f6f3;color:#33435a;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+#fb-panel{position:fixed;inset:0;right:auto;bottom:auto;width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none;display:flex;animation:none}
+.fb-head button[hidden]{display:none}
+.fb-coupon .cp-login{margin-top:6px;border:0;border-radius:999px;background:#3fabd4;color:#fff;font-family:inherit;font-size:12.5px;padding:5px 14px;cursor:pointer}
+.fb-coupon .cp-login:hover{background:#2f97c0}
+/* 跑馬燈裡的折扣碼：點一下複製 */
+.fb-code{font:inherit;font-weight:bold;color:#4ba83b;letter-spacing:.04em;background:#eef7ec;border:1px dashed #4ba83b;border-radius:6px;padding:0 6px;margin:0 2px;cursor:pointer;line-height:1.5}
+.fb-code:hover{background:#4ba83b;color:#fff}
+.fb-code:focus-visible{outline:2px solid #3fabd4;outline-offset:1px}
+#fb-toast{position:absolute;left:50%;bottom:52px;transform:translate(-50%,8px);background:rgba(51,67,90,.94);color:#fff;font-size:13px;padding:8px 14px;border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30}
+#fb-toast.on{opacity:1;transform:translate(-50%,0)}

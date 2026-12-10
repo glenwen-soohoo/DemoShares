@@ -1,0 +1,3119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 產品列表小幫手管理・清單（GoX 後台）
+  全新頁面：正式站無對應（新建）  route 提案 /GoX/ListAssistant/Index  ⚠ 待工程定案
+  這次要動的檔（改既有 0 支 ／ 新建 4 項）：
+    [新建]   fruit_web HuashanCRM/Areas/GoX/Controllers/ListAssistantController.cs   Index 列清單；Create(slug, name) 建一筆後導到 Edit  ⚠ 待工程定案 名稱
+    [新建]   fruit_web HuashanCRM/Areas/GoX/Views/ListAssistant/Index.cshtml          就是這一頁（demo 的 .la-* 那塊與新增彈窗）
+    [新建]   Assistant 表                                                              Id、ActivityPageSlug（唯一）、Name、Display、UpdatedBy、UpdatedAt
+    [新建]   GoX 選單一筆「產品列表小幫手」                                            掛在網頁管理底下（選單是資料庫設定的 fun_id）  ⚠ 待工程定案 位置
+    [只參考] fruit_web HuashanCRM/Areas/GoX/Content/ActivityPage.css                   沿用 ap-* 樣式
+    [只參考] fruit_web GreenBox.Service/Contract/Activity/IActivityPageService.cs      狀態、上下架時間讀活動頁本身，這頁不另外存
+
+  規則：
+    清單四欄：狀態、小幫手、出現在、操作
+    狀態跟前台入口 API 同一套判斷：不顯示／沒有選產線／活動頁沒發布／還沒到上架時間／已下架，前台都不出現；都不是才算上線中
+    「出現在」寫產線名稱，前台還看不到的用灰字
+    新增：選一個活動頁、填名稱，建立後進設定頁選產線。活動頁要先在活動LDP管理（或 MCP）建好並上傳
+    新增的活動頁下拉只列有 img/launcher.webp、而且還沒當成小幫手的活動頁（前台按鈕要用這張圖）
+    名稱必填、不可重複
+  假資料：frozen-helper 正式站還是草稿，demo 預設成上架中；火鍋備料小幫手（hotpot-helper）與新增時能選的 itemnew-helper 整筆是假的
+  右下角深色面板是 demo 用來切換活動頁狀態的，正式頁沒有
+-->
+<meta charset="UTF-8">
+<title>產品列表小幫手 — 後台 demo</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ───── GoX Admin / base.css ─────
+   後台殼共用 reset + 全域字型 + CSS 變數 token。
+   color / spacing / radius 集中在 :root，後續元件一律 var(--gox-*) 取用，
+   不要再回填 hex。 */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  /* ── 品牌綠 ── */
+  --gox-green:           #4ba83b;   /* 主操作 / hover */
+  --gox-green-hover:     #3d8c30;
+  --gox-header-bg:       #D7F4DA;   /* header 淺綠底 */
+  --gox-header-border:   #c2dfc4;
+
+  /* ── 側欄深灰 ── */
+  --gox-sider-bg:        #32323a;
+  --gox-sider-sub-bg:    #28282e;
+  --gox-sider-active-bg: #202025;
+  --gox-sider-text:      #fff;
+  --gox-sider-sub-text:  #cccccc;
+  --gox-sider-active-text: bisque;
+
+  /* ── 內容區 ── */
+  --gox-content-bg:      #f1f2f7;
+  --gox-card-bg:         #ffffff;
+  --gox-card-border:     #e6e6e6;
+
+  /* ── 文字 ── */
+  --gox-text:            #333333;
+  --gox-text-sub:        #666666;
+  --gox-text-muted:      #888888;
+
+  /* ── 語意色（補 antd primary #1677ff 之外）── */
+  --gox-danger:          #dc4e43;   /* 主危險（與前台一致） */
+  --gox-danger-soft:     #ff4d4f;   /* antd danger 替代值 */
+  --gox-warning:         #fbbf24;
+  --gox-info:            #2c98f0;
+  --gox-success:         #52c41a;
+
+  /* ── 元件尺寸 ── */
+  --gox-header-h:        49px;
+  --gox-sider-w:         160px;     /* Gift 170 + B2B 150 折衷 */
+  --gox-radius:          4px;
+  --gox-radius-lg:       6px;
+  --gox-space-unit:      4px;
+
+  /* ── 字型 / 字級 ── */
+  --gox-font-family:     'Noto Sans TC', 'Microsoft JhengHei', '微軟正黑體',
+                         -apple-system, BlinkMacSystemFont, sans-serif;
+  --gox-font-size-base:  14px;
+  --gox-font-size-sm:    13px;
+  --gox-font-size-xs:    12px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--gox-font-family);
+  font-size: var(--gox-font-size-base);
+  color: var(--gox-text);
+  background: var(--gox-content-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a { color: var(--gox-info); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* 整個後台 wrapper（一定要包這層才能套色） */
+.gox-page {
+  min-height: 100vh;
+  background: var(--gox-content-bg);
+  color: var(--gox-text);
+  font-family: var(--gox-font-family);
+  font-size: var(--gox-font-size-base);
+}
+
+/* ───── GoX Admin / header.css ─────
+   固定在頂端的淺綠 header：
+     左：無毒農 logo（小張）
+     中：breadcrumb（B2B管理 > 訂單管理）
+     右：使用者快捷區（登出、通知；可選） */
+
+.gox-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: var(--gox-header-h);
+  background: var(--gox-header-bg);
+  border-bottom: 1px solid var(--gox-header-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 20px;
+  font-family: var(--gox-font-family);
+}
+
+.gox-header .gox-logo {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.gox-header .gox-logo img {
+  height: 28px;
+  width: auto;
+  max-width: 120px;
+  display: block;
+}
+
+/* ── breadcrumb ── */
+.gox-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gox-text-sub);
+  font-size: 15px;
+  flex: 1;
+  min-width: 0;
+}
+.gox-breadcrumb a {
+  color: var(--gox-green);
+  text-decoration: none;
+}
+.gox-breadcrumb a:hover { text-decoration: underline; }
+.gox-breadcrumb .sep {
+  color: var(--gox-text-muted);
+  font-size: 12px;
+}
+.gox-breadcrumb strong {
+  color: #000;
+  font-weight: 700;
+}
+
+/* ── 右側使用者快捷區（可選）── */
+.gox-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  font-size: var(--gox-font-size-sm);
+}
+.gox-header-right .gox-user {
+  color: var(--gox-text);
+}
+.gox-header-right .gox-icon-btn {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: var(--gox-text-sub);
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--gox-radius);
+  white-space: nowrap;
+}
+.gox-header-right .gox-user { white-space: nowrap; }
+.gox-header-right .gox-icon-btn:hover {
+  background: rgba(0, 0, 0, .05);
+  color: var(--gox-text);
+}
+
+/* ───── GoX Admin / sidebar.css ─────
+   左側深灰固定側欄。支援：
+     - 一級項目（可帶 badge 紅點）
+     - 可摺疊群組（▶ / ▼）
+     - 二級項目（active 高亮）
+     - disabled 樣式 */
+
+.gox-sidebar {
+  width: var(--gox-sider-w);
+  flex-shrink: 0;
+  background: var(--gox-sider-bg);
+  color: var(--gox-sider-text);
+  padding: 8px 0;
+  font-size: var(--gox-font-size-sm);
+  overflow-y: auto;
+  position: sticky;
+  top: var(--gox-header-h);
+  height: calc(100vh - var(--gox-header-h));
+  font-family: var(--gox-font-family);
+}
+
+/* ── 一級項目 / 群組標題 ── */
+.gox-sidebar .gox-menu-item,
+.gox-sidebar .gox-menu-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  color: var(--gox-sider-text);
+  background: transparent;
+  border: 0;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-size: var(--gox-font-size-sm);
+  font-family: inherit;
+  line-height: 1.5;
+  user-select: none;
+}
+.gox-sidebar .gox-menu-item:hover,
+.gox-sidebar .gox-menu-title:hover {
+  background: var(--gox-sider-sub-bg);
+  color: var(--gox-sider-active-text);
+}
+
+/* disabled（demo 未開放的入口） */
+.gox-sidebar .gox-menu-item.is-disabled {
+  cursor: default;
+  color: #888;
+}
+.gox-sidebar .gox-menu-item.is-disabled:hover {
+  background: transparent;
+  color: #888;
+}
+
+/* 一級項目 active（無子項目、可直接點的頁面，例如「獨立平台」）
+   字色用 !important 壓過腳本給一級項的 inline color:inherit，對齊二級 active 的 bisque */
+.gox-sidebar .gox-menu-item.is-active {
+  background: var(--gox-sider-active-bg);
+  color: var(--gox-sider-active-text) !important;
+  font-weight: 600;
+}
+
+/* 箭頭（▶ / ▼） */
+.gox-sidebar .gox-arrow {
+  display: inline-block;
+  width: 12px;
+  font-size: 9px;
+  flex-shrink: 0;
+  transition: transform .15s;
+}
+
+/* badge 紅點 */
+.gox-sidebar .gox-badge {
+  margin-left: auto;
+  background: var(--gox-danger);
+  color: #fff;
+  border-radius: 10px;
+  padding: 0 6px;
+  font-size: 11px;
+  min-width: 16px;
+  text-align: center;
+  line-height: 16px;
+}
+
+/* ── 摺疊群組 ── */
+.gox-sidebar .gox-menu-group.is-open .gox-menu-title {
+  background: var(--gox-sider-sub-bg);
+  color: var(--gox-sider-active-text);
+}
+.gox-sidebar .gox-menu-children {
+  background: var(--gox-sider-sub-bg);
+}
+
+/* 二級項目 */
+.gox-sidebar .gox-menu-child {
+  display: block;
+  padding: 8px 14px 8px 32px;
+  color: var(--gox-sider-sub-text);
+  text-decoration: none;
+  font-size: var(--gox-font-size-sm);
+}
+.gox-sidebar .gox-menu-child:hover {
+  background: #252530;
+  color: var(--gox-sider-active-text);
+  text-decoration: none;
+}
+.gox-sidebar .gox-menu-child.is-active {
+  background: var(--gox-sider-active-bg);
+  color: var(--gox-sider-active-text);
+  font-weight: 600;
+}
+
+/* ───── GoX Admin / content.css ─────
+   內容區共用元件：
+     .gox-content / .gox-card / button / form / table / modal / tab / switch / icon-btn
+   全部用 :root 變數，不直接寫 hex。 */
+
+/* ── 主體佈局：header 下方的 sidebar + content ── */
+.gox-body {
+  display: flex;
+  min-height: calc(100vh - var(--gox-header-h));
+}
+.gox-content {
+  flex: 1;
+  min-width: 0;          /* 讓子層 table overflow 正常 */
+  padding: 16px;
+  overflow-x: auto;
+  background: var(--gox-content-bg);
+}
+
+/* ─────────────────────────────────────────────────
+   Toolbox：工具型頁面的主要工作區容器
+   預設 960px 限寬置中（表單、設定、編輯頁讀起來舒服）
+   修飾詞依內容寬度需求調整
+   ─────────────────────────────────────────────────
+   何時用：
+     - 系統設定、個人資料、單筆編輯、單一表單
+     - 內容上下流式排列、欄位不多
+   何時不用：
+     - 列表頁（要滿寬度顯示表格）
+     - 看板、儀表板（多欄並列）
+     - 包含寬表格的編輯頁（會被切掉）
+   範例：
+     <main class="gox-content">
+       <div class="gox-toolbox">  ← 用這個
+         <h2>系統設定</h2>
+         <div class="gox-card">…</div>
+       </div>
+     </main>
+*/
+.gox-toolbox {
+  max-width: 960px;
+  margin: 0 auto;
+  width: 100%;
+}
+.gox-toolbox.is-narrow { max-width: 720px; }   /* 表單少欄位、登入頁、設定密碼 */
+.gox-toolbox.is-wide   { max-width: 1200px; }  /* 多欄表單、含中型表格 */
+.gox-toolbox.is-fluid  { max-width: none; }    /* 內容太擠時退回滿寬 */
+
+/* ─────────────────────────────────────────────────
+   Card：後台主要的「白卡片」容器
+   ───────────────────────────────────────────────── */
+.gox-card {
+  background: var(--gox-card-bg);
+  border: 1px solid var(--gox-card-border);
+  border-radius: var(--gox-radius-lg);
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.gox-card-title {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--gox-card-bg);
+  border-bottom: 1px solid var(--gox-card-border);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--gox-text);
+}
+.gox-card-title.is-green {            /* 綠色強調標題（如「贈品設定」） */
+  background: var(--gox-green);
+  color: #fff;
+  border-bottom: 0;
+}
+.gox-card-body { padding: 16px; }
+.gox-card-body.is-table-padding { padding: 0; }     /* table 自己有 padding 時用 */
+
+/* 卡片頂端列：左標題 / 右操作按鈕 */
+.gox-list-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ─────────────────────────────────────────────────
+   Button
+   ───────────────────────────────────────────────── */
+.gox-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: var(--gox-radius);
+  font-size: var(--gox-font-size-base);
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+  line-height: 1.5;
+  transition: background .15s, border-color .15s, color .15s;
+  white-space: nowrap;
+}
+.gox-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* 主操作 — 品牌綠 */
+.gox-btn-primary {
+  background: var(--gox-green);
+  color: #fff;
+  border-color: var(--gox-green);
+}
+.gox-btn-primary:hover:not(:disabled) { background: var(--gox-green-hover); border-color: var(--gox-green-hover); }
+
+/* 次操作 — 白底邊框 */
+.gox-btn-default {
+  background: #fff;
+  color: var(--gox-text);
+  border-color: #ccc;
+}
+.gox-btn-default:hover:not(:disabled) { background: #f5f5f5; border-color: var(--gox-green); color: var(--gox-green); }
+
+/* 危險 */
+.gox-btn-danger {
+  background: #fff;
+  color: var(--gox-danger);
+  border-color: var(--gox-danger);
+}
+.gox-btn-danger:hover:not(:disabled) { background: var(--gox-danger); color: #fff; }
+
+/* 列表內小按鈕（檢視 / 編輯 / 刪除） */
+.gox-btn-op {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 4px 10px;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: var(--gox-radius);
+  font-size: var(--gox-font-size-xs);
+  color: var(--gox-text);
+  cursor: pointer;
+  font-family: inherit;
+  text-decoration: none;
+}
+.gox-btn-op:hover { background: #f5f5f5; text-decoration: none; }
+
+/* ─────────────────────────────────────────────────
+   Form
+   ───────────────────────────────────────────────── */
+.gox-form-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.gox-form-row > label {
+  min-width: 110px;
+  color: var(--gox-text);
+  font-weight: 500;
+}
+.gox-input,
+.gox-select,
+.gox-textarea {
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+  border-radius: var(--gox-radius);
+  font-size: var(--gox-font-size-base);
+  font-family: inherit;
+  background: #fff;
+  color: var(--gox-text);
+  line-height: 1.5;
+  min-height: 32px;
+  box-sizing: border-box;
+}
+.gox-input:focus,
+.gox-select:focus,
+.gox-textarea:focus {
+  outline: 2px solid var(--gox-green);
+  outline-offset: -1px;
+  border-color: var(--gox-green);
+}
+.gox-input:disabled,
+.gox-select:disabled,
+.gox-textarea:disabled {
+  background: #f5f5f5;
+  color: #999;
+  cursor: not-allowed;
+}
+.gox-textarea { min-height: 80px; resize: vertical; }
+
+.gox-radio-group, .gox-checkbox-group {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.gox-hint {
+  color: var(--gox-text-muted);
+  font-size: var(--gox-font-size-xs);
+}
+
+/* ─────────────────────────────────────────────────
+   Table
+   ───────────────────────────────────────────────── */
+.gox-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--gox-font-size-sm);
+  background: #fff;
+}
+.gox-table th {
+  background: #fafafa;
+  border-bottom: 1px solid var(--gox-card-border);
+  padding: 10px 8px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--gox-text-sub);
+  white-space: nowrap;
+}
+.gox-table td {
+  padding: 12px 8px;
+  border-bottom: 1px solid #f0f0f0;
+  vertical-align: middle;
+}
+.gox-table tr:hover td { background: #fafafa; }
+.gox-table .cell-center { text-align: center; }
+.gox-table .cell-right { text-align: right; }
+.gox-table .cell-ops { white-space: nowrap; }
+.gox-table .row-error td { background: #fff1f0; }
+.gox-table .row-error:hover td { background: #ffe0de; }
+
+/* ─────────────────────────────────────────────────
+   Tab（頁籤）
+   ───────────────────────────────────────────────── */
+.gox-tab-group {
+  display: inline-flex;
+  border: 1px solid #ccc;
+  border-radius: var(--gox-radius);
+  overflow: hidden;
+}
+.gox-tab-btn {
+  padding: 6px 20px;
+  background: #fff;
+  border: 0;
+  cursor: pointer;
+  font-size: var(--gox-font-size-base);
+  font-family: inherit;
+  border-right: 1px solid #ccc;
+  color: var(--gox-text);
+}
+.gox-tab-btn:last-child { border-right: 0; }
+.gox-tab-btn.is-active {
+  background: var(--gox-info);
+  color: #fff;
+}
+
+/* ─────────────────────────────────────────────────
+   Modal
+   ───────────────────────────────────────────────── */
+.gox-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.gox-modal-overlay.is-hidden { display: none; }
+[hidden] { display: none !important; }
+.gox-modal-box {
+  background: #fff;
+  border-radius: 8px;
+  padding: 24px;
+  min-width: 480px;
+  max-width: 720px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .3);
+}
+.gox-modal-box h4 { margin: 0 0 16px; font-size: 16px; }
+.gox-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* ─────────────────────────────────────────────────
+   Switch / Tag
+   ───────────────────────────────────────────────── */
+.gox-switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: #d1d5db;
+  cursor: pointer;
+  transition: background .18s ease;
+  vertical-align: middle;
+}
+.gox-switch.is-on { background: var(--gox-green); }
+.gox-switch.is-disabled { opacity: .5; cursor: not-allowed; }
+.gox-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 18px; height: 18px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  transition: transform .18s ease;
+}
+.gox-switch.is-on::after { transform: translateX(18px); }
+
+.gox-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--gox-radius);
+  font-size: var(--gox-font-size-xs);
+  font-weight: 600;
+  background: #f0f0f0;
+  color: var(--gox-text-sub);
+  border: 1px solid #e0e0e0;
+}
+.gox-tag.is-success { background: #f6ffed; color: #389e0d; border-color: #b7eb8f; }
+.gox-tag.is-info    { background: #e6f4ff; color: #0958d9; border-color: #91caff; }
+.gox-tag.is-warning { background: #fffbe6; color: #d4b106; border-color: #ffe58f; }
+.gox-tag.is-danger  { background: #fff1f0; color: var(--gox-danger); border-color: #ffccc7; }
+
+/* 溫層快速 tag（兩專案都會用） */
+.gox-tag.is-frozen  { background: #e6f4ff; color: #0958d9; border-color: #91caff; }
+.gox-tag.is-ambient { background: #f6ffed; color: #389e0d; border-color: #b7eb8f; }
+
+/* ─────────────────────────────────────────────────
+   Icon button（鉛筆 / 確認 / 取消）
+   ───────────────────────────────────────────────── */
+.gox-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--gox-radius);
+  cursor: pointer;
+  color: var(--gox-text-sub);
+  font-size: 12px;
+  font-family: inherit;
+  transition: all .15s;
+}
+.gox-icon-btn:hover {
+  background: #f0f4f8;
+  color: var(--gox-info);
+  border-color: #bcd4ea;
+}
+.gox-icon-btn.is-confirm { background: var(--gox-green); color: #fff; border-color: var(--gox-green); }
+.gox-icon-btn.is-confirm:hover { background: var(--gox-green-hover); border-color: var(--gox-green-hover); }
+.gox-icon-btn.is-cancel  { background: #fff; color: #999; border-color: #ccc; }
+.gox-icon-btn.is-cancel:hover  { background: #f5f5f5; color: var(--gox-danger); border-color: var(--gox-danger); }
+
+/* ─────────────────────────────────────────────────
+   通用工具 class
+   ───────────────────────────────────────────────── */
+/* 顯示 / 隱藏切換用。以前每個產出頁都自己再宣告一次，收進來統一提供。 */
+.is-hidden { display: none; }
+
+</style>
+</head>
+<body>
+<div class="gox-page">
+<header class="gox-header">
+  <a href="#" class="gox-logo">
+    <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48c3ZnIGlkPSJf5bGkXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDI0OCA4MCI+PGRlZnM+PHN0eWxlPi5jbHMtMXtmaWxsOiNmOWMxNTg7fS5jbHMtMntmaWxsOiM4M2NjZDI7fS5jbHMtM3tmaWxsOiNhYmNkMDM7fS5jbHMtNHtmaWxsOiM0YmE4M2I7fTwvc3R5bGU+PC9kZWZzPjxnPjxyZWN0IGNsYXNzPSJjbHMtNCIgeD0iMTA0LjgzIiB5PSIzMS4zMiIgd2lkdGg9IjQuMzQiIGhlaWdodD0iNDEuNzUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzLjgzIDE1OC43Mikgcm90YXRlKC04OS40OCkiLz48cG9seWdvbiBjbGFzcz0iY2xzLTQiIHBvaW50cz0iOTAuNzQgNDcuMDQgOTUuMDkgNDcuMDggOTUuMTQgNDAuNyAxMDAuNTYgNDAuNzUgMTAwLjUxIDQ3LjEyIDEwNC44NCA0Ny4xNyAxMDQuOTEgNDAuNzkgMTEwLjMzIDQwLjg0IDExMC4yNyA0Ny4yMiAxMTQuNjEgNDcuMjYgMTE0LjY4IDQwLjg4IDEyMC4xIDQwLjkyIDEyMC4wNCA0Ny4zMSAxMjQuMzggNDcuMzUgMTI0LjQ0IDQwLjk2IDEyNy45NyA0MSAxMjguMDEgMzYuNjYgMTI0LjQ4IDM2LjYzIDEyNC41MiAzMi4wNSAxMjAuMTggMzIuMDEgMTIwLjE0IDM2LjU5IDExNC43MiAzNi41NCAxMTQuNzUgMzEuOTYgMTEwLjQyIDMxLjkyIDExMC4zNyAzNi41IDEwNC45NSAzNi40NSAxMDQuOTkgMzEuODggMTAwLjY0IDMxLjgzIDEwMC42IDM2LjQxIDk1LjE4IDM2LjM3IDk1LjIyIDMxLjc5IDkwLjg4IDMxLjc1IDkwLjg0IDM2LjMzIDg2LjI2IDM2LjI4IDg2LjIyIDQwLjYyIDkwLjggNDAuNjYgOTAuNzQgNDcuMDQiLz48cG9seWdvbiBjbGFzcz0iY2xzLTQiIHBvaW50cz0iMTI3LjUyIDIzLjI3IDkxLjEyIDIzLjI3IDkxLjEzIDE5LjA5IDg2Ljc5IDE5LjA5IDg2Ljc4IDI3LjYxIDEyNy41MiAyNy42MSAxMjcuNTIgMjMuMjciLz48cG9seWdvbiBjbGFzcz0iY2xzLTQiIHBvaW50cz0iMTY5LjY5IDMyLjI2IDE4Ny4zOCAzMi4yNiAxODcuMzggMjguNjUgMTY5LjY5IDI4LjY1IDE2OS42OSAyNi4xOSAxODkuOTYgMjYuMTkgMTg5Ljk2IDIyLjQ3IDE2OS42OSAyMi40NyAxNjkuNjkgMTkuMDkgMTY0LjMgMTkuMDkgMTY0LjMgMjIuNDcgMTQzLjggMjIuNDcgMTQzLjggMjYuMTkgMTY0LjMgMjYuMTkgMTY0LjMgMjguNjUgMTQ2LjY3IDI4LjY1IDE0Ni42NyAzMi4yNiAxNjQuMyAzMi4yNiAxNjQuMyAzNSAxNDIuODMgMzUgMTQyLjgzIDM4LjczIDE5MS42MiAzOC43MyAxOTEuNjIgMzUgMTY5LjY5IDM1IDE2OS42OSAzMi4yNiIvPjxwYXRoIGNsYXNzPSJjbHMtNCIgZD0iTTI0OCwzNi41NWgtNDAuMTl2MzEuMjhoNS4zOHYtMTIuODhoMi44MXYxMi44OGgxMS41N3YtMy42MWgtNi4xOXYtOS4yN2gxLjM3bDIyLjU5LDEzLjA0LDEuOC0zLjEzLTIuMzEtMS4zM3YtOC41OGgzLjE2di0zLjYxaC0zNC44MXYtMTEuMTloMzQuODF2LTMuNjFabS04LjU0LDIzLjg5bC05LjQ5LTUuNDhoOS40OXY1LjQ4WiIvPjxyZWN0IGNsYXNzPSJjbHMtNCIgeD0iMjE0Ljk0IiB5PSI0My42MyIgd2lkdGg9IjI5Ljk1IiBoZWlnaHQ9IjMuNjEiLz48cGF0aCBjbGFzcz0iY2xzLTQiIGQ9Ik0xODUuNTUsNDQuNDR2LTMuNjFoLTM2LjI1djcuMmgtNS4zMnYzLjYxaDUuMzJ2Ny44NWgzMC44NnY0LjI0aC0xOC41N3YzLjYxaDIzLjk1di03Ljg1aDIuNzF2LTMuNjFoLTIuNzF2LTQuMjRoNC4zNHYtMy42MWgtNC4zNHYtMy41OVptLTUuMzgsMy41OWgtMTEuODRsLTMuNTEtMy41OWgxNS4zNXYzLjU5Wm0tMjUuNDgtMy41OWg1LjI2bC0uMDksLjA5LDMuNDIsMy41aC04LjU5di0zLjU5Wm0wLDcuMmgxMi4xMmw0LjE1LDQuMjRoLTE2LjI3di00LjI0Wm0yNS40OCw0LjI0aC00LjE2bC00LjE1LTQuMjRoOC4zMXY0LjI0WiIvPjxwYXRoIGNsYXNzPSJjbHMtNCIgZD0iTTIzMS43MiwyMy44NGwtLjAzLS4wMmMtMS4zLTEuNTQtMi43MS0yLjM0LTQuMTctMi4zNS0xLjIzLS4wMS0yLjI1LC41NC0yLjk3LDEuMWwtLjg5LTEuNDJjLTEuMy0yLjA3LTIuNzMtMy4xMy00LjI0LTMuMTUtMi41Ny0uMDItNC4xOCwzLjAxLTQuMjEsMy4wN2wtNy42MywxMS42OGgzMS42M2wtNy40OS04LjkxWiIvPjxwYXRoIGNsYXNzPSJjbHMtNCIgZD0iTTI0Ni44MSwzMS4wMWwtNS42Ny05Ljg0Yy0xLjItMi4wOS0yLjU0LTMuMTYtMy45Ny0zLjE3LTIuMzktLjAyLTMuODMsMi44NC0zLjk1LDMuMWwtLjQ0LC43NCw3Ljk3LDkuMThoNi4wNloiLz48cGF0aCBjbGFzcz0iY2xzLTQiIGQ9Ik04NS4xMSw2Ni4zOGwzLjYyLDEuNDVjMS45Mi0yLjc0LDMuOTMtNy4wNCw1LjIzLTEwLjRsLTMuNjItLjkzYy0xLjI5LDMuMzYtMy40MSw3LjQtNS4yMyw5Ljg4WiIvPjxwYXRoIGNsYXNzPSJjbHMtNCIgZD0iTTk4Ljk4LDU3Ljk0Yy42MiwzLjEsMS4wOSw3LjA5LDEuMDksOS40N2wzLjc4LS41N2MtLjA1LTIuMzMtLjYyLTYuMjEtMS4yOS05LjIxbC0zLjU3LC4zMVoiLz48cGF0aCBjbGFzcz0iY2xzLTQiIGQ9Ik0xMDkuNjMsNTcuODRjMS4yOSwzLjA1LDIuNjQsNy4wNCwzLjEsOS40N2wzLjc4LS43OGMtLjUyLTIuNDMtMS45Mi02LjM2LTMuMzYtOS4zMWwtMy41MiwuNjJaIi8+PHBhdGggY2xhc3M9ImNscy00IiBkPSJNMTIwLjI5LDU3LjYzYzEuODYsMy4yMSw0LjE5LDcuNSw1LjE3LDEwLjA5bDMuNzItMS42Yy0xLjE0LTIuNTMtMy41Mi02Ljc4LTUuNDMtOS44OGwtMy40NywxLjRaIi8+PC9nPjxnPjxwYXRoIGNsYXNzPSJjbHMtMyIgZD0iTTU4Ljc1LDM3Ljk4Yy00LjQ2LC4zLTguOTEsMS41Ni0xMy4xOSwzLjc2LTMuMzUsMS43Mi02LjYsNC4wMi05LjY2LDYuODEtMy42NiwzLjM0LTYuMiw2LjYyLTcuNDQsOC4zN2gyOC4zMWMxLjk1LTMuNjQsMi45OC03Ljc0LDIuOTgtMTEuOSwwLTIuNC0uMzMtNC43Ni0xLTcuMDVaIi8+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNjAuNDgsMjMuODloNC40NWMtLjM4LTEuNzMtMS45Mi00Ljc3LTguMDUtNC45OS01LjA3LS4xOC02Ljk0LTIuNjktOS4wOS01LjYtMS41Ny0yLjEyLTMuNDEtNC42LTcuMDItNi45NSwzLjM5LDMuOTcsNy40OSwxMCw5LjQ3LDE3LjU1aDEwLjI0WiIvPjxwYXRoIGNsYXNzPSJjbHMtMiIgZD0iTTM2LjYzLDczLjE3Yy4zOC0yLjE4LDIuMzUtMy4yNywyLjQ0LTMuMzFsLjE2LS4wOCwuMTctLjAzYzEuMzQtLjI3LDIuNjYtLjY0LDMuOTMtMS4xMWwtMS42Ny0yLjkyLS4wMy0uMjNjLS40LTMuMDYsMi4wNi00LjQ1LDMuNDItNC43NmwuNS0uMTEsNS4zMiwzLjY0YzEuNzEtMS40NiwzLjIxLTMuMTMsNC40Ny00Ljk4SDEzLjY2YzEuMjgsMS44NywyLjc5LDMuNTUsNC41Myw1LjAybDUuMzEtMy42MiwuNSwuMTFjMS4zNiwuMzEsMy44MiwxLjcxLDMuNDIsNC43NmwtLjAzLC4yMy0xLjY3LDIuOTJjMS4yNywuNDcsMi41OSwuODQsMy45MywxLjExbC4xNywuMDMsLjE2LC4wOGMuMDgsLjA1LDIuMDYsMS4xMywyLjQ0LDMuMzEsLjE4LDEuMDctLjA1LDIuMTctLjY3LDMuMjksMS44NSwuMTYsMy43NCwuMTYsNS42MSwwLS42NS0xLjE0LS44OS0yLjI2LS43LTMuMzRaIi8+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMzQuNzUsMzEuNzdjLTUuMDIsMC05LjExLDQuMDktOS4xMSw5LjExLDAsLjQ1LC4wNCwuOTEsLjEsMS4zNiwzLjM2LC45OCw2LjQ2LDIuMzIsOS4yMyw0LDIuODEtMi40OCw1Ljc3LTQuNTcsOC44My02LjIxLS40My00LjYxLTQuMzUtOC4yNi05LjA2LTguMjZaIi8+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNDcuODIsMjMuODljLTIuMDYtNy4zMi02LjItMTMuMDktOS40My0xNi43MywxLjg3LDQuNzEsMy45LDExLjQzLDIuOTgsMTYuNzNoNi40NVoiLz48cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zNC43NCw0LjYzYy0xLjg2LDQuMDMtNS41NSwxMy4xMS00LjI0LDE5LjI2aDguNDhjMS4zMS02LjE2LTIuMzktMTUuMjUtNC4yNC0xOS4yNloiLz48cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0yMS42OCwyMy44OWg2LjQ0Yy0uOTItNS4yOSwxLjExLTEyLDIuOTgtMTYuNzItMy4yMiwzLjYyLTcuMzYsOS4zOC05LjQyLDE2LjcyWiIvPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTE5LjI1LDIzLjg5YzIuMS04LDYuNTctMTQuMjgsMTAuMDUtMTguMjEtNC4zMywyLjU0LTYuMzYsNS4yOS04LjA5LDcuNjItMi4xNiwyLjkxLTQuMDIsNS40My05LjA5LDUuNjEtMy4wNCwuMTEtNS4yOSwuOTItNi42NywyLjQyLS44MSwuODgtMS4xOCwxLjg0LTEuMzUsMi41NmgxNS4xNloiLz48cGF0aCBjbGFzcz0iY2xzLTMiIGQ9Ik05LjM2LDQyLjc3Yy0uMDcsLjc0LS4xLDEuNS0uMSwyLjI2LDAsNC4xNiwxLjAzLDguMjYsMi45OCwxMS45aDEzLjM5Yy40MS0uNjUsMy00LjY0LDcuNTUtOS4wNC0yLjY1LTEuNTMtNS41OC0yLjc0LTguNzctMy42bC4zMS0xLjEzaDBsLS4zMSwxLjEyYy02LjcyLTEuODQtMTIuODEtMS42Ny0xNS4wNS0xLjUyWiIvPjxwYXRoIGNsYXNzPSJjbHMtNCIgZD0iTTYzLjc3LDI2Ljc5aDMuNTdjLjMsMCwuNTQtLjIzLC41NS0uNTNsLjA1LTEuMTJjMC0uMTMsLjExLTMuMjEtMi4yNi01Ljc4LTEuOTMtMi4wOS00Ljg2LTMuMjItOC43LTMuMzUtMy42OC0uMTMtNC44MS0xLjY2LTYuODctNC40My0yLjM1LTMuMTctNS41Ni03LjUxLTE0LjI1LTEwLjkzaDBjLS41OS0uMjQtMS4wNC0uMzktMS4wNC0uMzlsLS4xNy0uMDZjLS4wNi0uMDItLjEyLS4wMy0uMTctLjAzLS4wNywwLS4xMywuMDEtLjE5LC4wNGwtLjM5LC4xNWMtOS4yNSwzLjQ1LTEyLjU4LDcuOTUtMTUuMDEsMTEuMjMtMi4wNiwyLjc4LTMuMTksNC4zMS02Ljg3LDQuNDQtMy44NCwuMTMtNi43NywxLjI2LTguNywzLjM1LTIuMzcsMi41Ny0yLjI3LDUuNjUtMi4yNiw1Ljc4bC4wNSwxLjEyYy4wMSwuMywuMjYsLjUzLC41NSwuNTNoMy41N0MxLjgxLDMyLjI1LDAsMzguNTQsMCw0NS4wNWMwLDguMzIsMywxNi4zNSw4LjQ1LDIyLjYyLDUuNCw2LjIxLDEyLjgyLDEwLjI5LDIwLjkxLDExLjUsMS42NiwuMjYsMy4zOSwuMzgsNS4xNCwuMzhzMy40Ny0uMTMsNS4xNy0uMzljOC4wOC0xLjIxLDE1LjUtNS4zLDIwLjg5LTExLjUxLDUuNDQtNi4yNyw4LjQ0LTE0LjMsOC40NC0yMi42MSwwLTYuNTEtMS44LTEyLjgtNS4yMy0xOC4yNlptLTE1Ljk4LTEzLjQ5YzIuMTYsMi45MSw0LjAyLDUuNDMsOS4wOSw1LjYsNi4xMywuMjIsNy42NywzLjI2LDguMDUsNC45OWgtMTQuNjljLTEuOTgtNy41NS02LjA4LTEzLjU3LTkuNDctMTcuNTUsMy42MSwyLjM1LDUuNDQsNC44Myw3LjAyLDYuOTVabS4wMiwxMC41OWgtNi40NWMuOTItNS4zLTEuMTEtMTIuMDItMi45OC0xNi43MywzLjIzLDMuNjQsNy4zNyw5LjQxLDkuNDMsMTYuNzNaTTM0Ljc0LDQuNjNjMS44NSw0LjAxLDUuNTUsMTMuMSw0LjI0LDE5LjI2aC04LjQ4Yy0xLjMxLTYuMTYsMi4zOC0xNS4yNCw0LjI0LTE5LjI2Wm0tNi42MywxOS4yNmgtNi40NGMyLjA2LTcuMzQsNi4yLTEzLjA5LDkuNDItMTYuNzItMS44Nyw0LjcyLTMuODksMTEuNDMtMi45OCwxNi43MlptLTI0LjAzLDBjLjE3LS43MiwuNTQtMS42OSwxLjM1LTIuNTYsMS4zOS0xLjUsMy42My0yLjMyLDYuNjctMi40Miw1LjA3LS4xOCw2Ljk0LTIuNjksOS4wOS01LjYxLDEuNzItMi4zMywzLjc2LTUuMDcsOC4wOS03LjYyLTMuNDgsMy45NC03Ljk1LDEwLjIxLTEwLjA1LDE4LjIxSDQuMDlabTQuNzgsNDMuNDFjLjY2LC43NiwxLjM1LDEuNDksMi4wNywyLjE4LS43Mi0uNjktMS40MS0xLjQyLTIuMDctMi4xOFptMjguNDcsOS4yMWMtMS44NywuMTctMy43NiwuMTctNS42MSwwLC42My0xLjEyLC44Ni0yLjIyLC42Ny0zLjI5LS4zOC0yLjE4LTIuMzUtMy4yNy0yLjQ0LTMuMzFsLS4xNi0uMDgtLjE3LS4wM2MtMS4zNC0uMjctMi42Ni0uNjQtMy45My0xLjExbDEuNjctMi45MiwuMDMtLjIzYy40LTMuMDYtMi4wNi00LjQ1LTMuNDItNC43NmwtLjUtLjExLTUuMzEsMy42MmMtMS43NC0xLjQ3LTMuMjUtMy4xNS00LjUzLTUuMDJINTUuMzRjLTEuMjYsMS44NS0yLjc2LDMuNTItNC40Nyw0Ljk4bC01LjMyLTMuNjQtLjUsLjExYy0xLjM2LC4zMS0zLjgyLDEuNzEtMy40Miw0Ljc2bC4wMywuMjMsMS42NywyLjkyYy0xLjI3LC40Ny0yLjU5LC44NC0zLjkzLDEuMTFsLS4xNywuMDMtLjE2LC4wOGMtLjA4LC4wNS0yLjA2LDEuMTMtMi40NCwzLjMxLS4xOSwxLjA4LC4wNiwyLjIsLjcsMy4zNFptLTQuMTYtMjguNjJjLTQuNTUsNC4zOS03LjE1LDguMzktNy41NSw5LjA0SDEyLjIzYy0xLjk1LTMuNjQtMi45OC03Ljc0LTIuOTgtMTEuOSwwLS43NiwuMDMtMS41MiwuMS0yLjI2LDIuMjUtLjE1LDguMzMtLjMyLDE1LjA1LDEuNTJsLjMxLTEuMTNoMGwtLjMxLDEuMTNjMy4xOCwuODcsNi4xMiwyLjA3LDguNzcsMy42Wm0xLjgtMS42NWMtMi43OC0xLjY4LTUuODgtMy4wMi05LjIzLTQtLjA3LS40NS0uMS0uOTEtLjEtMS4zNiwwLTUuMDIsNC4wOS05LjExLDkuMTEtOS4xMSw0LjcxLDAsOC42MywzLjY1LDkuMDYsOC4yNi0zLjA1LDEuNjQtNi4wMiwzLjczLTguODMsNi4yMVptMTAuNTgtNC41YzQuMjgtMi4yLDguNzMtMy40NywxMy4xOS0zLjc2LC42NiwyLjI4LDEsNC42NSwxLDcuMDUsMCw0LjE2LTEuMDMsOC4yNi0yLjk4LDExLjlIMjguNDVjMS4yNS0xLjc1LDMuNzgtNS4wNCw3LjQ0LTguMzcsMy4wNi0yLjgsNi4zMS01LjA5LDkuNjYtNi44MVptLTUuNjMsMzQuNDNjLS41OS0uNzUtMS4xMy0xLjctLjk5LTIuNTksLjE0LS44NCwuODQtMS40LDEuMTItMS41OSwxLjg3LS4zOCwzLjY5LS45Niw1LjQxLTEuN2wxLjItLjUyLTIuNzUtNC44Yy0uMDUtMS4wNywuNjgtMS41OCwxLjItMS44MWw1Ljg2LDQsLjY4LS41NGMyLjc2LTIuMTksNS4wNS00Ljg2LDYuOC03LjkyLDIuMzctNC4xNCwzLjYzLTguODcsMy42My0xMy42OCwwLTIuOTQtLjQ2LTUuODUtMS4zNy04LjYzbC0uMjYtLjgxaC0uOWMtNC41OSwuMTgtOS4xNCwxLjMtMTMuNTIsMy4zMi0uOTQtNS4zNy01LjY3LTkuNDktMTEuMjgtOS40OS02LjMyLDAtMTEuNDUsNS4xNC0xMS40NSwxMS40NSwwLC4yNCwwLC40OCwuMDIsLjcyLTguMTctMS44OS0xNC44Ny0xLjExLTE1LjE3LTEuMDhsLS45LC4xMS0uMTIsLjljLS4xNSwxLjE0LS4yMiwyLjMyLS4yMiwzLjQ5LDAsNC44LDEuMjUsOS41MiwzLjYxLDEzLjY1LDEuNzYsMy4wOSw0LjA3LDUuNzcsNi44Nyw3Ljk5bC42OCwuNTMsNS44NC0zLjk4Yy41MiwuMjMsMS4yNCwuNzUsMS4yLDEuODFsLTIuNzUsNC44LDEuMiwuNTJjMS43MywuNzUsMy41NSwxLjMyLDUuNDEsMS43LC4yOSwuMiwuOTksLjc1LDEuMTMsMS41OSwuMTQsLjg3LS4zNywxLjgtLjk1LDIuNTQtMTUuMDEtMi41Ni0yNi4yNS0xNS44My0yNi4yNS0zMS4xNCwwLTYuODYsMi4xNS0xMy4zNSw2LjIyLTE4LjgxSDU5Ljg5YzQuMDYsNS40Nyw2LjIyLDExLjk2LDYuMjIsMTguODEsMCwxNS4yOC0xMS4yMSwyOC41My0yNi4xOCwzMS4xM1oiLz48L2c+PC9zdmc+" alt="無毒農">
+  </a>
+  <nav class="gox-breadcrumb">
+    <span>網頁管理</span>
+    <span class="sep">&gt;</span>
+    <strong>產品列表小幫手</strong>
+  </nav>
+  <div class="gox-header-right">
+    <span class="gox-user">管理員</span>
+    <button type="button" class="gox-icon-btn">登出</button>
+  </div>
+</header>
+
+<div class="gox-body">
+<aside class="gox-sidebar">
+  <a href="#" class="gox-menu-item" style="text-decoration:none;color:inherit;"><span class="gox-arrow">▶</span><span class="label">商品管理</span></a>
+  <a href="#" class="gox-menu-item" style="text-decoration:none;color:inherit;"><span class="gox-arrow">▶</span><span class="label">訂單管理</span></a>
+  <div class="gox-menu-group is-open"><button type="button" class="gox-menu-title"><span class="gox-arrow">▼</span><span>網頁管理</span></button><div class="gox-menu-children"><a href="#" class="gox-menu-child ">活動LDP管理</a><a href="#" class="gox-menu-child ">彈跳視窗管理</a><a href="assistant-list(new).html" class="gox-menu-child is-active">產品列表小幫手</a></div></div>
+  <a href="#" class="gox-menu-item" style="text-decoration:none;color:inherit;"><span class="gox-arrow">▶</span><span class="label">活動管理</span></a>
+  <a href="#" class="gox-menu-item" style="text-decoration:none;color:inherit;"><span class="gox-arrow">▶</span><span class="label">等家寶寶</span></a>
+</aside>
+
+<main class="gox-content">
+<style>
+/* ===== 正式站的 Bootstrap 元件（只抽按鈕／標籤／表單，來源見註解） ===== */
+/* 來源：\Scripts\plugin\bootstrap\css\bootstrap.css（140 條） */
+blockquote.pull-right{padding-right: 15px;
+        padding-left: 0;
+        text-align: right;
+        border-right: 5px solid #eee;
+        border-left: 0;}
+blockquote.pull-right footer:before,blockquote.pull-right small:before,blockquote.pull-right .small:before{content: '';}
+blockquote.pull-right footer:after,blockquote.pull-right small:after,blockquote.pull-right .small:after{content: '\00A0 \2014';}
+.form-control{display: block;
+    width: 100%;
+    height: 34px;
+    padding: 6px 12px;
+    font-size: 14px;
+    line-height: 1.42857143;
+    color: #555;
+    background-color: #fff;
+    background-image: none;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    -webkit-box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
+    -webkit-transition: border-color ease-in-out .15s, box-shadow ease-in-out .15s;
+    transition: border-color ease-in-out .15s, box-shadow ease-in-out .15s;}
+.form-control:focus{border-color: #66afe9;
+        outline: 0;
+        -webkit-box-shadow: inset 0 1px 1px rgba(0,0,0,.075), 0 0 8px rgba(102, 175, 233, .6);
+        box-shadow: inset 0 1px 1px rgba(0,0,0,.075), 0 0 8px rgba(102, 175, 233, .6);}
+.form-control::-moz-placeholder{color: #999;
+        opacity: 1;}
+.form-control:-ms-input-placeholder{color: #999;}
+.form-control::-webkit-input-placeholder{color: #999;}
+.form-control[disabled],.form-control[readonly],fieldset[disabled] .form-control{cursor: not-allowed;
+        background-color: #eee;
+        opacity: 1;}
+textarea.form-control{height: auto;}
+.has-feedback .form-control{padding-right: 42.5px;}
+.has-success .form-control{border-color: #3c763d;
+    -webkit-box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);}
+.has-success .form-control:focus{border-color: #2b542c;
+        -webkit-box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075), 0 0 6px #67b168;
+        box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075), 0 0 6px #67b168;}
+.has-warning .form-control{border-color: #8a6d3b;
+    -webkit-box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);}
+.has-warning .form-control:focus{border-color: #66512c;
+        -webkit-box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075), 0 0 6px #c0a16b;
+        box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075), 0 0 6px #c0a16b;}
+.has-error .form-control{border-color: #a94442;
+    -webkit-box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);}
+.has-error .form-control:focus{border-color: #843534;
+        -webkit-box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075), 0 0 6px #ce8483;
+        box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075), 0 0 6px #ce8483;}
+.btn{display: inline-block;
+    padding: 6px 12px;
+    margin-bottom: 0;
+    font-size: 14px;
+    font-weight: normal;
+    line-height: 1.42857143;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: middle;
+    cursor: pointer;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    background-image: none;
+    border: 1px solid transparent;
+    border-radius: 4px;}
+.btn:focus,.btn:active:focus,.btn.active:focus{outline: thin dotted;
+        outline: 5px auto -webkit-focus-ring-color;
+        outline-offset: -2px;}
+.btn:hover,.btn:focus{color: #333;
+        text-decoration: none;}
+.btn:active,.btn.active{background-image: none;
+        outline: 0;
+        -webkit-box-shadow: inset 0 3px 5px rgba(0, 0, 0, .125);
+        box-shadow: inset 0 3px 5px rgba(0, 0, 0, .125);}
+.btn.disabled,.btn[disabled],fieldset[disabled] .btn{pointer-events: none;
+        cursor: not-allowed;
+        filter: alpha(opacity=65);
+        -webkit-box-shadow: none;
+        box-shadow: none;
+        opacity: .65;}
+.btn-default{color: #333;
+    background-color: #fff;
+    border-color: #ccc;}
+.btn-default:hover,.btn-default:focus,.btn-default:active,.btn-default.active,.open .dropdown-toggle.btn-default{color: #333;
+        background-color: #ebebeb;
+        border-color: #adadad;}
+.btn-default:active,.btn-default.active,.open .dropdown-toggle.btn-default{background-image: none;}
+.btn-default.disabled,.btn-default[disabled],fieldset[disabled] .btn-default,.btn-default.disabled:hover,.btn-default[disabled]:hover,fieldset[disabled] .btn-default:hover,.btn-default.disabled:focus,.btn-default[disabled]:focus,fieldset[disabled] .btn-default:focus,.btn-default.disabled:active,.btn-default[disabled]:active,fieldset[disabled] .btn-default:active,.btn-default.disabled.active,.btn-default[disabled].active,fieldset[disabled] .btn-default.active{background-color: #fff;
+        border-color: #ccc;}
+.btn-default .badge{color: #fff;
+        background-color: #333;}
+.btn-primary{color: #fff;
+    background-color: #428bca;
+    border-color: #357ebd;}
+.btn-primary:hover,.btn-primary:focus,.btn-primary:active,.btn-primary.active,.open .dropdown-toggle.btn-primary{color: #fff;
+        background-color: #3276b1;
+        border-color: #285e8e;}
+.btn-primary:active,.btn-primary.active,.open .dropdown-toggle.btn-primary{background-image: none;}
+.btn-primary.disabled,.btn-primary[disabled],fieldset[disabled] .btn-primary,.btn-primary.disabled:hover,.btn-primary[disabled]:hover,fieldset[disabled] .btn-primary:hover,.btn-primary.disabled:focus,.btn-primary[disabled]:focus,fieldset[disabled] .btn-primary:focus,.btn-primary.disabled:active,.btn-primary[disabled]:active,fieldset[disabled] .btn-primary:active,.btn-primary.disabled.active,.btn-primary[disabled].active,fieldset[disabled] .btn-primary.active{background-color: #428bca;
+        border-color: #357ebd;}
+.btn-primary .badge{color: #428bca;
+        background-color: #fff;}
+.btn-success{color: #fff;
+    background-color: #5cb85c;
+    border-color: #4cae4c;}
+.btn-success:hover,.btn-success:focus,.btn-success:active,.btn-success.active,.open .dropdown-toggle.btn-success{color: #fff;
+        background-color: #47a447;
+        border-color: #398439;}
+.btn-success:active,.btn-success.active,.open .dropdown-toggle.btn-success{background-image: none;}
+.btn-success.disabled,.btn-success[disabled],fieldset[disabled] .btn-success,.btn-success.disabled:hover,.btn-success[disabled]:hover,fieldset[disabled] .btn-success:hover,.btn-success.disabled:focus,.btn-success[disabled]:focus,fieldset[disabled] .btn-success:focus,.btn-success.disabled:active,.btn-success[disabled]:active,fieldset[disabled] .btn-success:active,.btn-success.disabled.active,.btn-success[disabled].active,fieldset[disabled] .btn-success.active{background-color: #5cb85c;
+        border-color: #4cae4c;}
+.btn-success .badge{color: #5cb85c;
+        background-color: #fff;}
+.btn-info{color: #fff;
+    background-color: #5bc0de;
+    border-color: #46b8da;}
+.btn-info:hover,.btn-info:focus,.btn-info:active,.btn-info.active,.open .dropdown-toggle.btn-info{color: #fff;
+        background-color: #39b3d7;
+        border-color: #269abc;}
+.btn-info:active,.btn-info.active,.open .dropdown-toggle.btn-info{background-image: none;}
+.btn-info.disabled,.btn-info[disabled],fieldset[disabled] .btn-info,.btn-info.disabled:hover,.btn-info[disabled]:hover,fieldset[disabled] .btn-info:hover,.btn-info.disabled:focus,.btn-info[disabled]:focus,fieldset[disabled] .btn-info:focus,.btn-info.disabled:active,.btn-info[disabled]:active,fieldset[disabled] .btn-info:active,.btn-info.disabled.active,.btn-info[disabled].active,fieldset[disabled] .btn-info.active{background-color: #5bc0de;
+        border-color: #46b8da;}
+.btn-info .badge{color: #5bc0de;
+        background-color: #fff;}
+.btn-warning{color: #fff;
+    background-color: #f0ad4e;
+    border-color: #eea236;}
+.btn-warning:hover,.btn-warning:focus,.btn-warning:active,.btn-warning.active,.open .dropdown-toggle.btn-warning{color: #fff;
+        background-color: #ed9c28;
+        border-color: #d58512;}
+.btn-warning:active,.btn-warning.active,.open .dropdown-toggle.btn-warning{background-image: none;}
+.btn-warning.disabled,.btn-warning[disabled],fieldset[disabled] .btn-warning,.btn-warning.disabled:hover,.btn-warning[disabled]:hover,fieldset[disabled] .btn-warning:hover,.btn-warning.disabled:focus,.btn-warning[disabled]:focus,fieldset[disabled] .btn-warning:focus,.btn-warning.disabled:active,.btn-warning[disabled]:active,fieldset[disabled] .btn-warning:active,.btn-warning.disabled.active,.btn-warning[disabled].active,fieldset[disabled] .btn-warning.active{background-color: #f0ad4e;
+        border-color: #eea236;}
+.btn-warning .badge{color: #f0ad4e;
+        background-color: #fff;}
+.btn-danger{color: #fff;
+    background-color: #d9534f;
+    border-color: #d43f3a;}
+.btn-danger:hover,.btn-danger:focus,.btn-danger:active,.btn-danger.active,.open .dropdown-toggle.btn-danger{color: #fff;
+        background-color: #d2322d;
+        border-color: #ac2925;}
+.btn-danger:active,.btn-danger.active,.open .dropdown-toggle.btn-danger{background-image: none;}
+.btn-danger.disabled,.btn-danger[disabled],fieldset[disabled] .btn-danger,.btn-danger.disabled:hover,.btn-danger[disabled]:hover,fieldset[disabled] .btn-danger:hover,.btn-danger.disabled:focus,.btn-danger[disabled]:focus,fieldset[disabled] .btn-danger:focus,.btn-danger.disabled:active,.btn-danger[disabled]:active,fieldset[disabled] .btn-danger:active,.btn-danger.disabled.active,.btn-danger[disabled].active,fieldset[disabled] .btn-danger.active{background-color: #d9534f;
+        border-color: #d43f3a;}
+.btn-danger .badge{color: #d9534f;
+        background-color: #fff;}
+.btn-group-lg > .btn{padding: 10px 16px;
+    font-size: 18px;
+    line-height: 1.33;
+    border-radius: 6px;}
+.btn-sm,.btn-group-sm > .btn{padding: 5px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    border-radius: 3px;}
+.btn-xs,.btn-group-xs > .btn{padding: 1px 5px;
+    font-size: 12px;
+    line-height: 1.5;
+    border-radius: 3px;}
+.btn-block{display: block;
+    width: 100%;
+    padding-right: 0;
+    padding-left: 0;}
+.btn-block + .btn-block{margin-top: 5px;}
+input[type="submit"].btn-block,input[type="reset"].btn-block,input[type="button"].btn-block{width: 100%;}
+.dropdown-menu.pull-right{right: 0;
+        left: auto;}
+.pull-right > .dropdown-menu{right: 0;
+    left: auto;}
+.btn-group > .btn,.btn-group-vertical > .btn{position: relative;
+        float: left;}
+.btn-group > .btn:hover,.btn-group-vertical > .btn:hover,.btn-group > .btn:focus,.btn-group-vertical > .btn:focus,.btn-group > .btn:active,.btn-group-vertical > .btn:active,.btn-group > .btn.active,.btn-group-vertical > .btn.active{z-index: 2;}
+.btn-group > .btn:focus,.btn-group-vertical > .btn:focus{outline: none;}
+.btn-group .btn + .btn,.btn-group .btn + .btn-group,.btn-group .btn-group + .btn{margin-left: -1px;}
+.btn-toolbar > .btn{margin-left: 5px;}
+.btn-group > .btn:not(:first-child):not(:last-child):not(.dropdown-toggle){border-radius: 0;}
+.btn-group > .btn:first-child{margin-left: 0;}
+.btn-group > .btn:first-child:not(:last-child):not(.dropdown-toggle){border-top-right-radius: 0;
+        border-bottom-right-radius: 0;}
+.btn-group > .btn:last-child:not(:first-child){border-top-left-radius: 0;
+    border-bottom-left-radius: 0;}
+.btn-group > .btn-group:not(:first-child):not(:last-child) > .btn{border-radius: 0;}
+.btn-group > .btn-group:first-child > .btn:last-child{border-top-right-radius: 0;
+        border-bottom-right-radius: 0;}
+.btn-group > .btn-group:last-child > .btn:first-child{border-top-left-radius: 0;
+        border-bottom-left-radius: 0;}
+.btn-group > .btn + .dropdown-toggle{padding-right: 8px;
+    padding-left: 8px;}
+.btn .caret{margin-left: 0;}
+.btn-group-vertical > .btn,.btn-group-vertical > .btn-group > .btn{display: block;
+    float: none;
+    width: 100%;
+    max-width: 100%;}
+.btn-group-vertical > .btn-group > .btn{float: none;}
+.btn-group-vertical > .btn + .btn,.btn-group-vertical > .btn + .btn-group,.btn-group-vertical > .btn-group + .btn{margin-top: -1px;
+        margin-left: 0;}
+.btn-group-vertical > .btn:not(:first-child):not(:last-child){border-radius: 0;}
+.btn-group-vertical > .btn:first-child:not(:last-child){border-top-right-radius: 4px;
+        border-bottom-right-radius: 0;
+        border-bottom-left-radius: 0;}
+.btn-group-vertical > .btn:last-child:not(:first-child){border-top-left-radius: 0;
+        border-top-right-radius: 0;
+        border-bottom-left-radius: 4px;}
+.btn-group-vertical > .btn-group:not(:first-child):not(:last-child) > .btn{border-radius: 0;}
+.btn-group-vertical > .btn-group:first-child:not(:last-child) > .btn:last-child{border-bottom-right-radius: 0;
+        border-bottom-left-radius: 0;}
+.btn-group-vertical > .btn-group:last-child:not(:first-child) > .btn:first-child{border-top-left-radius: 0;
+        border-top-right-radius: 0;}
+.btn-group-justified > .btn{display: table-cell;
+        float: none;
+        width: 1%;}
+.btn-group-justified > .btn-group .btn{width: 100%;}
+[data-toggle="buttons"] > .btn > input[type="radio"],[data-toggle="buttons"] > .btn > input[type="checkbox"]{display: none;}
+.input-group .form-control{position: relative;
+        z-index: 2;
+        float: left;
+        width: 100%;
+        margin-bottom: 0;}
+.input-group-lg > .form-control,.input-group-lg > .input-group-btn > .btn{height: 46px;
+    padding: 10px 16px;
+    font-size: 18px;
+    line-height: 1.33;
+    border-radius: 6px;}
+select.input-group-lg > .form-control,select.input-group-lg > .input-group-btn > .btn{height: 46px;
+    line-height: 46px;}
+textarea.input-group-lg > .form-control,textarea.input-group-lg > .input-group-btn > .btn,select[multiple].input-group-lg > .form-control,select[multiple].input-group-lg > .input-group-btn > .btn{height: auto;}
+.input-group-sm > .form-control,.input-group-sm > .input-group-btn > .btn{height: 30px;
+    padding: 5px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    border-radius: 3px;}
+select.input-group-sm > .form-control,select.input-group-sm > .input-group-btn > .btn{height: 30px;
+    line-height: 30px;}
+textarea.input-group-sm > .form-control,textarea.input-group-sm > .input-group-btn > .btn,select[multiple].input-group-sm > .form-control,select[multiple].input-group-sm > .input-group-btn > .btn{height: auto;}
+.input-group .form-control{display: table-cell;}
+.input-group .form-control:not(:first-child):not(:last-child){border-radius: 0;}
+.input-group .form-control:first-child,.input-group-btn:first-child > .btn,.input-group-btn:first-child > .btn-group > .btn,.input-group-btn:last-child > .btn:not(:last-child):not(.dropdown-toggle),.input-group-btn:last-child > .btn-group:not(:last-child) > .btn{border-top-right-radius: 0;
+        border-bottom-right-radius: 0;}
+.input-group .form-control:last-child,.input-group-btn:last-child > .btn,.input-group-btn:last-child > .btn-group > .btn,.input-group-btn:first-child > .btn:not(:first-child),.input-group-btn:first-child > .btn-group:not(:first-child) > .btn{border-top-left-radius: 0;
+        border-bottom-left-radius: 0;}
+.input-group-btn > .btn{position: relative;}
+.input-group-btn > .btn + .btn{margin-left: -1px;}
+.input-group-btn > .btn:hover,.input-group-btn > .btn:focus,.input-group-btn > .btn:active{z-index: 2;}
+.input-group-btn:first-child > .btn{margin-right: -1px;}
+.input-group-btn:last-child > .btn{margin-left: -1px;}
+.navbar-btn.btn-sm{margin-top: 10px;
+        margin-bottom: 10px;}
+.navbar-btn.btn-xs{margin-top: 14px;
+        margin-bottom: 14px;}
+.label{display: inline;
+    padding: .2em .6em .3em;
+    font-size: 75%;
+    font-weight: bold;
+    line-height: 1;
+    color: #fff;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: baseline;
+    border-radius: .25em;}
+.label[href]:hover,.label[href]:focus{color: #fff;
+        text-decoration: none;
+        cursor: pointer;}
+.label:empty{display: none;}
+.btn .label{position: relative;
+    top: -1px;}
+.label-success{background-color: #5cb85c;}
+.label-success[href]:hover,.label-success[href]:focus{background-color: #449d44;}
+.label-info{background-color: #5bc0de;}
+.label-info[href]:hover,.label-info[href]:focus{background-color: #31b0d5;}
+.label-warning{background-color: #f0ad4e;}
+.label-warning[href]:hover,.label-warning[href]:focus{background-color: #ec971f;}
+.label-danger{background-color: #d9534f;}
+.label-danger[href]:hover,.label-danger[href]:focus{background-color: #c9302c;}
+.btn .badge{position: relative;
+    top: -1px;}
+.btn-xs .badge{top: 0;
+    padding: 1px 5px;}
+.alert{padding: 15px;
+    margin-bottom: 20px;
+    border: 1px solid transparent;
+    border-radius: 4px;}
+.alert h4{margin-top: 0;
+        color: inherit;}
+.alert .alert-link{font-weight: bold;}
+.alert > p,.alert > ul{margin-bottom: 0;}
+.alert > p + p{margin-top: 5px;}
+.alert-success{color: #3c763d;
+    background-color: #dff0d8;
+    border-color: #d6e9c6;}
+.alert-success hr{border-top-color: #c9e2b3;}
+.alert-success .alert-link{color: #2b542c;}
+.alert-warning{color: #8a6d3b;
+    background-color: #fcf8e3;
+    border-color: #faebcc;}
+.alert-warning hr{border-top-color: #f7e1b5;}
+.alert-warning .alert-link{color: #66512c;}
+.alert-danger{color: #a94442;
+    background-color: #f2dede;
+    border-color: #ebccd1;}
+.alert-danger hr{border-top-color: #e4b9c0;}
+.alert-danger .alert-link{color: #843534;}
+.media > .pull-right{margin-left: 10px;}
+.modal-footer .btn + .btn{margin-bottom: 0;
+        margin-left: 5px;}
+.modal-footer .btn-group .btn + .btn{margin-left: -1px;}
+.modal-footer .btn-block + .btn-block{margin-left: 0;}
+.carousel-caption .btn{text-shadow: none;}
+.clearfix:before,.clearfix:after{display: table;
+    content: " ";}
+.clearfix:after{clear: both;}
+.pull-right{float: right !important;}
+/* 來源：\Content\Admin\Bucket\bootstrap-reset.css（22 條） */
+.label{padding: 0.5em 0.8em;}
+.label-success{background-color: #A9D86E;}
+.label-info{background-color: #8175c7;}
+.label-warning{background-color: #FCB322;}
+.label-danger{background-color: #FF6C60;}
+.form-control{border: 1px solid #e2e2e4;
+    box-shadow: none;
+    color: #c2c2c2;}
+.form-control:focus{border: 1px solid #00A8B3;
+    box-shadow: none;}
+.btn-default{background-color: #c7cbd6;
+    border-color: #c7cbd6;
+    color: #fff;}
+.btn-default:hover,.btn-default:focus,.btn-default:active,.btn-default.active,.open .dropdown-toggle.btn-default{background-color: #b0b5b9;
+    border-color: #b0b5b9;
+    color: #fff;}
+.btn-primary{background-color: #1fb5ad;
+    border-color: #1fb5ad;
+    color: #FFFFFF;}
+.btn-primary:hover,.btn-primary:focus,.btn-primary:active,.btn-primary.active,.open .dropdown-toggle.btn-primary{background-color: #1ca59e;
+    border-color: #1ca59e;
+    color: #FFFFFF;}
+.btn-success{background-color: #95b75d;
+    border-color: #95b75d;
+    color: #FFFFFF;}
+.btn-success:hover,.btn-success:focus,.btn-success:active,.btn-success.active,.open .dropdown-toggle.btn-success{background-color: #88a755;
+    border-color: #88a755;
+    color: #FFFFFF;}
+.btn-info{background-color: #57c8f1;
+    border-color: #57c8f1;
+    color: #FFFFFF;}
+.btn-info:hover,.btn-info:focus,.btn-info:active,.btn-info.active,.open .dropdown-toggle.btn-info{background-color: #53bee6;
+    border-color: #53BEE6;
+    color: #FFFFFF;}
+.btn-warning{background-color: #f3c022;
+    border-color: #f3c022;
+    color: #FFFFFF;}
+.btn-warning:hover,.btn-warning:focus,.btn-warning:active,.btn-warning.active,.open .dropdown-toggle.btn-warning{background-color: #e4ba00;
+    border-color: #e4ba00;
+    color: #FFFFFF;}
+.btn-danger{background-color: #fa8564;
+    border-color: #fa8564;
+    color: #FFFFFF;}
+.btn-danger:hover,.btn-danger:focus,.btn-danger:active,.btn-danger.active,.open .dropdown-toggle.btn-danger{background-color: #ec6459;
+    border-color: #ec6459;
+    color: #FFFFFF;}
+.btn:active,.btn.active{box-shadow: none;}
+.alert-success,.alert-danger,.alert-warning{border: none;}
+.has-success .form-control:focus,.has-error .form-control:focus,.has-warning .form-control:focus{box-shadow: none;}
+/* 來源：\Content\Admin\Bucket\style.css（30 條） */
+.form-signin .form-control{position: relative;
+        font-size: 16px;
+        height: auto;
+        padding: 10px;
+        -webkit-box-sizing: border-box;
+        -moz-box-sizing: border-box;
+        box-sizing: border-box;}
+.form-signin .form-control:focus{z-index: 2;}
+.user-login-info .form-control:last-child{margin-bottom: 0 !important;}
+.notify-row .notification span.label{display: inline-block;
+    height: 21px;
+    padding: 5px;
+    width: 22px;
+    font-size: 12px;
+    margin-right: 10px;}
+.dropdown-menu.extended .alert{margin-bottom: 10px;}
+.time-show .btn{width: 150px;}
+ul.inbox-nav li a span.label{margin-top: 13px;}
+.mail-option .btn-group a.btn{border: 1px solid #e7e7e7;
+            padding: 5px 10px;
+            display: inline-block;
+            background: #fcfcfc;
+            color: #afafaf;
+            border-radius: 3px !important;
+            -webkit-border-radius: 3px !important;}
+.btn.btn-info.dropdown-toggle{border-left: 1px solid #1fadea;}
+.add-on .btn{padding: 9px;}
+.spinner-buttons.btn-group-vertical .btn{height: 17px;
+    margin: 0;
+    padding-left: 6px;
+    padding-right: 6px;
+    text-align: center;
+    width: 22px;}
+.spinner-buttons.btn-group-vertical .btn i{margin-top: -3px;}
+.spinner-buttons.btn-group-vertical .btn:first-child{border-radius: 0 4px 0 0 !important;
+        -webkit-border-radius: 0 4px 0 0 !important;}
+.spinner-buttons.btn-group-vertical .btn:last-child{border-radius: 0 0 4px !important;
+        -webkit-border-radius: 0 0 4px !important;}
+.wysihtml5-toolbar .btn-default{background: #fff;
+    color: #757575;}
+.most-popular .price-actions .btn{background: #1fb5ad !important;
+        cursor: pointer;}
+.pricing-table .price-actions .btn{border-radius: 5px;
+    -moz-border-radius: 5px;
+    -webkit-border-radius: 5px;
+    background: #7d7d7d;
+    color: #fff;
+    border: none;
+    box-shadow: none;
+    text-shadow: none;
+    padding: 10px 20px;
+    cursor: pointer;}
+.alert-danger .alert-icon{background-color: #fcb1ae;}
+.alert-success .alert-icon{background-color: #98d7ad;}
+.alert-warning .alert-icon{background-color: #ffe699;}
+.alert-danger .notification-info a{color: #fb6f6b;}
+.alert-success .notification-info a{color: #42b663;}
+.alert-warning .notification-info a{color: #e6cb76;}
+.alert-danger.bucket-notification{background-color: #fef3f2;}
+.alert-success.bucket-notification{background-color: #eef8f8;}
+.alert-warning.bucket-notification{background-color: #fff7e1;}
+.pull-right.top-menu .dropdown-menu:after,.pull-right.top-menu .dropdown-menu:before{bottom: 100%;
+    left: 90%;
+    border: solid transparent;
+    content: " ";
+    height: 0;
+    width: 0;
+    position: absolute;
+    pointer-events: none;}
+.pull-right.top-menu .dropdown-menu:after{border-color: rgba(255,255,255,0);
+    border-bottom-color: #ffffff;
+    border-width: 7px;
+    margin-left: -7px;}
+.pull-right.top-menu .dropdown-menu:before{border-color: rgba(238,238,238,0);
+    border-bottom-color: #eeeeee;
+    border-width: 8px;
+    margin-left: -8px;}
+.layout-option li .btn{border-radius: 3px;
+        font-size: 12px;
+        padding: 3px 10px;
+        margin-right: 5px;}
+/* ===== 圖示字型替代（demo 專用） ===== */
+
+.fa{ font-style:normal; font-weight:normal; }
+.fa-check::before,.fa-check-circle::before{ content:"\2713"; }
+.fa-times::before{ content:"\2715"; }
+.fa-exclamation-triangle::before{ content:"\FF01"; }
+.fa-plus::before{ content:"\FF0B"; }
+.fa:not(.fa-check):not(.fa-check-circle):not(.fa-times):not(.fa-exclamation-triangle):not(.fa-plus){ display:none; }
+
+/* ===== 正式站既有樣式：HuashanCRM/Areas/GoX/Content/ActivityPage.css（原樣內嵌，demo 不改） ===== */
+/* 活動頁管理後台 scoped 樣式（Bootstrap 3 + Bucket 淺色主題之上疊加）
+   所有規則收斂在 .ap-admin 命名空間下，避免污染共用後台。 */
+.ap-admin,
+.ap-modal-overlay {
+    --ap-fg: #2b2b2b;
+    --ap-muted: #8a94a6;
+    --ap-border: #e3e7ee;
+    --ap-bg-soft: #f6f8fa;
+    --ap-green: #1b7a33;
+    --ap-green-bg: #e7f6ec;
+    --ap-amber: #8a6d1f;
+    --ap-amber-bg: #fbf3d9;
+    --ap-danger: #c0392b;
+    --ap-danger-bg: #fbe9e7;
+}
+.ap-admin {
+    color: var(--ap-fg);
+}
+
+/* 頁首 */
+.ap-pageheader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.ap-pageheader h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+/* 工具列（篩選 + 搜尋） */
+.ap-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+.ap-tabs {
+    display: inline-flex;
+    border: 1px solid var(--ap-border);
+    border-radius: 999px;
+    overflow: hidden;
+    background: #fff;
+}
+.ap-tab {
+    padding: 6px 16px;
+    border: 0;
+    background: transparent;
+    color: #5a6472;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+}
+.ap-tab + .ap-tab {
+    border-left: 1px solid var(--ap-border);
+}
+.ap-tab:hover {
+    background: var(--ap-bg-soft);
+}
+.ap-tab.active {
+    background: var(--ap-green);
+    color: #fff;
+}
+.ap-search {
+    flex: 1;
+    min-width: 200px;
+    max-width: 360px;
+    position: relative;
+}
+.ap-search input {
+    width: 100%;
+    height: 34px;
+    padding: 6px 12px 6px 32px;
+    border: 1px solid var(--ap-border);
+    border-radius: 6px;
+    font-size: 13px;
+}
+.ap-search .fa {
+    position: absolute;
+    left: 11px;
+    top: 10px;
+    color: var(--ap-muted);
+}
+
+/* 表格 */
+.ap-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--ap-border);
+    border-radius: 8px;
+    background: #fff;
+}
+.ap-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin: 0;
+}
+.ap-table th {
+    text-align: left;
+    padding: 10px 14px;
+    background: var(--ap-bg-soft);
+    color: var(--ap-muted);
+    font-weight: 600;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--ap-border);
+}
+.ap-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #eef1f5;
+    vertical-align: middle;
+}
+.ap-table tbody tr {
+    transition: background .15s ease;
+}
+.ap-table tbody tr:hover {
+    background: #f9fbfd;
+}
+.ap-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+.ap-title {
+    font-weight: 600;
+    color: var(--ap-fg);
+}
+.ap-slug {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: #6b7280;
+}
+.ap-actions {
+    white-space: nowrap;
+}
+.ap-empty {
+    padding: 40px 16px;
+    text-align: center;
+    color: var(--ap-muted);
+}
+.ap-row-hidden {
+    display: none !important;
+}
+
+/* 狀態 pill */
+.ap-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    line-height: 1.6;
+}
+.ap-pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.ap-pill--published {
+    color: var(--ap-green);
+    background: var(--ap-green-bg);
+}
+.ap-pill--draft {
+    color: #6b7280;
+    background: #eef1f5;
+}
+
+/* 審查 badge */
+.ap-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    padding: 2px 9px;
+    border-radius: 6px;
+    white-space: nowrap;
+    line-height: 1.6;
+}
+.ap-badge--pass {
+    color: var(--ap-green);
+    background: var(--ap-green-bg);
+}
+.ap-badge--block {
+    color: var(--ap-danger);
+    background: var(--ap-danger-bg);
+}
+.ap-badge--none {
+    color: var(--ap-muted);
+    background: #f0f2f5;
+}
+
+/* 下一步動作列（狀態導向） */
+.ap-nextstep {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-radius: 8px;
+    margin: 0 0 14px;
+}
+.ap-nextstep > .fa {
+    font-size: 18px;
+    line-height: 1.5;
+}
+.ap-nextstep__title {
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+.ap-nextstep__desc {
+    font-size: 13px;
+    opacity: .92;
+}
+.ap-nextstep--blocked {
+    background: #fbe9e7;
+    color: #8a2b20;
+}
+.ap-nextstep--ready {
+    background: var(--ap-green-bg);
+    color: #1b5e2a;
+}
+.ap-nextstep--published {
+    background: #e8f1fb;
+    color: #1c4e80;
+}
+.ap-nextstep--neutral {
+    background: var(--ap-bg-soft);
+    color: #5a6472;
+}
+
+/* 修正指引 */
+.ap-hint {
+    background: #fff8e1;
+    border: 1px solid #f0e0a8;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: #6b5a1f;
+    margin: 0 0 12px;
+}
+.ap-hint code {
+    background: rgba(0, 0, 0, .05);
+    color: inherit;
+}
+
+/* Detail 兩欄工作區 */
+.ap-detail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.ap-detail-head h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+}
+.ap-detail-head h2 .ap-slug {
+    font-size: 13px;
+    margin-left: 8px;
+    font-weight: 400;
+}
+.ap-detail-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+}
+.ap-detail-main {
+    flex: 1 1 58%;
+    min-width: 320px;
+    position: sticky;
+    top: 16px;
+}
+.ap-detail-rail {
+    flex: 1 1 300px;
+    min-width: 280px;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* 卡片 */
+.ap-card {
+    border: 1px solid var(--ap-border);
+    border-radius: 10px;
+    background: #fff;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+}
+.ap-card__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--ap-border);
+    background: var(--ap-bg-soft);
+    font-weight: 600;
+    font-size: 13px;
+    color: #5a6472;
+}
+.ap-card__head .grow {
+    flex: 1;
+}
+.ap-card__head .ap-pill,
+.ap-card__head .ap-badge {
+    font-weight: 400;
+    margin-left: auto;
+}
+.ap-card__body {
+    padding: 18px;
+}
+/* 卡內表格：滿版貼齊卡邊，不重複邊框 */
+.ap-card__table {
+    overflow-x: auto;
+}
+.ap-card__table .ap-table th:first-child,
+.ap-card__table .ap-table td:first-child {
+    padding-left: 18px;
+}
+.ap-card__table .ap-table th:last-child,
+.ap-card__table .ap-table td:last-child {
+    padding-right: 18px;
+}
+
+/* 預覽面板（主角） */
+.ap-preview {
+    border: 1px solid var(--ap-border);
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+}
+.ap-preview__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--ap-border);
+    background: var(--ap-bg-soft);
+    font-weight: 600;
+    font-size: 13px;
+    color: #5a6472;
+}
+.ap-preview iframe {
+    width: 100%;
+    height: 640px;
+    border: 0;
+    display: block;
+}
+
+/* 審查 findings 精簡清單（窄欄用，取代寬表格） */
+.ap-findings {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+}
+.ap-findings li {
+    padding: 10px 0;
+    border-top: 1px solid #eef1f5;
+    font-size: 13px;
+}
+.ap-findings li:first-child {
+    border-top: 0;
+    padding-top: 4px;
+}
+.ap-finding__msg {
+    margin: 4px 0 2px;
+    color: var(--ap-fg);
+    line-height: 1.5;
+}
+.ap-finding__meta {
+    font-size: 12px;
+    color: var(--ap-muted);
+}
+
+/* 折疊控制 */
+.ap-toggle {
+    background: none;
+    border: 0;
+    color: var(--ap-green);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 4px 0;
+    margin-top: 8px;
+}
+.ap-toggle .fa {
+    transition: transform .15s ease;
+    margin-right: 4px;
+}
+.ap-toggle[aria-expanded="true"] .fa {
+    transform: rotate(90deg);
+}
+.ap-collapse {
+    display: none;
+}
+.ap-collapse.open {
+    display: block;
+}
+
+/* OG 分享卡（右欄、滿寬） */
+.ap-og-card {
+    border: 1px solid var(--ap-border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.ap-og-card img,
+.ap-og-noimg {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+    display: block;
+    background: #f2f2f2;
+}
+.ap-og-noimg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #bbb;
+}
+.ap-og-card__meta {
+    padding: 12px;
+}
+.ap-og-host {
+    color: var(--ap-muted);
+    font-size: 12px;
+}
+.ap-og-title {
+    font-weight: 600;
+    margin: 4px 0;
+    word-break: break-word;
+}
+.ap-og-desc {
+    color: #666;
+    font-size: 13px;
+    word-break: break-word;
+}
+
+/* 窄螢幕：取消 sticky、單欄堆疊 */
+@media (max-width: 992px) {
+    .ap-detail-main {
+        position: static;
+        flex-basis: 100%;
+    }
+    .ap-detail-rail {
+        max-width: none;
+        flex-basis: 100%;
+    }
+}
+
+/* 表單欄位（PAT 建立等）：限寬單欄，避免輸入框拉滿整頁 */
+.ap-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-width: 560px;
+}
+.ap-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.ap-field > label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    margin: 0;
+}
+.ap-required {
+    color: var(--ap-danger);
+    margin-left: 3px;
+}
+.ap-help {
+    font-size: 12px;
+    color: var(--ap-muted);
+}
+.ap-form .form-control {
+    height: 40px;
+}
+/* 輸入框文字黑色、placeholder 淡化拉開對比（modal 掛在 .ap-admin 外，需一併涵蓋） */
+.ap-admin .form-control,
+.ap-admin input,
+.ap-admin textarea,
+.ap-modal .form-control,
+.ap-modal input,
+.ap-modal textarea {
+    color: #000;
+}
+.ap-admin .form-control::placeholder,
+.ap-admin input::placeholder,
+.ap-admin textarea::placeholder,
+.ap-modal .form-control::placeholder,
+.ap-modal input::placeholder,
+.ap-modal textarea::placeholder {
+    color: #9aa4b2;
+    opacity: 1;
+}
+.ap-form__row {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+.ap-field--days {
+    width: 200px;
+    flex: none;
+}
+.ap-form__submit {
+    margin-top: 25px;
+    height: 40px;
+    flex: none;
+}
+
+/* PAT 一次性揭露（明碼僅顯示一次） */
+.ap-token-reveal {
+    border: 1px solid #cde6d3;
+    background: var(--ap-green-bg);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+.ap-token-reveal__title {
+    font-weight: 600;
+    color: #1b5e2a;
+    margin-bottom: 4px;
+}
+.ap-token-reveal__warn {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    color: var(--ap-danger);
+    background: var(--ap-danger-bg);
+    border: 1px solid #f1c4bd;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    font-weight: 500;
+    margin-bottom: 14px;
+}
+.ap-token-reveal__warn > .fa {
+    font-size: 15px;
+    margin-top: 1px;
+}
+.ap-token-box {
+    position: relative;
+}
+.ap-token-box input {
+    width: 100%;
+    min-width: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    padding: 8px 44px 8px 12px;
+    border: 1px solid #bcdcc5;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ap-fg);
+}
+/* 右上角 icon 複製鈕 */
+.ap-copy-btn {
+    position: absolute;
+    top: 7px;
+    right: 11px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--ap-border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ap-muted);
+    cursor: pointer;
+    transition: all .15s ease;
+    z-index: 1;
+}
+.ap-copy-btn:hover,
+.ap-copy-btn.ap-copied {
+    color: var(--ap-green);
+    border-color: var(--ap-green);
+    background: var(--ap-green-bg);
+}
+/* 權杖（單行 input）：鈕往上對齊輸入框中線 */
+.ap-token-box input + .ap-copy-btn {
+    top: 4px;
+}
+/* MCP 設定（textarea）：鈕往左閃開右側捲軸 */
+.ap-token-box textarea + .ap-copy-btn {
+    right: 18px;
+}
+
+/* 自帶 modal（不依賴 jQuery UI Dialog，本後台該套件不可靠） */
+.ap-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, .5);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    z-index: 3000;
+    padding: 56px 16px 24px;
+    overflow-y: auto;
+}
+.ap-modal-overlay.open {
+    display: flex;
+}
+.ap-modal {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, .3);
+    width: 100%;
+    max-width: 460px;
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: ap-modal-in .18s ease;
+}
+.ap-modal--wide {
+    max-width: 580px;
+}
+@keyframes ap-modal-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: none; }
+}
+.ap-modal__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--ap-border);
+    font-weight: 600;
+    font-size: 15px;
+}
+.ap-modal__close {
+    margin-left: auto;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: var(--ap-muted);
+    font-size: 20px;
+    line-height: 1;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    transition: all .15s ease;
+}
+.ap-modal__close:hover {
+    background: var(--ap-bg-soft);
+    color: var(--ap-fg);
+}
+.ap-modal__body {
+    padding: 18px;
+    overflow-y: auto;
+}
+.ap-modal__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 18px;
+    border-top: 1px solid var(--ap-border);
+    background: var(--ap-bg-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+    .ap-modal { animation: none; }
+}
+
+/* 收合說明（主層次要資訊，漸進揭露） */
+.ap-collapse-help {
+    margin-bottom: 16px;
+    font-size: 13px;
+}
+.ap-collapse-help > summary {
+    cursor: pointer;
+    color: var(--ap-green);
+    font-weight: 600;
+    padding: 4px 0;
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    width: fit-content;
+}
+.ap-collapse-help > summary::-webkit-details-marker {
+    display: none;
+}
+.ap-collapse-help > summary::before {
+    content: "\f105";
+    font-family: FontAwesome;
+    font-weight: normal;
+    transition: transform .15s ease;
+}
+.ap-collapse-help[open] > summary::before {
+    transform: rotate(90deg);
+}
+.ap-collapse-help__body {
+    margin-top: 10px;
+    padding: 14px 16px;
+    background: var(--ap-bg-soft);
+    border: 1px solid var(--ap-border);
+    border-radius: 10px;
+    color: #4b5563;
+    line-height: 1.65;
+}
+.ap-collapse-help__body .ap-steps {
+    margin-top: 10px;
+}
+
+/* dialog 內建立表單 */
+.ap-dialog-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 4px;
+}
+.ap-dialog-form .form-control {
+    height: 40px;
+}
+.ap-dialog-reveal .ap-token-reveal__warn {
+    margin: 0 0 12px;
+}
+
+/* PAT 上手引導卡（P5） */
+.ap-onboard {
+    display: flex;
+    gap: 13px;
+    align-items: flex-start;
+    background: var(--ap-bg-soft);
+    border: 1px solid var(--ap-border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+}
+.ap-onboard > .fa {
+    color: var(--ap-green);
+    font-size: 17px;
+    margin-top: 2px;
+}
+.ap-onboard__title {
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+.ap-onboard__desc {
+    font-size: 12.5px;
+    color: var(--ap-muted);
+    margin-bottom: 9px;
+}
+.ap-steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: apstep;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+}
+.ap-steps li {
+    counter-increment: apstep;
+    font-size: 13px;
+    color: #4b5563;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ap-steps li::before {
+    content: counter(apstep);
+    width: 20px;
+    height: 20px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--ap-green-bg);
+    color: var(--ap-green);
+    font-size: 11px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+}
+
+/* PAT 接上去引導（P1） */
+.ap-token-label {
+    font-size: 12px;
+    color: #5a6472;
+    font-weight: 600;
+    display: block;
+    margin: 12px 0 5px;
+}
+.ap-token-howto {
+    margin-top: 14px;
+    padding-top: 13px;
+    border-top: 1px dashed #bcdcc5;
+}
+.ap-howto-title {
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 8px;
+    color: var(--ap-green-ink, #046c4e);
+}
+.ap-kv {
+    font-size: 12.5px;
+    color: #4b5563;
+    margin: 3px 0;
+}
+.ap-kv code {
+    background: rgba(0, 0, 0, .05);
+    color: inherit;
+    word-break: break-all;
+    padding: 1px 5px;
+    border-radius: 4px;
+}
+.ap-token-box--stack {
+    flex-direction: column;
+    align-items: stretch;
+}
+.ap-token-box textarea {
+    width: 100%;
+    min-width: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 10px 44px 10px 12px;
+    border: 1px solid #bcdcc5;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ap-fg);
+    resize: vertical;
+    display: block;
+}
+.ap-copied {
+    color: var(--ap-green) !important;
+}
+
+/* 互動 / 無障礙 */
+.ap-admin a,
+.ap-admin .btn {
+    transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.ap-admin a:focus-visible,
+.ap-admin button:focus-visible,
+.ap-admin input:focus-visible,
+.ap-admin textarea:focus-visible,
+.ap-admin .btn:focus-visible,
+.ap-admin .ap-editor-file:focus-visible,
+.ap-admin .ap-editor-folder:focus-visible {
+    outline: 2px solid var(--ap-green);
+    outline-offset: 2px;
+}
+.ap-admin .ap-editor-file,
+.ap-admin .ap-editor-file__del,
+.ap-admin .ap-editor-folder,
+.ap-admin .ap-editor-toolbar .btn {
+    cursor: pointer;
+}
+
+@media (max-width: 768px) {
+    .ap-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .ap-search {
+        max-width: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ap-admin * {
+        transition: none !important;
+    }
+}
+
+/* ============================================================
+   內容編輯器（Edit.cshtml）：左檔案清單 + 右編輯區
+   亮色編輯 pane 自定 --ap-editor-* 變數，其餘沿用 --ap-* tokens。
+   ============================================================ */
+.ap-admin {
+    --ap-editor-bg: #ffffff;
+    --ap-editor-fg: #1f2328;
+    --ap-editor-gutter-bg: #f6f8fa;
+    --ap-editor-gutter-fg: #8c959f;
+    --ap-editor-border: #d0d7de;
+    --ap-editor-caret: #0969da;
+    /* CodeMirror 選取層（.CodeMirror-selected）與 fallback textarea 的 ::selection 共用同一色值 */
+    --ap-editor-selection: #add6ff;
+}
+
+.ap-editor-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.ap-editor-topbar h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+}
+.ap-editor-topbar h2 .ap-slug {
+    font-size: 13px;
+    margin-left: 8px;
+    font-weight: 400;
+}
+.ap-editor-topbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.ap-editor-dirty-count {
+    font-size: 12px;
+    color: var(--ap-muted);
+}
+
+.ap-editor-layout {
+    display: flex;
+    gap: 16px;
+    align-items: stretch;
+    height: 70vh;
+    min-height: 400px;
+    max-height: 760px;
+}
+
+/* 左欄：檔案清單 */
+.ap-editor-files {
+    flex: 0 0 260px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--ap-border);
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+}
+.ap-editor-toolbar {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+    border-bottom: 1px solid var(--ap-border);
+    background: var(--ap-bg-soft);
+}
+.ap-editor-toolbar .btn {
+    flex: 1;
+    white-space: nowrap;
+}
+.ap-editor-filelist {
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    flex: 1;
+}
+/* 樹狀清單：每層縮排寬度集中在此變數，資料夾／檔案列各自用 inline
+   calc(8px + var(--ap-tree-indent) * depth) 套用，深度不設上限。 */
+.ap-editor-tree {
+    --ap-tree-indent: 16px;
+}
+.ap-editor-folder {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    color: #6b7280;
+}
+.ap-editor-folder:hover {
+    background: var(--ap-bg-soft);
+}
+.ap-editor-folder__icon {
+    flex: none;
+    width: 14px;
+    text-align: center;
+    color: #9aa4b2;
+}
+.ap-editor-folder__name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+.ap-editor-file {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    color: #475569;
+}
+.ap-editor-file:hover {
+    background: var(--ap-bg-soft);
+}
+.ap-editor-file.active {
+    background: var(--ap-green-bg);
+    color: var(--ap-green);
+    font-weight: 600;
+}
+.ap-editor-file__icon {
+    flex: none;
+    width: 14px;
+    text-align: center;
+    color: #9aa4b2;
+}
+.ap-editor-file.active .ap-editor-file__icon {
+    color: var(--ap-green);
+}
+.ap-editor-file__name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ap-editor-file__dirty::after {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ap-amber);
+    margin-left: 4px;
+}
+.ap-editor-file__lock,
+.ap-editor-file__del {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: none;
+    color: var(--ap-muted);
+    border-radius: 4px;
+    cursor: default;
+}
+.ap-editor-file__del {
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .12s ease, color .12s ease, background .12s ease;
+}
+.ap-editor-file:hover .ap-editor-file__del {
+    opacity: 1;
+}
+.ap-editor-file__del:hover {
+    color: var(--ap-danger);
+    background: var(--ap-danger-bg);
+}
+
+/* 右欄：編輯區 */
+.ap-editor-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--ap-border);
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+}
+.ap-editor-main__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--ap-border);
+    background: var(--ap-bg-soft);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    color: #5a6472;
+}
+.ap-editor-empty {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    color: var(--ap-muted);
+    font-size: 13px;
+}
+
+/* 亮色程式碼編輯 pane：CodeMirror 掛載容器（CM 自己內部處理行號／捲動，這裡只需給定高度）。
+   position: relative 是給 fallback 的 .ap-editor-textarea（position: absolute）當定位基準；
+   CodeMirror 本身走內部 DOM 結構，不受此屬性影響。 */
+.ap-editor-code {
+    flex: 1;
+    /* 這裡用 block 而非 flex：CodeMirror 自己管內部版面（行號欄／內容欄），
+       若這層是 flex 容器，CodeMirror（唯一子項）會依內容寬度收縮而非撐滿，
+       導致右側留白。不要「還原」成 flex。 */
+    display: block;
+    position: relative;
+    background: var(--ap-editor-bg);
+    overflow: hidden;
+    min-height: 0;
+}
+.ap-admin .CodeMirror {
+    height: 100%;
+    background: var(--ap-editor-bg);
+    color: var(--ap-editor-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.7;
+}
+.ap-admin .CodeMirror-gutters {
+    background: var(--ap-editor-gutter-bg);
+    border-right: 1px solid var(--ap-editor-border);
+}
+.ap-admin .CodeMirror-linenumber {
+    color: var(--ap-editor-gutter-fg);
+}
+/* 折疊箭頭 gutter：寬度固定 14px，跟行號共用同一組 --ap-editor-gutter-* 變數，
+   不引入新色碼。folded 狀態故意比 open 狀態明顯（吃 --ap-editor-caret），
+   讓「這裡有被折起來的內容」一眼可辨。 */
+.ap-admin .CodeMirror-foldgutter {
+    width: 14px;
+    background: var(--ap-editor-gutter-bg);
+}
+.ap-admin .CodeMirror-foldgutter-open,
+.ap-admin .CodeMirror-foldgutter-folded {
+    cursor: pointer;
+    color: var(--ap-editor-gutter-fg);
+    text-align: center;
+}
+.ap-admin .CodeMirror-foldgutter-folded {
+    color: var(--ap-editor-caret);
+}
+/* 折疊後的佔位標記：預設樣式是深色陰影字，改成貼齊配色的淺色小膠囊。 */
+.ap-admin .CodeMirror-foldmarker {
+    background: var(--ap-editor-selection);
+    color: var(--ap-editor-fg);
+    border-radius: 3px;
+    padding: 0 4px;
+    font-family: inherit;
+    text-shadow: none;
+}
+.ap-admin .CodeMirror-cursor {
+    border-left-color: var(--ap-editor-caret);
+}
+.ap-admin .CodeMirror-selected {
+    background: var(--ap-editor-selection);
+}
+/* 舊後台的多套 Bootstrap／Bucket 主題對 pre 設了 padding、margin、背景色、框線、圓角、
+   字體大小等，會打壞 CodeMirror 自己的行排版（CM 用 pre.CodeMirror-line）。
+   scoped !important 強制還原成 CM 預期的值（padding: 0 4px 是 CM5 對 .CodeMirror-line 的
+   預設值，不能改成 0，否則游標會貼邊）。
+   ⚠️ white-space／word-break 不在這裡設，見下方兩條依換行模式分開的規則。 */
+.ap-admin .CodeMirror pre.CodeMirror-line,
+.ap-admin .CodeMirror pre.CodeMirror-line-like {
+    padding: 0 4px !important;
+    margin: 0 !important;
+    background: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    font-family: inherit !important;
+    font-size: inherit !important;
+    line-height: inherit !important;
+    color: inherit !important;
+}
+
+/* 換行相關必須依 CM 的模式分開處理，否則會把 CM 自己的換行規則蓋掉。
+   下面兩條刻意鏡射 CodeMirror 5 原始 CSS 的結構，只是多加 !important 壓 Bootstrap
+   的 word-break: break-all（bootstrap.css:849，會在單字中間亂斷）。 */
+
+/* 不換行模式（CM 未加 .CodeMirror-wrap） */
+.ap-admin .CodeMirror:not(.CodeMirror-wrap) pre.CodeMirror-line,
+.ap-admin .CodeMirror:not(.CodeMirror-wrap) pre.CodeMirror-line-like {
+    white-space: pre !important;
+    word-break: normal !important;
+    word-wrap: normal !important;
+    overflow-wrap: normal !important;
+}
+
+/* 換行模式：Edit.cshtml 設 lineWrapping: true，CM 會在 .CodeMirror 上加 .CodeMirror-wrap。
+   長行必須折行（這是換掉手工 overlay 版的主要理由之一），不可用 white-space: pre。 */
+.ap-admin .CodeMirror-wrap pre.CodeMirror-line,
+.ap-admin .CodeMirror-wrap pre.CodeMirror-line-like {
+    white-space: pre-wrap !important;
+    word-break: normal !important;
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+}
+
+/* fallback 專用：CDN 載入失敗時退回的純 textarea（不再有 overlay 高亮層，文字必須直接看得見，
+   故不能再用 color: transparent）。position: absolute 靠上面 .ap-editor-code 的
+   position: relative 提供定位基準。 */
+.ap-admin .ap-editor-textarea {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: 0;
+    resize: none;
+    padding: 12px 14px;
+    background: transparent;
+    color: var(--ap-editor-fg);
+    caret-color: var(--ap-editor-caret);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    white-space: pre;
+    word-break: normal;
+    overflow: auto;
+    outline: none;
+    tab-size: 2;
+}
+.ap-admin .ap-editor-textarea::selection {
+    background: var(--ap-editor-selection);
+}
+
+/* 圖片編輯 pane */
+.ap-editor-imgpane {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    background: var(--ap-bg-soft);
+}
+.ap-editor-imgpane img {
+    max-width: 100%;
+    max-height: 380px;
+    border: 1px solid var(--ap-border);
+    border-radius: 6px;
+    background: #fff;
+}
+
+/* 存檔回饋橫幅 */
+.ap-editor-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-size: 13px;
+}
+.ap-editor-banner--pass {
+    background: var(--ap-green-bg);
+    color: #1b5e2a;
+}
+.ap-editor-banner--block {
+    background: var(--ap-amber-bg);
+    color: var(--ap-amber);
+}
+.ap-editor-banner ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+}
+
+/* 新增檔案 dialog（沿用 .ap-modal） */
+.ap-editor-newfile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* 窄螢幕：左欄改上方橫向可捲動清單 */
+@media (max-width: 900px) {
+    .ap-editor-layout {
+        flex-direction: column;
+    }
+    .ap-editor-files {
+        flex: none;
+        width: 100%;
+        max-height: 220px;
+    }
+    .ap-editor-code {
+        min-height: 360px;
+    }
+}
+
+/* ===== 本次改版新增（_demo-additions.css） ===== */
+/* ===================================================================
+   等家頁面管理改版・本次新增的樣式
+   實作時併進 HuashanCRM/Areas/GoX/Content/ActivityPage.css
+   按鈕、標籤、表單、卡片一律沿用正式站既有的那幾套，這裡只補版面。
+   =================================================================== */
+
+/* ── 清單頁 ───────────────────────────────────────────────── */
+
+/* ap-onboard 原本是 flex（標題與說明並排），那是給一行短字用的。
+   這裡兩段都有長度，並排會擠成兩欄小字，改成上下排並限寬。 */
+.bp-list-page .ap-onboard { display: block; max-width: 720px; }
+.bp-list-page .ap-onboard__desc { margin-top: 4px; }
+
+.bp-name { font-weight: 700; color: #1a1a1a; }
+
+.bp-url {
+    display: inline-block;
+    font-family: Consolas, Menlo, monospace;
+    font-size: 12px;
+    color: #4ba83b;
+    white-space: nowrap;
+}
+
+.bp-list-page .bp-url { margin-top: 4px; }
+.bp-url--dead { color: #a8adb7; }
+
+.bp-state-note { margin-top: 4px; font-size: 12px; color: #8a94a6; }
+.bp-state-note--todo { color: #b8860b; }
+.bp-state-note--block { color: #c0392b; }
+
+.bp-time { font-size: 12px; color: #8a94a6; white-space: nowrap; }
+
+.bp-list td { padding-top: 12px; padding-bottom: 12px; vertical-align: top; }
+.bp-list .ap-actions { white-space: nowrap; vertical-align: middle; }
+.ap-actions .btn + .btn { margin-left: 8px; }
+
+/* ── 詳情頁：狀態塊 ───────────────────────────────────────── */
+
+.bp-detail .ap-detail-head { margin-bottom: 16px; }
+.bp-detail .ap-card { margin-bottom: 12px; }
+
+.bp-status__line { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: #1a1a1a; }
+
+.bp-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 9999px; background: #a8adb7; }
+.bp-dot.is-live { background: #4ba83b; }
+.bp-dot.is-draft { background: #a8adb7; }
+.bp-dot.is-wait { background: #f3c022; }
+.bp-dot.is-off { background: #8a94a6; }
+
+.bp-status__note { margin-top: 8px; font-size: 13px; color: #8a94a6; }
+
+/* 不能按的按鈕。
+   ⚠️ 不要只寫 `class="btn btn-default" disabled`：後台這套佈景的 .btn-default 是
+   「灰紫底＋白字」，disabled 又把底色洗成白色、只留 opacity .65，結果白字配白底，
+   畫面上只看得到一個空灰框。Detail.cshtml 現在是在標籤上寫 inline style 閃掉這件事，
+   這裡把那三個值收進樣式表，實作時照搬、順手把 inline style 拿掉。 */
+.btn.bp-btn-off,
+.btn.bp-btn-off[disabled] {
+    background: #e6e6e6;
+    color: #888;
+    border: 1px solid #ccc;
+    cursor: not-allowed;
+}
+
+/* 檢查沒過時要修的項目就列在狀態塊裡，不另開卡片 */
+.bp-fixlist { margin: 12px 0 0; padding: 0; list-style: none; }
+.bp-fixlist li {
+    padding: 12px 16px;
+    margin-bottom: 4px;
+    font-size: 13px;
+    background: #fdf2f1;
+    border-left: 3px solid #fa8564;
+    border-radius: 0 4px 4px 0;
+}
+.bp-fixlist__msg { display: block; color: #1a1a1a; }
+.bp-fixlist .ap-slug { font-size: 12px; }
+
+.bp-urlbox { margin-top: 16px; }
+.bp-urlbox__label { font-size: 12px; color: #8a94a6; margin-bottom: 4px; }
+.bp-urlbox .bp-url { font-size: 13px; }
+.bp-urlbox__note { margin-top: 4px; font-size: 12px; color: #8a94a6; }
+
+.bp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+
+/* ── 詳情頁：換一版 ───────────────────────────────────────── */
+
+.bp-upload__row { display: flex; align-items: center; gap: 12px; }
+.bp-upload__label { flex: 0 0 auto; font-weight: 700; color: #1a1a1a; }
+.bp-upload__file { flex: 1 1 auto; min-width: 0; }
+.bp-upload__help { margin-top: 8px; font-size: 12px; color: #8a94a6; }
+
+/* ── 詳情頁：收合列 ───────────────────────────────────────── */
+
+.bp-folds { background: #fff; border: 1px solid #e6e6e6; border-radius: 4px; }
+
+.bp-fold + .bp-fold { border-top: 1px solid #f0f1f4; }
+
+.bp-fold > summary {
+    padding: 16px;
+    font-size: 13px;
+    color: #4a5568;
+    cursor: pointer;
+    list-style: none;
+}
+
+.bp-fold > summary::-webkit-details-marker { display: none; }
+.bp-fold > summary::before { content: "\25B8"; display: inline-block; width: 16px; color: #a8adb7; }
+.bp-fold[open] > summary { font-weight: 700; color: #1a1a1a; }
+.bp-fold[open] > summary::before { content: "\25BE"; }
+
+.bp-fold__body { padding: 0 16px 16px 32px; }
+.bp-fold__p { margin: 0 0 8px; font-size: 13px; color: #4a5568; }
+.bp-fold__body .ap-field { margin-bottom: 12px; }
+.bp-fold__body .ap-help { display: block; margin-top: 8px; }
+.bp-radio { display: block; font-weight: normal; }
+
+.bp-verrow { font-size: 13px; padding: 4px 0; }
+.bp-verrow + .bp-verrow { border-top: 1px solid #f6f8fa; }
+.bp-verrow__k { display: inline-block; width: 80px; color: #8a94a6; }
+.bp-verrow__who { margin-left: 8px; font-size: 12px; color: #a8adb7; }
+
+/* ── demo 專用的情境切換面板，不進正式程式 ───────────────── */
+
+.bp-devpanel {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 9999;
+    padding: 12px;
+    font-size: 13px;
+    color: #fff;
+    background: #32323a;
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
+}
+
+.bp-devpanel__title { margin-bottom: 8px; font-size: 12px; color: #c8ccd4; }
+
+.bp-devpanel select {
+    width: 220px;
+    height: 28px;
+    font-size: 13px;
+    color: #1a1a1a;
+    background: #fff;
+    border: 1px solid #55555f;
+    border-radius: 4px;
+}
+
+/* ── 詳情頁：左右兩欄（2026-11-30 改） ─────────────────────── */
+
+.bp-two { display: grid; grid-template-columns: 58fr 42fr; gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .bp-two { grid-template-columns: 1fr; } }
+
+.bp-col-left { position: sticky; top: 16px; }
+
+.bp-preview .ap-card__body { padding: 12px; }
+
+/* 預覽框自己捲動，左欄才不會被內容撐得比右欄長 */
+.bp-preview__frame {
+    height: calc(100vh - 270px);
+    min-height: 420px;
+    overflow: auto;
+    background: #fff;
+    border: 1px solid #e6e6e6;
+    border-radius: 4px;
+}
+
+.bp-preview__now { margin-top: 8px; font-size: 12px; color: #8a94a6; }
+
+/* demo 用的假頁面內容。真站這一塊是簽章預覽連結的 iframe */
+.bp-fake { font-size: 13px; line-height: 1.8; color: #33435a; }
+.bp-fake__bar { padding: 12px 16px; text-align: center; border-bottom: 1px solid #f0f1f4; }
+.bp-fake__logo { font-weight: 700; letter-spacing: 4px; color: #ff5343; }
+.bp-fake__body { padding: 20px 24px 0; }
+.bp-fake__kicker { margin: 0; font-size: 12px; font-weight: 700; color: #8a94a6; }
+.bp-fake__h1 { margin: 8px 0 12px; font-size: 24px; color: #1a1a1a; }
+.bp-fake__h2 { margin: 24px 0 8px; font-size: 16px; color: #1a1a1a; }
+.bp-fake__p { margin: 0 0 12px; }
+.bp-fake__img {
+    display: flex; align-items: center; justify-content: center;
+    height: 140px; margin: 16px 0; font-size: 12px; color: #a8adb7;
+    background: #f1f2f7; border-radius: 4px;
+}
+.bp-fake__cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bp-fake__card {
+    padding: 20px 8px; text-align: center; font-size: 12px;
+    background: #f6f8fa; border: 1px solid #f0f1f4; border-radius: 4px;
+}
+.bp-fake__foot { margin-top: 24px; padding: 16px; text-align: center; font-size: 12px; color: #fff; background: #fc6d60; }
+
+/* ── 詳情頁：次要按鈕（新樣式，不是照抄現況） ───────────────
+   後台現在的 btn-default 是灰紫底白字，跟不能按的按鈕分不出來。
+   這一頁改成白底深灰字灰框：主要動作綠底白字、次要白底有框、不能按淺灰底淺灰字。 */
+.bp-detail .btn.btn-default {
+    background: #fff;
+    color: #4a5568;
+    border: 1px solid #ccd0d9;
+}
+
+.bp-detail .btn.btn-default:hover,
+.bp-detail .btn.btn-default:focus {
+    background: #f2f4f7;
+    border-color: #b8bec9;
+    color: #1a1a1a;
+}
+
+/* ── 詳情頁：換一版的檔案選擇器 ───────────────────────────
+   原生 input 的外觀不能調，跟旁邊的按鈕放一起很突兀：藏起來改用一致的按鈕觸發。 */
+.bp-upload__native { display: none; }
+
+.bp-upload__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: #8a94a6;
+}
+
+.bp-upload__name.is-chosen { color: #1a1a1a; }
+.bp-upload__go { width: 100%; margin-top: 12px; }
+
+/* ── 詳情頁：狀態改兩行（2026-12-01 改） ────────────────── */
+
+.bp-status__ver { margin-top: 4px; padding-left: 16px; font-size: 13px; color: #4a5568; }
+
+/* ── 詳情頁：收合區裡不能用的那一列 ───────────────────────
+   「現在不能做的事就不要出現」有一個例外：上下架與刪除是固定三塊之二，
+   位置永遠在。不能用的時候不給展開，直接在同一列寫為什麼。 */
+.bp-fold--locked { cursor: default; }
+
+.bp-fold__locked {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 16px;
+    font-size: 13px;
+}
+
+.bp-fold__locked-t { color: #a8adb7; }
+.bp-fold__locked-w { color: #8a94a6; }
+
+.bp-fold__hr { margin: 16px 0; border: 0; border-top: 1px solid #f0f1f4; }
+
+</style>
+
+<!-- 新增：本次需求。整頁都是新的 -->
+<style>
+.la-list td { vertical-align: middle; }
+.la-list .ap-slug { margin-left: 8px; }
+.la-where--dim { color: #8a94a6; }
+.ap-modal__body .ap-field + .ap-field { margin-top: 16px; }
+.la-err { display: none; margin-top: 4px; font-size: 12px; color: #c0392b; }
+.ap-field.is-bad .la-err { display: block; }
+.ap-field.is-bad .form-control { border-color: #c0392b; }
+</style>
+
+<div class="ap-admin">
+
+  <div class="ap-pageheader">
+    <h2>產品列表小幫手</h2>
+    <button type="button" class="btn btn-primary" id="la-new">新增小幫手</button>
+  </div>
+
+  <div class="ap-table-wrap">
+    <table class="ap-table la-list">
+      <thead>
+        <tr>
+          <th style="width:20%">狀態</th>
+          <th style="width:38%">小幫手</th>
+          <th style="width:30%">出現在</th>
+          <th style="width:12%">操作</th>
+        </tr>
+      </thead>
+      <tbody id="la-rows"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- 新增小幫手：選一個已經上傳好的活動頁，取個名稱。建立後進設定頁選產線 -->
+<div class="ap-modal-overlay" id="la-newbox" role="dialog" aria-modal="true" aria-labelledby="la-new-title">
+  <div class="ap-modal">
+    <div class="ap-modal__head"><span id="la-new-title">新增小幫手</span><button type="button" class="ap-modal__close" data-la-cancel aria-label="關閉">×</button></div>
+    <div class="ap-modal__body">
+      <div class="ap-field" id="la-f-page">
+        <label for="la-page">活動頁</label>
+        <select class="form-control" id="la-page"></select>
+        <div class="la-err">請選一個活動頁</div>
+      </div>
+      <div class="ap-field" id="la-f-name">
+        <label for="la-name">小幫手名稱</label>
+        <input type="text" class="form-control" id="la-name" maxlength="30">
+        <div class="la-err" id="la-name-err"></div>
+      </div>
+    </div>
+    <div class="ap-modal__foot">
+      <button type="button" class="btn btn-default" data-la-cancel>取消</button>
+      <button type="button" class="btn btn-primary" id="la-create">建立</button>
+    </div>
+  </div>
+</div>
+
+<!-- demo 用：切換活動頁的狀態，看「狀態」欄怎麼變。正式頁沒有 -->
+<div class="bp-devpanel">
+  <div class="bp-devpanel__title">冷凍食材推薦小幫手的活動頁狀態</div>
+  <select id="la-devselect"></select>
+</div>
+
+<script>
+/* demo 用的資料：清單頁與設定頁共用，存在 sessionStorage，兩頁之間切換會帶著走。
+   正式版：小幫手與產線存在 Assistant／AssistantPlacement 表；
+   活動頁的狀態、上下架時間、審查結果、上傳時間讀活動頁本身（IActivityPageService），這兩頁不另外存 */
+window.LA = (function () {
+  // 產線與頁面的對照寫在程式裡，後台只能勾，不能輸入網址
+  var LINES = [
+    { key: 'FrozenFood', name: '冷凍超市', url: 'greenbox.tw/Products/FrozenFood' },
+    { key: 'ItemNew',    name: '產地直送', url: 'greenbox.tw/Products/ItemNew' }
+  ];
+  // 一個產線最多放幾個小幫手
+  var MAX = 2;
+
+  // 有 img/launcher.webp 的活動頁（新增小幫手時只列這些）
+  // frozen-helper 的上傳時間與審查結果是正式站 2026-12-10 查到的；hotpot-helper、itemnew-helper 整筆是假資料
+  var PAGES = {
+    'frozen-helper': {
+      title: '冷凍食材推薦小幫手',
+      uploadedAt: '2026-11-11 15:23',
+      review: '通過，4 項提醒',
+      launcher: 'https://greenboxcdn.azureedge.net/upload/prod/campaign/frozen-helper/launcher.e56b1676.webp',
+      preview: 'frozen-helper/index.html'
+    },
+    'hotpot-helper': {
+      title: '火鍋備料小幫手',
+      uploadedAt: '2026-11-06 16:40',
+      review: '通過',
+      launcher: 'https://greenboxcdn.azureedge.net/products/Images/20250227104921.webp',
+      preview: 'hotpot-helper/index.html'
+    },
+    'itemnew-helper': {
+      title: '產地直送小幫手',
+      uploadedAt: '2026-12-09 10:05',
+      review: '通過',
+      launcher: '',
+      preview: ''
+    }
+  };
+
+  // 活動頁的狀態（右下角 demo 面板切換）
+  var STATES = {
+    live:      { label: '已發布，上架中',     pub: true,  window: '2026-11-12 10:00 ～ 不自動下架' },
+    scheduled: { label: '已發布，還沒到上架時間', pub: true,  window: '2026-12-20 10:00 ～ 不自動下架' },
+    ended:     { label: '已發布，已過下架時間', pub: true,  window: '2026-11-12 10:00 ～ 2026-12-08 00:00' },
+    draft:     { label: '草稿，還沒發布',     pub: false, window: '' },
+    blocked:   { label: '草稿，審查沒過',     pub: false, window: '' }
+  };
+  // 審查沒過時的寫法（面板切到「草稿，審查沒過」才會用到）
+  var REVIEW = { blocked: { text: '沒過，2 項擋發布', cls: 'bp-state-note--block' } };
+
+  var KEY = 'la-demo-v2';
+  var DEFAULT = {
+    assistants: [
+      { slug: 'frozen-helper', name: '冷凍食材推薦小幫手', display: true },
+      { slug: 'hotpot-helper', name: '火鍋備料小幫手', display: true }
+    ],
+    // 每個產線放哪幾個小幫手，照順序排：第一個的按鈕在下面、靠近購物車，第二個疊在它上面
+    placements: { FrozenFood: ['frozen-helper', 'hotpot-helper'], ItemNew: [] },
+    // 正式站 frozen-helper 其實還是草稿；demo 預設成上架中，面板可以切回草稿
+    states: { 'frozen-helper': 'live', 'hotpot-helper': 'live', 'itemnew-helper': 'draft' }
+  };
+
+  function load() {
+    try {
+      var s = JSON.parse(sessionStorage.getItem(KEY));
+      if (s && s.assistants && s.placements && s.states) return s;
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT));
+  }
+  function save(data) {
+    try { sessionStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+
+  function lineName(key) {
+    for (var i = 0; i < LINES.length; i++) if (LINES[i].key === key) return LINES[i].name;
+    return key;
+  }
+  // 這個小幫手放在哪些產線（照產線順序）
+  function linesOf(data, slug) {
+    return LINES.filter(function (l) { return data.placements[l.key].indexOf(slug) >= 0; })
+      .map(function (l) { return l.key; });
+  }
+  function nameOf(data, slug) {
+    var a = data.assistants.filter(function (x) { return x.slug === slug; })[0];
+    return a ? a.name : PAGES[slug].title;
+  }
+
+  // 前台會不會出現：跟入口 API 同一套判斷（顯示＋有產線＋已發布＋在上下架時間內）
+  function front(data, a) {
+    var st = data.states[a.slug];
+    if (!a.display) return { live: false, pill: '不顯示', note: '設定成不顯示' };
+    if (!linesOf(data, a.slug).length) return { live: false, pill: '不會出現', note: '沒有選產線' };
+    if (!STATES[st].pub) return { live: false, pill: '未發布', note: '活動頁還沒發布' };
+    if (st === 'scheduled') return { live: false, pill: '排定上線', note: '2026-12-20 10:00 起出現' };
+    if (st === 'ended') return { live: false, pill: '已結束', note: '活動頁 2026-12-08 00:00 已下架' };
+    return { live: true, pill: '上線中', note: '' };
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  return { LINES: LINES, MAX: MAX, PAGES: PAGES, STATES: STATES, REVIEW: REVIEW, load: load, save: save,
+    lineName: lineName, linesOf: linesOf, nameOf: nameOf, front: front, esc: esc };
+})();
+</script>
+<script>
+(function () {
+  var LA = window.LA, esc = LA.esc;
+  var data = LA.load();
+  var SETTINGS = 'assistant-settings(new).html?slug=';
+
+  function render() {
+    document.getElementById('la-rows').innerHTML = data.assistants.map(function (a) {
+      var f = LA.front(data, a);
+      var lines = LA.linesOf(data, a.slug);
+      var where = lines.length
+        ? '<span class="' + (f.live ? '' : 'la-where--dim') + '">' + lines.map(LA.lineName).join('、') + '</span>'
+        : '<span class="la-where--dim">—</span>';
+      return '<tr>' +
+        '<td><span class="ap-pill ' + (f.live ? 'ap-pill--published' : 'ap-pill--draft') + '">' + f.pill + '</span>' +
+          (f.note ? '<div class="bp-state-note">' + esc(f.note) + '</div>' : '') + '</td>' +
+        '<td><span class="bp-name">' + esc(a.name) + '</span><span class="ap-slug">' + a.slug + '</span></td>' +
+        '<td>' + where + '</td>' +
+        '<td class="ap-actions"><a class="btn btn-xs btn-info" href="' + SETTINGS + a.slug + '">編輯</a></td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  /* 新增 */
+  var box = document.getElementById('la-newbox');
+  var pageSel = document.getElementById('la-page');
+  var nameInp = document.getElementById('la-name');
+  function unused() {
+    return Object.keys(LA.PAGES).filter(function (slug) {
+      return !data.assistants.some(function (a) { return a.slug === slug; });
+    });
+  }
+  function openNew() {
+    var list = unused();
+    pageSel.innerHTML = list.length
+      ? '<option value="">請選擇</option>' + list.map(function (slug) {
+          return '<option value="' + slug + '">' + esc(LA.PAGES[slug].title) + '（' + slug + '）</option>';
+        }).join('')
+      : '<option value="">沒有可以加的活動頁</option>';
+    pageSel.disabled = !list.length;
+    nameInp.value = '';
+    document.getElementById('la-f-page').classList.remove('is-bad');
+    document.getElementById('la-f-name').classList.remove('is-bad');
+    box.classList.add('open');
+    pageSel.focus();
+  }
+  function closeNew() { box.classList.remove('open'); }
+  // 選了活動頁、名稱還空著，就先帶活動頁標題
+  pageSel.addEventListener('change', function () {
+    if (pageSel.value && !nameInp.value.trim()) {
+      nameInp.value = LA.PAGES[pageSel.value].title;
+      document.getElementById('la-f-name').classList.remove('is-bad');
+    }
+    document.getElementById('la-f-page').classList.toggle('is-bad', !pageSel.value);
+  });
+  nameInp.addEventListener('input', function () { document.getElementById('la-f-name').classList.remove('is-bad'); });
+  document.getElementById('la-create').addEventListener('click', function () {
+    var slug = pageSel.value, name = nameInp.value.trim();
+    var nameErr = !name ? '請填小幫手名稱'
+      : data.assistants.some(function (a) { return a.name === name; }) ? '已經有同名的小幫手' : '';
+    document.getElementById('la-f-page').classList.toggle('is-bad', !slug);
+    document.getElementById('la-f-name').classList.toggle('is-bad', !!nameErr);
+    document.getElementById('la-name-err').textContent = nameErr;
+    if (!slug || nameErr) return;
+    data.assistants.push({ slug: slug, name: name, display: true });
+    LA.save(data);
+    location.href = SETTINGS + slug;
+  });
+  document.getElementById('la-new').addEventListener('click', openNew);
+  box.addEventListener('click', function (e) {
+    if (e.target === box || e.target.closest('[data-la-cancel]')) closeNew();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && box.classList.contains('open')) closeNew();
+  });
+
+  /* demo 面板 */
+  var dev = document.getElementById('la-devselect');
+  dev.innerHTML = Object.keys(LA.STATES).map(function (k) {
+    return '<option value="' + k + '">' + LA.STATES[k].label + (k === 'draft' ? '（正式站現況）' : '') + '</option>';
+  }).join('');
+  dev.value = data.states['frozen-helper'];
+  dev.addEventListener('change', function () {
+    data.states['frozen-helper'] = dev.value;
+    LA.save(data);
+    render();
+  });
+
+  render();
+})();
+</script>
+
+</main>
+</div>
+</div>
+<script>
+/* ───── GoX Admin / gox-interactions.js ─────
+   後台殼共用的「元件級互動」。
+   由 build_prototype.py 自動內聯到輸出 HTML，呼叫者寫對 class 就會動。
+
+   覆蓋範圍（你不用為這些再寫 JS）：
+     - .gox-switch         click  → toggle .is-on
+     - .gox-tab-btn        click  → 同 .gox-tab-group 內切 .is-active
+     - .gox-menu-title     click  → toggle 父 .gox-menu-group .is-open + 箭頭
+     - [data-gox-open]     click  → 顯示 #target modal（移除 .is-hidden）
+     - [data-gox-close]    click  → 隱藏所屬 .gox-modal-overlay
+     - .gox-modal-overlay  click  → 點背景關（除非有 data-gox-no-overlay-close）
+     - .gox-icon-btn.is-confirm/.is-cancel click → 觸發 [data-gox-target] 的 confirm/cancel CustomEvent
+     - .gox-menu-child     click  → 同 .gox-sidebar 內切 .is-active
+
+   不覆蓋（你要自己寫）：
+     - 篩選 / 排序 / 搜尋
+     - 狀態機（pending → confirmed → done 之類）
+     - 跨元件聯動
+     - 表單送出 / 假 API 回傳
+   ➜ 在 content_html 裡寫 <script>，用 DOMContentLoaded 包起來。
+*/
+(function () {
+  'use strict';
+
+  function on(el, ev, fn) { el.addEventListener(ev, fn); }
+  function delegate(root, ev, selector, fn) {
+    on(root, ev, (e) => {
+      const t = e.target.closest(selector);
+      if (t && root.contains(t)) fn(e, t);
+    });
+  }
+
+  function init() {
+    const root = document;
+
+    // ── Switch ─────────────────────────────────
+    delegate(root, 'click', '.gox-switch', (e, el) => {
+      if (el.classList.contains('is-disabled')) return;
+      el.classList.toggle('is-on');
+      el.dispatchEvent(new CustomEvent('gox:switch', {
+        bubbles: true,
+        detail: { on: el.classList.contains('is-on') },
+      }));
+    });
+
+    // ── Tab group ───────────────────────────────
+    delegate(root, 'click', '.gox-tab-group .gox-tab-btn', (e, btn) => {
+      const group = btn.closest('.gox-tab-group');
+      group.querySelectorAll('.gox-tab-btn').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      const key = btn.dataset.tab;
+      group.dispatchEvent(new CustomEvent('gox:tab', {
+        bubbles: true,
+        detail: { tab: key, btn },
+      }));
+      // 若有 data-tab，自動切 [data-tab-panel] 顯示
+      if (key) {
+        const scope = btn.closest('[data-tab-scope]') || document;
+        scope.querySelectorAll('[data-tab-panel]').forEach((p) => {
+          p.hidden = p.dataset.tabPanel !== key;
+        });
+      }
+    });
+
+    // ── Sidebar menu group 摺疊 ──────────────────
+    delegate(root, 'click', '.gox-menu-title', (e, btn) => {
+      const group = btn.closest('.gox-menu-group');
+      if (!group) return;
+      group.classList.toggle('is-open');
+      const arrow = btn.querySelector('.gox-arrow');
+      if (arrow) arrow.textContent = group.classList.contains('is-open') ? '▼' : '▶';
+    });
+
+    // ── Sidebar menu child active ────────────────
+    delegate(root, 'click', '.gox-sidebar .gox-menu-child', (e, link) => {
+      // 不阻止預設行為（讓 href 還能跳）；但若是 href="#" 純 demo，做 active 切換
+      if (link.getAttribute('href') === '#') e.preventDefault();
+      const side = link.closest('.gox-sidebar');
+      side.querySelectorAll('.gox-menu-child.is-active').forEach((a) => a.classList.remove('is-active'));
+      link.classList.add('is-active');
+    });
+
+    // ── Modal open ──────────────────────────────
+    delegate(root, 'click', '[data-gox-open]', (e, btn) => {
+      const sel = btn.dataset.goxOpen;
+      const target = sel && document.querySelector(sel);
+      if (target) target.classList.remove('is-hidden');
+    });
+
+    // ── Modal close（按鈕） ─────────────────────
+    delegate(root, 'click', '[data-gox-close]', (e, btn) => {
+      const modal = btn.closest('.gox-modal-overlay');
+      if (modal) modal.classList.add('is-hidden');
+    });
+
+    // ── Modal close（點背景） ───────────────────
+    delegate(root, 'click', '.gox-modal-overlay', (e, overlay) => {
+      if (overlay.dataset.goxNoOverlayClose !== undefined) return;
+      if (e.target === overlay) overlay.classList.add('is-hidden');
+    });
+
+    // ── ESC 關 modal ────────────────────────────
+    on(document, 'keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const opens = document.querySelectorAll('.gox-modal-overlay:not(.is-hidden)');
+      opens.forEach((m) => {
+        if (m.dataset.goxNoOverlayClose === undefined) m.classList.add('is-hidden');
+      });
+    });
+
+    // ── Icon button confirm / cancel ─────────────
+    delegate(root, 'click', '.gox-icon-btn.is-confirm, .gox-icon-btn.is-cancel', (e, btn) => {
+      const kind = btn.classList.contains('is-confirm') ? 'confirm' : 'cancel';
+      const targetSel = btn.dataset.goxTarget;
+      const target = targetSel ? document.querySelector(targetSel) : btn.closest('[data-gox-editable]');
+      if (target) {
+        target.dispatchEvent(new CustomEvent('gox:' + kind, { bubbles: true }));
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  // 暴露給頁面級腳本使用（如「按下查詢」這種頁面級互動）
+  window.gox = window.gox || {};
+  window.gox.openModal  = (sel) => { const t = document.querySelector(sel); if (t) t.classList.remove('is-hidden'); };
+  window.gox.closeModal = (sel) => { const t = document.querySelector(sel); if (t) t.classList.add('is-hidden'); };
+  window.gox.toast = (msg) => {
+    // 簡易 toast（自動消失）
+    let host = document.querySelector('#gox-toast-host');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'gox-toast-host';
+      host.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;';
+      document.body.appendChild(host);
+    }
+    const t = document.createElement('div');
+    t.className = 'gox-toast';
+    t.textContent = msg;
+    t.style.cssText = 'background:rgba(0,0,0,.78);color:#fff;padding:8px 16px;border-radius:4px;font-size:13px;font-family:inherit;box-shadow:0 2px 8px rgba(0,0,0,.2);';
+    host.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; }, 1800);
+    setTimeout(() => t.remove(), 2200);
+  };
+})();
+
+</script>
+
+</body>
+</html>
