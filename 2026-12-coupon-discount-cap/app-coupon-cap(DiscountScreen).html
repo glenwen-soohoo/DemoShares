@@ -5,20 +5,24 @@
     DemoShares 交接對照 | App 優惠方案畫面＋購物車・優惠券折抵上限的呈現
     改的是既有介面：App 優惠方案（選券）畫面  route AppNavigator「優惠方案」  screen fruit_app src/screens/DiscountScreen/DiscountScreen.tsx
                     以及 App 購物車底部列與「已折明細」  screen fruit_app src/screens/CartScreen/
-    這次要動的檔（改既有 4 支 ／ 新建 0 項）：
-      [改既有] fruit_app src/screens/DiscountScreen/CouponList.tsx                     使用限制的「最高折抵」改讀 API 的上限（:59-115 現在寫死三張月券名）；卡片多一行「本單可折」（選做）
-      [改既有] fruit_app src/screens/DiscountScreen/DiscountScreen.tsx                 handleSelectCoupon（:240-290）折抵改用 API 的上限；選中的券撞到上限時，把上限傳給底部列
+    這次要動的檔（改既有 7 支 ／ 新建 1 項）；實作細節以需求資料夾的 1209_開發規劃.md（PR 6）為準：
+      [改既有] fruit_app src/services/getMemberCoupons.type.ts                          ICoupon 加 DiscountCap?: number | null（API 回的上限，null＝這張券沒有上限；舊版後端沒有這欄），照同型別 CouponType? 的寫法
+      [改既有] fruit_app src/utils/coupon.ts                                            新增 getCouponDiscountCap（有 DiscountCap 欄位就用，欄位不存在才退回三張月券的券名對照）與 calcCouponDiscount；App 裡的券名對照只留這一份
+      [改既有] fruit_app src/screens/DiscountScreen/CouponList.tsx                     使用限制的「最高折抵」改用 getCouponDiscountCap（刪 :59-61 常數與 :98-117 券名判斷）；卡片多一行「本單可折」
+      [改既有] fruit_app src/screens/DiscountScreen/DiscountScreen.tsx                 handleSelectCoupon（:240-290）折抵改呼叫 calcCouponDiscount；選中的券撞到上限時，把上限傳給底部列
+      [改既有] fruit_app src/slices/cartSlice.ts                                       IDiscount 加選填 couponCapReached，給購物車已折明細用
+      [新建]   fruit_app src/utils/__tests__/coupon.discountCap.test.ts                 上限判斷與折抵計算的單元測試
       [改既有] fruit_app src/screens/DiscountScreen/DiscountBottomTab.tsx              「總共折扣」下面多一行「優惠券已達最高折抵 X 元」
       [改既有] fruit_app src/screens/CartScreen/ThresholdDifferenceDiscountModal.tsx   已折明細多一行「優惠券已達最高折抵 X 元」（比照同一個彈窗的「已達免運門檻」紅字）
+      [只參考] fruit_web GreenBox.Service/Implementation/Member/CouponService.cs   GroupCoupons（:61）給 MemberCoupon／MemberGroupCoupon 帶 DiscountCap，值由 CouponDiscountCapRules.GetCap(券名) 算；在網頁「收成一支」那個 PR 做
       [只參考] fruit_app src/screens/CartScreen/BottomTab.tsx                           「優惠方案 -250」那一列不動
-      [只參考] fruit_app src/services/getMemberCoupons.type.ts                          ICoupon 要多一個選填的上限欄位 ⚠ 欄位名待工程定案（舊版後端沒有這欄時退回券名對照）
       [只參考] fruit_app src/screens/CheckoutScreen/CheckoutPayment.tsx                 結帳頁「優惠方案 -250」那一列不動
     真相來源：fruit_app origin/dev 7324f68（2026-12-02）
     對應正式站：
       screen     : src/screens/DiscountScreen/DiscountScreen.tsx（版面 :380-500、樣式 :502-588）
       component  : CouponList.tsx（卡片 :30-170）、DiscountBottomTab.tsx、CartScreen/BottomTab.tsx、ThresholdDifferenceDiscountModal.tsx
       theme      : src/utils/constant.ts（primary #4BA83B、red #FF4040）
-    上限的來源：方案 A，API 帶券上的上限；上線前發的舊好友券沒有上限，卡片寫「使用限制 無」
+    上限的來源：API 回的 DiscountCap（後端看券名）；同名的券上限相同，上線前發的舊好友券也封頂。沒有上限的券卡片寫「使用限制 無」
   -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -273,10 +277,10 @@
 <script>
 /* demo 用的情境資料與互動，工程不用抄 */
 (function(){
-  // GetMemberCoupons.ICoupon；cap＝API 帶的券上限，舊好友券沒有
+  // GetMemberCoupons.ICoupon；cap＝API 回的 DiscountCap，同名的券上限相同，舊好友券也有
   var COUPONS = [
     { id:31048211, name:'SVIP好友邀請券', isPercent:true, discount:0.88, cap:250, priceLimit:0, start:'2026/12/16', end:'2027/01/15', hold:'new' },
-    { id:30566102, name:'SVIP好友邀請券', isPercent:true, discount:0.88, cap:null, priceLimit:0, start:'2026/11/22', end:'2026/12/22', hold:'both' },
+    { id:30566102, name:'SVIP好友邀請券', isPercent:true, discount:0.88, cap:250, priceLimit:0, start:'2026/11/22', end:'2026/12/22', hold:'both' },
     { id:30912764, name:'SVIP折扣券', isPercent:true, discount:0.88, cap:250, priceLimit:0, start:'2026/12/01', end:'2026/12/31', hold:'new' },
     { id:30877419, name:'生日禮優惠券', isPercent:false, discount:100, cap:null, priceLimit:3500, start:'2026/12/01', end:'2026/12/31', hold:'new' }
   ];

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 結帳頁金額與運費：前後端怎麼算（說明頁）
+  純說明頁，沒有對應的正式站 view，工程不需照抄。
+  程式依據：fruit_web origin/master e9f4abfbb（2026-12-10），相關檔案跟 359f8dd12 相同。
+  完整盤點與行號：Obsidian 02_一般需求/202612_好友分享券上限/1210_結帳頁金額與運費：前後端計算盤點.md
+  顏色取自 HuashanCRM/Content/SCSS/Component/_variables.scss：$color-green #4ba83b（後端）、$color-stock #eb6100（前端）、$color-black-dark #33435a（內文）。
+-->
+<meta charset="UTF-8">
+<title>結帳頁金額與運費：前後端怎麼算</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  body{ margin:0; padding:48px 20px 64px; font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;
+        font-size:15px; line-height:1.7; color:#33435a; background:#fafbfb; }
+  .wrap{ max-width:960px; margin:0 auto; }
+  a{ color:#4ba83b; }
+  code{ font-family:Consolas,'Courier New',monospace; font-size:12px; color:#595757; background:#f2f2f0; padding:0 4px; border-radius:2px; overflow-wrap:break-word; }
+
+  h1{ font-size:28px; margin:0 0 4px; color:#4ba83b; }
+  .sub{ color:#808080; font-size:13px; margin:0 0 24px; }
+
+  .lead{ margin:0 0 24px; padding:0; list-style:none; }
+  .lead li{ padding:8px 0; border-bottom:1px solid #e8eaed; }
+  .lead li:last-child{ border-bottom:0; }
+  .lead b{ color:#1a1a1a; }
+
+  .legend{ display:flex; flex-wrap:wrap; gap:8px 24px; margin:0 0 40px; font-size:13px; color:#595757; }
+  .chip{ display:inline-block; padding:0 8px; border-radius:4px; font-size:12px; font-weight:700; line-height:20px; white-space:nowrap; }
+  .chip.be{ color:#4ba83b; background:rgba(75,168,59,.1); border:1px solid rgba(75,168,59,.5); }
+  .chip.fe{ color:#eb6100; background:rgba(235,97,0,.08); border:1px solid rgba(235,97,0,.45); }
+
+  section{ margin:0 0 48px; }
+  h2{ font-size:20px; color:#1a1a1a; margin:0 0 16px; }
+
+  .scene{ background:#fff; border:1px solid #dbdbdb; border-radius:4px; padding:16px 20px; margin:0 0 24px; }
+  .scene p{ margin:0; }
+  .scene p + p{ margin-top:4px; }
+  .scene .fake{ color:#808080; font-size:13px; }
+
+  .stage{ margin:0 0 32px; }
+  .stage h3{ font-size:17px; color:#1a1a1a; margin:0; padding:0 0 8px; border-bottom:2px solid #33435a; }
+  .stage h3 small{ font-size:13px; font-weight:400; color:#808080; margin-left:8px; }
+
+  .row{ display:grid; grid-template-columns:120px 1fr 300px; gap:16px; padding:12px 0; border-bottom:1px solid #e8eaed; }
+  .row .when{ color:#808080; font-size:13px; padding-top:2px; }
+  .row .see .num{ font-weight:700; color:#1a1a1a; }
+  .row .see .red{ color:#dc4e43; }
+  .row .who .chip{ margin-right:4px; }
+  .row .who p{ margin:4px 0 0; font-size:13px; color:#595757; }
+  .row .note{ display:block; margin-top:4px; font-size:13px; color:#808080; }
+  .row.key{ background:#fff; }
+  @media (max-width:760px){
+    .row{ grid-template-columns:1fr; gap:4px; }
+  }
+
+  table{ width:100%; border-collapse:collapse; background:#fff; border:1px solid #dbdbdb; font-size:14px; }
+  th, td{ text-align:left; vertical-align:top; padding:8px 12px; border-bottom:1px solid #e8eaed; }
+  th{ background:#f2f2f0; font-weight:700; color:#1a1a1a; white-space:nowrap; }
+  td.no{ color:#dc4e43; white-space:nowrap; }
+  td.yes{ color:#4ba83b; white-space:nowrap; }
+  .after{ margin:12px 0 0; }
+
+  .flow{ display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; margin:0 0 16px; }
+  .flow .step{ flex:1 1 180px; background:#fff; border:1px solid #dbdbdb; border-radius:4px; padding:12px 16px; font-size:14px; }
+  .flow .step .chip{ margin-bottom:4px; }
+  .flow .step p{ margin:4px 0 0; }
+  .flow .sep{ align-self:center; color:#999; }
+  @media (max-width:760px){ .flow .sep{ display:none; } }
+
+  .plain{ margin:0; padding-left:20px; }
+  .plain li{ margin:4px 0; }
+  .src{ margin-top:48px; padding-top:16px; border-top:1px solid #dbdbdb; font-size:13px; color:#808080; }
+  .src p{ margin:4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>結帳頁的金額與運費，誰在算</h1>
+  <p class="sub">從第一步「確認訂單」到第二步「填寫資訊」按「確認結帳」</p>
+
+  <ul class="lead">
+    <li><b>客人最後付多少，只看後端。</b>按「確認結帳」時，後端從購物車開始全部重算，前端送來的總金額會被蓋掉。前端畫面算錯，客人看到的數字會跟付款頁不一樣，但不會收錯錢。</li>
+    <li><b>畫面上的數字是前後端混著算。</b>券折多少、每一格差多少免運、運費多少，這些單一數字由後端算；把它們加減成總金額的，是瀏覽器裡的 JS。</li>
+    <li><b>第一步算不準運費。</b>收件地址、付款方式、取貨方式都在第二步才選，這三樣都會改運費。第一步能準確說的只有「用券後哪一格有沒有達免運」。</li>
+  </ul>
+
+  <div class="legend">
+    <span><span class="chip be">後端</span>　伺服器算好，送給畫面顯示</span>
+    <span><span class="chip fe">前端</span>　瀏覽器裡的 JS，拿畫面上已有的數字加減</span>
+  </div>
+
+  <section>
+    <h2>照時間走一次</h2>
+    <div class="scene">
+      <p>客人的購物車有產地直送文旦 1,580 元、粥寶寶專區 1,600 元。第一步選了 SVIP好友邀請券（88 折，最高折抵 250 元），第二步填台中的地址、用信用卡付款。</p>
+      <p class="fake">粥寶寶專區的免運門檻 1,500 元、未滿收 150 元，是示意數字。產地直送商品含運，永遠免運。</p>
+    </div>
+
+    <div class="stage">
+      <h3>第一步　確認訂單</h3>
+
+      <div class="row">
+        <div class="when">進頁面</div>
+        <div class="see">購物車每個產線的小計：產地直送 <span class="num">1,580</span>、粥寶寶專區 <span class="num">1,600</span></div>
+        <div class="who"><span class="chip be">後端</span>頁面產生時寫進畫面<p><code>_ConfirmProduct.cshtml</code></p></div>
+      </div>
+
+      <div class="row">
+        <div class="when">進頁面</div>
+        <div class="see">沒達免運的格子底下有一行紅字「運費為150元，如滿1500元可享免運優惠（尚差X）」
+          <span class="note">這個情境兩格用券前都滿門檻，所以不出現。這行用的是用券前的金額，每個溫層各自比門檻。</span></div>
+        <div class="who"><span class="chip be">後端</span>頁面產生時寫進畫面<p><code>_ConfirmProduct.cshtml</code></p></div>
+      </div>
+
+      <div class="row">
+        <div class="when">進頁面</div>
+        <div class="see">商品總金額 <span class="num">3,180</span>，不含運費</div>
+        <div class="who"><span class="chip be">後端</span>頁面產生時寫進畫面<p><code>ConfirmOrder.cshtml</code> <code>#amount_cart-total</code></p></div>
+      </div>
+
+      <div class="row">
+        <div class="when">選券</div>
+        <div class="see">這張券折多少：3,180 的 12% 是 382，撞到上限，折 <span class="num">250</span>
+          <span class="note">固定金額券例外，前端直接讀選券卡片上的面額（<code>GetCouponAmount</code>）。</span></div>
+        <div class="who"><span class="chip be">後端</span><p><code>/Orders/GetPercentDiscount</code></p></div>
+      </div>
+
+      <div class="row">
+        <div class="when">選券之後</div>
+        <div class="see">每一格用券後的小計：<br>產地直送 1,580 − 125 ＝ <span class="num">1,455</span>，已達免運<br>粥寶寶專區 1,600 − 125 ＝ <span class="num">1,475</span>，<span class="red">尚差 25 免運</span>
+          <span class="note">250 平均分給兩格各 125。要不要把同產線不同溫層併成一格，後端看 cookie 猜（登入時依會員地址寫入）。沒用券或折扣碼時不算這一塊。</span></div>
+        <div class="who"><span class="chip be">後端</span><p><code>/api/orders/ThresholdDifference</code></p></div>
+      </div>
+
+      <div class="row">
+        <div class="when">選券之後</div>
+        <div class="see">商品總金額 <span class="num">2,930</span>
+          <span class="note">3,180 − 250。填紅利點數或購物金時再往下扣，扣之前後端會驗餘額（<code>/Orders/checkBonus</code>）。</span></div>
+        <div class="who"><span class="chip fe">前端</span>拿畫面上的總金額減折扣<p><code>ConfirmOrder.js</code> <code>updatemoney</code></p></div>
+      </div>
+
+      <div class="row">
+        <div class="when">改數量、刪商品</div>
+        <div class="see">券、折扣碼、紅利點數、購物金全部清掉，客人要重選</div>
+        <div class="who"><span class="chip fe">前端</span><p><code>InitialPartOfFunction</code></p></div>
+      </div>
+
+      <div class="row">
+        <div class="when">按「下一步」</div>
+        <div class="see">沒有新數字。後端只驗券、折扣碼、庫存，<b>不比對金額</b>。第一步畫面上的折扣數字（優惠券 −250）原樣帶到第二步。</div>
+        <div class="who"><span class="chip be">後端</span>驗證<span class="chip fe">前端</span>數字<p><code>OrdersController.ConfirmOrder</code>（POST）、<code>AllDisplayDiscount</code></p></div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <h3>第二步　填寫資訊</h3>
+
+      <div class="row">
+        <div class="when">填好地址</div>
+        <div class="see">配送方式：<span class="num">混溫層配</span>
+          <span class="note">台中不在雙北親送區，購物車又跨兩個產線，所以是混溫層配。配送方式由地址決定，客人沒得選。</span></div>
+        <div class="who"><span class="chip be">後端</span><p><code>/Orders/CheckSameDay</code></p></div>
+      </div>
+
+      <div class="row">
+        <div class="when">進頁面</div>
+        <div class="see">優惠券使用 <span class="num">−250</span>
+          <span class="note">第一步帶過來的數字，第二步不重算。要改得回第一步。</span></div>
+        <div class="who"><span class="chip fe">前端</span>第一步算好的<p><code>AllDisplayDiscount</code></p></div>
+      </div>
+
+      <div class="row">
+        <div class="when">地址確定後</div>
+        <div class="see">運費 <span class="num">150</span>
+          <span class="note">用了券、本島地址，用用券後的金額比門檻：粥寶寶專區 1,475 未滿 1,500，收 150。沒用券或折扣碼時走另一條：原價運費減混溫層配合併優惠（<code>/Orders/UpdateFreightFeeFromSameDayPayNew</code>）。</span></div>
+        <div class="who"><span class="chip be">後端</span><p><code>/api/orders/CartTotalAmountAndShippingFee</code></p></div>
+      </div>
+
+      <div class="row">
+        <div class="when">選付款方式</div>
+        <div class="see">信用卡：不加錢
+          <span class="note">貨到付款加 30 元手續費；自取運費變 0。</span></div>
+        <div class="who"><span class="chip be">後端</span><p><code>/Cart/UpdataPaymentTypeAndReturnTotal</code></p></div>
+      </div>
+
+      <div class="row">
+        <div class="when">隨時更新</div>
+        <div class="see">訂單總金額 <span class="num">3,080</span>
+          <span class="note">2,930 ＋ 運費 150。有手續費就加、有紅利點數或購物金就減。</span></div>
+        <div class="who"><span class="chip fe">前端</span>拿後端回的數字加減<p><code>displayCartTotalMoneyAndShippingFee</code></p></div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <h3>按「確認結帳」</h3>
+
+      <div class="row key">
+        <div class="when">送出</div>
+        <div class="see">付款頁的金額 <span class="num">3,080</span>
+          <span class="note">依地址重判配送方式、用了券就重算用券後的運費、算出總金額並蓋掉前端送來的數字。建單、付款都用這個數。</span></div>
+        <div class="who"><span class="chip be">後端</span><p><code>OrdersController.SubmitFillOrderInfoAsync</code></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>第一步為什麼算不準運費</h2>
+    <table>
+      <thead>
+        <tr><th>客人的選擇</th><th>第一步知不知道</th><th>運費怎麼變</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>收件地址在本島</td><td class="no">不知道</td><td>只能用 cookie 猜是不是混溫層配。混溫層配時粥寶寶各溫層合併、蔬果乾貨＋冷凍超市合併，合計滿門檻全免，不滿只收最高的一筆</td></tr>
+        <tr><td>收件地址在外島</td><td class="no">不知道</td><td>照外島規則，各溫層分開算（例：粥寶寶門檻 2,500），另加離島運費。用一般券或折扣碼時照原價比門檻</td></tr>
+        <tr><td>收件地址在雙北親送區</td><td class="no">不知道</td><td>一律親送，跟混溫層配一樣合併</td></tr>
+        <tr><td>付款方式選自取</td><td class="no">不知道</td><td>運費 0</td></tr>
+        <tr><td>付款方式選貨到付款</td><td class="no">不知道</td><td>運費不變，另加 30 元手續費</td></tr>
+        <tr><td>全家取貨</td><td class="no">不知道</td><td>一般配送，不合併溫層，不加離島運費</td></tr>
+        <tr><td>用了券或折扣碼</td><td class="yes">知道</td><td>本島改用用券後的金額比門檻，用券後可能掉出免運</td></tr>
+      </tbody>
+    </table>
+    <p class="after">前三列決定要不要合併、用哪一套門檻。第一步只能先當作本島混溫層配來算，所以它能給的是「用券後哪一格有沒有達免運」，給不出「要付多少運費」。</p>
+  </section>
+
+  <section>
+    <h2>前後端怎麼對帳</h2>
+    <p>實際上沒有對帳。按「確認結帳」時是這樣跑的：</p>
+    <div class="flow">
+      <div class="step"><span class="chip fe">前端</span><p>送出畫面上的訂單總金額（<code>FrontTotal</code>）</p></div>
+      <div class="sep">→</div>
+      <div class="step"><span class="chip be">後端</span><p>用購物車重算一次，<b>蓋掉</b>前端送來的數字（<code>OrdersController.cs</code> :2596）</p></div>
+      <div class="sep">→</div>
+      <div class="step"><span class="chip be">後端</span><p>再算一次（:2811）</p></div>
+      <div class="sep">→</div>
+      <div class="step"><span class="chip be">後端</span><p>比對這兩個數（:2814）。兩個都是後端算的，購物車沒變就永遠相等</p></div>
+    </div>
+    <ul class="plain">
+      <li>第一步按「下一步」時，後端完全不看金額。</li>
+      <li>畫面算錯的後果：客人在結帳頁看到的數字跟付款頁不一樣。不會收錯錢，也不會擋單。</li>
+      <li>第二步的「優惠券使用」是第一步前端算的，總金額卻是第二步後端算的。兩邊捨入方式不同時（例如 95 折券剛好落在 .5），各列加起來會跟總金額差 1 元，收費照後端。</li>
+      <li>這個做法從 2017 年就是這樣（commit <code>aa0e49b38</code>）。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>跟第一步金額區的改法有什麼關係</h2>
+    <ul class="plain">
+      <li>第一步能準確給的只有「用券後每一格有沒有達免運」，所以金額區適合列免運狀態，不適合列運費金額。</li>
+      <li>第一步的商品總金額不含運費，由前端加減，後端收費不拿它來算。改金額區的版面不會影響收費。</li>
+      <li>唯一的限制：第一步的 JS 用 <code>parseInt</code> 讀 <code>#amount_cart-total</code> 再往下扣紅利點數、購物金，所以這個元素的數字不能加千分位（「2,930」會被讀成 2）。畫面要顯示千分位得另外放一個。</li>
+      <li>三個方案的畫面：<a href="checkout-coupon-cap(ConfirmOrder).html">結帳頁｜選券與金額區</a></li>
+    </ul>
+  </section>
+
+  <div class="src">
+    <p>程式依據：fruit_web <code>origin/master</code> e9f4abfbb（2026-12-10）</p>
+    <p>逐行對照：Obsidian〈1210_結帳頁金額與運費：前後端計算盤點〉</p>
+  </div>
+</div>
+</body>
+</html>

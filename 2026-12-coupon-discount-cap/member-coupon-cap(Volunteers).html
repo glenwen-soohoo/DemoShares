@@ -4,9 +4,10 @@
   <!--
     DemoShares 交接對照 | 會員中心優惠券・折抵上限的呈現
     改的是既有介面：會員中心（前台）優惠券區塊  route /Volunteers/Index#coupon  view HuashanCRM/Views/Volunteers/Index.cshtml
-    這次要動的檔（改既有 2 支 ／ 新建 0 項）：
-      [改既有] fruit_web HuashanCRM/Views/Volunteers/Index.cshtml                  拿掉券名對照表 discountCaps（:40）；「低消門檻」那一列不再接「，折抵上限」（:419），改成逐張券自己的「最高折抵」一列，沒有上限的券不出這列；內層分組鍵要加上限，同名新舊券才不會併成一列
-      [改既有] fruit_web HuashanCRM/Controllers/VolunteersController.cs             Index 帶 ViewBag.coupons 的查詢要多帶上限欄位 ⚠ 欄位名待工程定案（方案 A 的 DiscountCap）
+    這次要動的檔（改既有 1 支 ／ 新建 0 項）；實作細節以需求資料夾的 1209_開發規劃.md（PR 3）為準：
+      [改既有] fruit_web HuashanCRM/Views/Volunteers/Index.cshtml                  券名對照表 discountCaps（:42）刪掉，改呼叫 CouponDiscountCapRules.GetCap(券名)；「低消門檻」那一列不再接「，折抵上限」（:419），改成逐張券自己的「最高折抵」一列，沒有上限的券不出這列。分組不用改
+      [只參考] fruit_web GreenBox.Persistence/Data/CouponDiscountCapRules.cs   全站唯一一份券名對照（三張月券＋8 種好友券），GetCap(券名) 回上限；在網頁「收成一支」那個 PR 新建，本頁只呼叫
+      [只參考] fruit_web HuashanCRM/Controllers/VolunteersController.cs             Index 的 ViewBag.coupons（:135-139）不用改，券名本來就有
       [只參考] fruit_web HuashanCRM/Content/SCSS/Volunteers/MemberCenterContent.scss  .cp-row 既有樣式沿用，新的一列就是多一個 .cp-row，不用加樣式
       [只參考] fruit_web HuashanCRM/Views/Shared/_PartialVolunteersMenu.cshtml       左側選單，不動
       [只參考] greenbox.tw/Dist/Css/Volunteers/MemberCenterContent-min.css?v=6、MemberAreaShell-min.css?v=3、Content/Web/MemberLeftMenu.css   本頁直接連真站
@@ -14,7 +15,7 @@
     對應正式站：
       view       : HuashanCRM/Views/Volunteers/Index.cshtml（優惠券 :236-509、手風琴 JS :524-540）
       partial    : HuashanCRM/Views/Shared/_PartialVolunteersMenu.cshtml
-    上限的來源：方案 A，券上的 DiscountCap；舊券為空值＝不封頂
+    上限的來源：CouponDiscountCapRules.GetCap(券名)；同名的券上限相同，上線前發的舊好友券也有「最高折抵」這列
   -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -63,7 +64,7 @@
     <div>呈現方式
       <div class="devseg" id="devMode">
         <button type="button" data-v="now">現況（看券名）</button>
-        <button type="button" data-v="cap" class="on">改後（看券上限）</button>
+        <button type="button" data-v="cap" class="on">改後</button>
       </div>
     </div>
     <p class="devnote">現況只認三張月券的名字，好友券不會出現上限。此面板僅供預覽，正式頁不會有。</p>
@@ -158,11 +159,11 @@
 /* demo 用的情境資料與互動，工程不用抄；要抄的是 .cp-ticket-group 裡多出來的那一列 */
 (function(){
   var TODAY = new Date(2026, 11, 9);
-  // 內層分組後的結果（group.detail）。cap＝券上的上限；舊好友券是空值
+  // 內層分組後的結果（group.detail）。cap＝CouponDiscountCapRules.GetCap(券名)，同名的券上限相同，舊好友券也有
   var GROUPS = [
     { origin:'SVIP好友邀請券', detail:[
       { isPercent:true, amount:0.88, count:1, usage:0, cap:250, start:'2026/12/16', end:'2027/01/15', hold:'new' },
-      { isPercent:true, amount:0.88, count:1, usage:0, cap:null, start:'2026/11/22', end:'2026/12/22', hold:'both' }
+      { isPercent:true, amount:0.88, count:1, usage:0, cap:250, start:'2026/11/22', end:'2026/12/22', hold:'both' }
     ]},
     { origin:'SVIP折扣券', detail:[
       { isPercent:true, amount:0.88, count:2, usage:0, cap:250, start:'2026/12/01', end:'2026/12/31', hold:'new' }
