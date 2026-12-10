@@ -713,7 +713,7 @@ a:hover { text-decoration: underline; }
 /* A/B 實驗後台 demo 共用的假資料與計算（列表、編輯、會員查詢三頁共用，改動存在這個瀏覽器的 localStorage）。
    分組算法照規格：會員編號＋實驗專屬參數做雜湊落到 0–99 的桶。抽不抽中、分 A 還是 B 是兩次獨立的雜湊。 */
 window.AB = (function () {
-  var KEY = 'gb-ab-experiment-demo-v1';
+  var KEY = 'gb-ab-experiment-demo-v2';
   var TODAY = '2026-12-09';
   var LINES = ['產地直送', '蔬果乾貨', '冷凍超市', '粥寶寶', '益菓保', '加購品'];
   var TIERS = ['一般會員', 'VIP', 'VVIP', 'SVIP'];          // GreenBox.Infrastructure/Constants/Constant.cs VipLevel
@@ -1021,7 +1021,7 @@ window.AB = (function () {
     { id: 'AB2612-03', status: 'paused', name: '購物車小幫手入口', code: 'cart-sprite-entry', param: 'z2r6', location: '購物車',
       scope: { type: 'all', lines: [], products: [] }, audience: 'filter', match: 'all',
       conditions: [{ field: 'tenure', op: '小於等於', value: 30 }], traffic: 100, shareA: 20,
-      strata: { field: '' }, nonParticipant: 'A', variantA: '不顯示小幫手', variantB: '顯示小幫手',
+      strata: { field: '' }, nonParticipant: 'A', visitKeep: true, variantA: '不顯示小幫手', variantB: '顯示小幫手',
       owner: 'Jimmy', endDate: '2026-12-16', mutex: '', startedAt: '2026-12-02', pausedAt: '2026-12-06', reach: 6,
       notes: '12/06 暫停：小幫手按鈕在 iPhone Safari 會蓋住前往結帳按鈕，修好再恢復。',
       actual: { unselected: 0, rows: [{ label: '全部參與者', a: 131, b: 509 }] },
@@ -1056,7 +1056,7 @@ window.AB = (function () {
   function blank() {
     return { id: nextId(), status: 'draft', isNew: true, name: '', code: '', param: newParam(), location: '商品頁',
       scope: { type: 'all', lines: [], products: [] }, audience: 'all', match: 'all', conditions: [], traffic: 100, shareA: 50,
-      strata: { field: '' }, nonParticipant: 'A', variantA: '', variantB: '', owner: '', endDate: null, mutex: '', notes: '', log: [] };
+      strata: { field: '' }, nonParticipant: 'A', visitKeep: false, variantA: '', variantB: '', owner: '', endDate: null, mutex: '', notes: '', log: [] };
   }
   function copyOf(exp) {
     var c = clone(exp);
@@ -1218,7 +1218,7 @@ const opt = (arr) => arr.map((x) => ({ value: x, label: x }));
 // 進行中與已暫停還能改的欄位；已結束只剩筆記
 const LIVE_EDIT = ['name', 'variantA', 'variantB', 'owner', 'endDate', 'notes', 'traffic', 'shareA', 'layerShare'];
 const canEdit = (exp, key) => exp.status === 'draft' || (exp.status === 'ended' ? key === 'notes' : LIVE_EDIT.includes(key));
-const LOCKED_ON_START = ['程式代號', '測試位置與商品範圍', '參加條件', '分層欄位與層別範圍', '未參與者看哪一版', '互斥群組'];
+const LOCKED_ON_START = ['程式代號', '測試位置與商品範圍', '參加條件', '分層欄位與層別範圍', '未參與者看哪一版', '同一次造訪', '互斥群組'];
 const groupName = (exp, g) => g + ' 組・' + ((g === 'A' ? exp.variantA : exp.variantB) || (g === 'A' ? '對照版' : '測試版'));
 const plusMonths = (date, n) => { const d = new Date(date + 'T00:00:00'); d.setMonth(d.getMonth() + n); return AB.ymd(d); };
 const md = (s) => (s ? Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10)) : '');
@@ -1639,6 +1639,12 @@ function Page() {
             <F label="未參與者看哪一版" full note="未登入、不符參加條件、沒抽中的會員看這一版，行為不計入結果">
               <Radio.Group value={exp.nonParticipant} onChange={(e) => set({ nonParticipant: e.target.value })} disabled={!can('nonParticipant')}
                 options={['A', 'B'].map((g) => ({ value: g, label: groupName(exp, g) }))} />
+            </F>
+            <F label="同一次造訪" full note={'一次造訪是從進站到連續 30 分鐘沒有動作為止。' + (exp.visitKeep
+                ? '進站時沒登入、中途才登入的會員，這次造訪都看「' + nonPartName + '」，下次造訪才分組'
+                : '中途登入的會員，下一次到達測試位置就分組，可能從「' + nonPartName + '」換成另一版')}>
+              <Radio.Group value={exp.visitKeep ? 'keep' : 'switch'} onChange={(ev) => set({ visitKeep: ev.target.value === 'keep' })} disabled={!can('visitKeep')}
+                options={[{ value: 'switch', label: '中途登入就分組' }, { value: 'keep', label: '整次造訪維持同一版' }]} />
             </F>
           </div>
         </div>
