@@ -25,6 +25,11 @@
       [只參考] fruit_web HuashanCRM/Content/SCSS/Order/ConfirmOrder.scss    .cp-pick／.cp-picked 既有票券卡片樣式沿用，不用改
       [只參考] fruit_web HuashanCRM/Content/animate.css（ConfirmOrder.cshtml :83 載入）   B、C 不再用 flip；別頁可能還在用，檔案不要刪
       [只參考] greenbox.tw/Dist/Css/Order/ConfirmOrder-min.css?v=17、order-payment-min.css、layout-min.css、bootstrap.css   本頁直接連真站
+    粥寶寶免運提示修正（跟券上限分開的另一個改動，可以單獨上線；開發面板「粥寶寶免運提示」切現況／修正版；依據 Obsidian 01_問題排查/現況排查記錄/20261209_粥寶寶常溫冷凍運費合併.md 建議 1、2）：
+      [改既有] fruit_web HuashanCRM/Views/Shared/_ConfirmProduct.cshtml    購物車免運提示，桌機 :1184-1216、手機 :1328-1360 兩段一起改：
+        混溫層配（isSameDay，:198）而且粥寶寶有兩個以上溫層時，各溫層的提示換成一行「粥寶寶/綠時光(常溫+冷凍)運費為N元，如合計滿M元可享免運優惠」＋「(尚差D)」；
+        N、M 取各溫層最高，D＝M − 各溫層用券前金額合計（同 SameDayMergeRule.Porridge 的合併算法）；合計已滿就不顯示。只有一個溫層、或不是混溫層配時，照舊一個溫層一行；
+        提示裡的產線名稱改用標題的「粥寶寶/綠時光」（標題 :313 已經這樣換）；尚差改 ToString("#,0")，現在 decimal 相減會印成「300.0」
     真相來源：fruit_web origin/master e9f4abfbb（2026-12-10）；本頁用到的檔案跟 01bdd473d（2026-12-08）相同，行號通用
     對應正式站：
       view       : HuashanCRM/Views/Orders/ConfirmOrder.cshtml（優惠方案 :339-415、金額區 :642-671、選券彈窗 :1005-1044、displayCategoryShippingInfo :1336）
@@ -32,9 +37,14 @@
       controller : OrdersController.GetPercentDiscount（:6113）；api/orders/ThresholdDifference（Controllers/Api/Orders/OrdersController.cs :70，每格 產線×溫層 的折扣分攤與免運差額）
       js         : Scripts/Web/Orders/ConfirmOrder.js（useCoupon :1939、GetPercentCouponDiscount :2204、checkBonus :3427、updatemoney :3507、getTotalPriceStr :4125）
     上限的來源：CouponDiscountCapRules.GetCap(券名)，看券名不看發券時間；同名的券上限相同，上線前領的舊好友券也封頂。沒有上限的券（例：生日禮固定金額券）卡片與結帳行都不出現上限字樣
-    優惠券分給每一格：平均分，除不盡的零頭給第一格（250 分成 125／125）；正式版運費列顯示 API 回的 ShareAmount，前端不自己算
+    優惠券分給每一格：平均分給券適用的每一份（產線×溫層），除不盡的零頭給第一份（250 分成 125／125）；粥寶寶常溫、冷凍各算一份，本島再併成一格、分攤加總（250 分成 84／83／83，粥寶寶那格是 166）；正式版畫面顯示 API 回的 ShareAmount，前端不自己算
+    限產線券（券的 TypeConstraint 有值；本頁三張限產線券是假資料）：
+      選券卡片左側色塊寫產線名、換產線顏色（CouponModel.GetCardStub：單一產線 cp-theme-cat0／cat9…，兩條以上 cp-theme-lines、產線名逐行列出）
+      能不能選看限用產線的小計（refreshCouponAvailability 讀 #couponTypeAmounts），購物車沒有那條產線、或小計未滿使用門檻就不能選
+      折數券只拿限用產線的商品打折（GetPercentDiscount 的 typeAvaArr），上限照樣套；「本單可折」也用限用產線的小計
+      折扣只分給限用產線的格子（GetPromotionDiscount 的 TypeConstraintList），其他格分到 0；舊版「折扣後小計」會印成「1580-0=1580」
     demo 沒畫的既有金額項：整車活動折扣、指定優惠產品折扣要改成 #cpsum 的減項列，排在優惠券前面（見開發規劃風險 M4）
-    假資料：商品、價格、券、紅利點數與購物金餘額都是假的；粥寶寶專區（常溫）免運門檻假設 1,500、運費假設 150，產地直送商品含運一律免運
+    假資料：商品、價格、券、紅利點數與購物金餘額都是假的；粥寶寶常溫免運門檻假設 1,500、運費假設 150（ShippingRules 實際是 100），冷凍門檻 1,500、運費 150；產地直送商品含運一律免運
   -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -192,6 +202,11 @@
         <button type="button" data-v="split">兩個產線，用券後沒免運<small>粥寶寶 1,600 分到折扣 125，剩 1,475</small></button>
         <button type="button" data-v="short">兩個產線，本來就沒免運<small>粥寶寶 1,200，用券前就差 300</small></button>
         <button type="button" data-v="ok">兩個產線，用券後仍免運<small>粥寶寶 2,400，折完還滿 1,500</small></button>
+        <button type="button" data-v="mix">粥寶寶常溫＋冷凍，合計滿免運<small>常溫 1,200＋冷凍 500，各自不滿、加起來滿</small></button>
+        <button type="button" data-v="mixshort">粥寶寶常溫＋冷凍，合計不滿<small>常溫 800＋冷凍 300，合計 1,100</small></button>
+        <button type="button" data-v="line9">限產線券：只折粥寶寶<small>9折只拿粥寶寶 1,600 算，折 160 全落在粥寶寶</small></button>
+        <button type="button" data-v="line0">限產線券：門檻看那條產線<small>產地直送滿 2,000 折 200；文旦改 1 盒就不能選</small></button>
+        <button type="button" data-v="line79">限兩條產線的券<small>冷凍超市與粥寶寶 95折，只拿粥寶寶 1,700 算</small></button>
         <button type="button" data-v="points">再加紅利點數與購物金<small>紅利 10 點、購物金 5 元</small></button>
         <button type="button" data-v="fixed">固定金額券<small>生日禮 $100，沒有上限</small></button>
         <button type="button" data-v="none">沒用優惠券，只用紅利<small>紅利 20 點</small></button>
@@ -202,6 +217,12 @@
         <button type="button" data-v="A">A 維持舊版，加上限一行<small>總折扣下面多一行紅字</small></button>
         <button type="button" data-v="B" class="on">B 一列一項，運費不列<small>用券後每一格的免運狀態列在總金額下面</small></button>
         <button type="button" data-v="C">C 一列一項，運費列進金額區<small>總金額含運費</small></button>
+      </div>
+    </div>
+    <div>粥寶寶免運提示
+      <div class="devseg is-list" id="devHint">
+        <button type="button" data-v="now">現況<small>每個溫層各寫一行，尚差帶小數</small></button>
+        <button type="button" data-v="fix" class="on">修正版<small>常溫＋冷凍合成一行，合計滿就不顯示</small></button>
       </div>
     </div>
     <p class="devnote">切完情境再按「使用優惠券」選一張，可以看到選券後的動畫。此面板僅供預覽，正式頁不會有。</p>
@@ -284,27 +305,27 @@
       </div>
     </section>
 
-    <!-- 產線二：粥寶寶專區（「兩個產線」情境才出現；商品列同版型，略） -->
+    <!-- 產線二：粥寶寶（「兩個產線」情境才出現；標題照真站 :313 換成「粥寶寶/綠時光」；每個溫層一個溫層列，商品列同版型，略） -->
     <div id="cpcapCatB" hidden>
       <section class="col-xs-12 base-field order-field-basc categorey-title" data-type="1">
         <img src="https://fruitbox.blob.core.windows.net/pagematerials/shared/粥寶寶專區_icon.png" />
-        <span>粥寶寶專區</span>
+        <span>粥寶寶/綠時光</span>
       </section>
-      <div class="col-xs-12"><div class="co-omit">粥寶寶專區商品（相同版型，略）…</div></div>
+      <div class="col-xs-12 order-field-basc co-temp-row"><span>常溫</span></div>
+      <div class="col-xs-12"><div class="co-omit">粥寶寶常溫商品（相同版型，略）… <span id="cpcapAmtB">$1,600</span></div></div>
+      <div id="cpcapTempBF" hidden>
+        <div class="col-xs-12 order-field-basc co-temp-row"><span>冷凍</span></div>
+        <div class="col-xs-12"><div class="co-omit">粥寶寶冷凍商品（相同版型，略）… <span id="cpcapAmtBF">$500</span></div></div>
+      </div>
       <section class="col-xs-12 order-field-basc cart-order-totel" data-type="1">
         <div class="col-xs-12 content">
           <div class="col-xs-6"></div>
           <div class="base-field field-pd-total col-xs-3 p-0">小計</div>
           <div class="base-field field-delete col-xs-3 cartorder_statistics-money" id="cpcapSubtotalB">$1,600</div>
         </div>
-        <!-- 既有：未滿門檻時的免運提示（_ConfirmProduct.cshtml :1213，用券前的金額） -->
-        <div class="col-xs-12 content" id="cpcapFreeNoteB" hidden>
-          <div class="col-xs-6"></div>
-          <a class="noteFreeFreight" href="javascript:void(0)">
-            <span>粥寶寶專區(常溫)運費為150元，如滿1500元可享免運優惠</span>
-            <div id="cpcapFreeNoteDiff">(尚差300)</div>
-          </a>
-        </div>
+        <!-- 既有：未滿門檻時的免運提示（_ConfirmProduct.cshtml :1184-1216，用券前的金額），由下方 JS 依「粥寶寶免運提示」畫出：
+             現況＝每個溫層各一個 a.noteFreeFreight；修正版＝混溫層配且兩個以上溫層時合成一個（改的地方見檔頭「粥寶寶免運提示修正」） -->
+        <div class="col-xs-12 content" id="cpcapFreeNoteB" hidden></div>
       </section>
     </div>
   </div>
@@ -434,61 +455,109 @@
 /* demo 用的情境資料與互動，工程不用抄；要抄的是卡片 markup、#cpsum 的列與 .cpsum-in 動畫 */
 (function(){
   // 會員手上的券（GetCardTexts 的輸出）。cap＝CouponDiscountCapRules.GetCap(券名)，同名的券上限相同，舊好友券也有
+  // lines＝券的 TypeConstraint（限用產線，null＝不限）；限產線的三張是假資料，好友券與月券都不限產線
   var COUPONS = [
-    { id:31048211, name:'SVIP好友邀請券', isPercent:true, amount:0.88, cap:250, usage:0, period:'2026/12/16 ~ 2027/01/15', old:false },
-    { id:30566102, name:'SVIP好友邀請券', isPercent:true, amount:0.88, cap:250, usage:0, period:'2026/11/22 ~ 2026/12/22', old:true },
-    { id:30912764, name:'SVIP折扣券', isPercent:true, amount:0.88, cap:250, usage:0, period:'2026/12/01 ~ 2026/12/31', old:false },
-    { id:30877419, name:'生日禮優惠券', isPercent:false, amount:100, cap:null, usage:1500, period:'2026/12/01 ~ 2026/12/31', old:false }
+    { id:31048211, name:'SVIP好友邀請券', isPercent:true, amount:0.88, cap:250, usage:0, lines:null, period:'2026/12/16 ~ 2027/01/15', old:false },
+    { id:30566102, name:'SVIP好友邀請券', isPercent:true, amount:0.88, cap:250, usage:0, lines:null, period:'2026/11/22 ~ 2026/12/22', old:true },
+    { id:30912764, name:'SVIP折扣券', isPercent:true, amount:0.88, cap:250, usage:0, lines:null, period:'2026/12/01 ~ 2026/12/31', old:false },
+    { id:30877419, name:'生日禮優惠券', isPercent:false, amount:100, cap:null, usage:1500, lines:null, period:'2026/12/01 ~ 2026/12/31', old:false },
+    { id:30744501, name:'粥寶寶專區折扣券', isPercent:true, amount:0.9, cap:null, usage:0, lines:[9], period:'2026/12/01 ~ 2026/12/31', old:false },
+    { id:30655832, name:'產地直送滿額折價券', isPercent:false, amount:200, cap:null, usage:2000, lines:[0], period:'2026/12/10 ~ 2027/01/10', old:false },
+    { id:30801277, name:'冷凍超市與粥寶寶折扣券', isPercent:true, amount:0.95, cap:null, usage:0, lines:[7, 9], period:'2026/12/05 ~ 2027/01/05', old:false }
   ];
   var FRIEND = 31048211, FRIEND_OLD = 30566102, BIRTHDAY = 30877419;
+  var LINE9 = 30744501, LINE0 = 30655832, LINE79 = 30801277;
+  // 選券卡片左側色塊（CouponModel.GetCardStub）：產線短名與主題色
+  var LINE_STUB = { 0:'產地直送', 2:'蔬果乾貨', 7:'冷凍超市', 9:'粥寶寶/綠時光', 11:'益菓保' };
+  var LINE_THEME = { 0:'cat0', 2:'cat2', 7:'cat7', 9:'cat9', 11:'cat11' };
   // 免運門檻一格一個（產線×溫層，同 ThresholdDifference 的 CategoryShippingInfos）
-  // 產地直送商品含運，一律免運；粥寶寶專區（常溫）門檻假設 1,500、運費假設 150
+  // 產地直送商品含運，一律免運；粥寶寶常溫門檻假設 1,500、運費假設 150，冷凍門檻 1,500、運費 150
   var PRICE_A = 1580, THRESHOLD_B = 1500, FEE_B = 150;
   var OWNED = { bonus:60, red:37 };
+  // 粥寶寶各溫層的運費規則（ShippingRules 本島，購物車紅字用；key 對到 state 裡該溫層的用券前金額）
+  var PORRIDGE_TEMPS = [
+    { key:'catB',  name:'常溫', threshold:THRESHOLD_B, fee:FEE_B },
+    { key:'catBF', name:'冷凍', threshold:1500,        fee:150 }
+  ];
 
-  // catB＝粥寶寶專區小計，0＝購物車只有產地直送
+  // catB＝粥寶寶常溫小計、catBF＝粥寶寶冷凍小計，都是 0＝購物車只有產地直送
   var PRESETS = {
-    hit:    { qty:2, catB:0,    oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
-    under:  { qty:1, catB:0,    oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
-    old:    { qty:2, catB:0,    oldCoupon:true,  picked:FRIEND_OLD, red:0,  bonus:0 },
-    split:  { qty:1, catB:1600, oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
-    short:  { qty:1, catB:1200, oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
-    ok:     { qty:1, catB:2400, oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
-    points: { qty:2, catB:0,    oldCoupon:false, picked:FRIEND,     red:10, bonus:5 },
-    fixed:  { qty:1, catB:0,    oldCoupon:false, picked:BIRTHDAY,   red:0,  bonus:0 },
-    none:   { qty:2, catB:0,    oldCoupon:false, picked:null,       red:20, bonus:0 }
+    hit:      { qty:2, catB:0,    catBF:0,   oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
+    under:    { qty:1, catB:0,    catBF:0,   oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
+    old:      { qty:2, catB:0,    catBF:0,   oldCoupon:true,  picked:FRIEND_OLD, red:0,  bonus:0 },
+    split:    { qty:1, catB:1600, catBF:0,   oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
+    short:    { qty:1, catB:1200, catBF:0,   oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
+    ok:       { qty:1, catB:2400, catBF:0,   oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
+    mix:      { qty:1, catB:1200, catBF:500, oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
+    mixshort: { qty:1, catB:800,  catBF:300, oldCoupon:false, picked:FRIEND,     red:0,  bonus:0 },
+    line9:    { qty:1, catB:1600, catBF:0,   oldCoupon:false, picked:LINE9,      red:0,  bonus:0 },
+    line0:    { qty:2, catB:1600, catBF:0,   oldCoupon:false, picked:LINE0,      red:0,  bonus:0 },
+    line79:   { qty:1, catB:1200, catBF:500, oldCoupon:false, picked:LINE79,     red:0,  bonus:0 },
+    points:   { qty:2, catB:0,    catBF:0,   oldCoupon:false, picked:FRIEND,     red:10, bonus:5 },
+    fixed:    { qty:1, catB:0,    catBF:0,   oldCoupon:false, picked:BIRTHDAY,   red:0,  bonus:0 },
+    none:     { qty:2, catB:0,    catBF:0,   oldCoupon:false, picked:null,       red:20, bonus:0 }
   };
   // layout：A＝舊版加上限一行、B＝一列一項不列運費、C＝一列一項運費列進金額區
-  var state = { layout:'B', qty:2, catB:0, oldCoupon:false, picked:FRIEND, red:0, bonus:0 };
+  // hint：粥寶寶購物車紅字，now＝現況、fix＝修正版
+  var state = { layout:'B', hint:'fix', qty:2, catB:0, catBF:0, oldCoupon:false, picked:FRIEND, red:0, bonus:0 };
 
   function $(id){ return document.getElementById(id); }
   function fmt(n){ return n.toLocaleString('en-US'); }
-  function cats(){
-    var a = [{ name:'產地直送', temp:'常溫', total:PRICE_A * state.qty, threshold:0, fee:0 }];
-    if(state.catB) a.push({ name:'粥寶寶專區', temp:'常溫', merged:true, total:state.catB, threshold:THRESHOLD_B, fee:FEE_B });
+  // 購物車的每一份＝產線×溫層，API 分攤優惠券就是以這個為單位（GetCartItemsEligibleCategoryTemperaturesCount）
+  function parts(){
+    var a = [{ line:0, temp:'常溫', total:PRICE_A * state.qty }];
+    if(state.catB) a.push({ line:9, temp:'常溫', total:state.catB });
+    if(state.catBF) a.push({ line:9, temp:'冷凍', total:state.catBF });
     return a;
   }
-  function subtotal(){ return cats().reduce(function(s, c){ return s + c.total; }, 0); }
+  // 畫面上的每一格：本島混溫層配時，API 把粥寶寶各溫層併成一格（金額、分攤都加總）
+  function cats(){
+    var a = [{ line:0, name:'產地直送', temp:'常溫', total:PRICE_A * state.qty, threshold:0, fee:0 }];
+    var b = state.catB + state.catBF;
+    if(b) a.push({ line:9, name:'粥寶寶專區', temp:'常溫', merged:true, total:b, threshold:THRESHOLD_B, fee:FEE_B });
+    return a;
+  }
+  function subtotal(){ return parts().reduce(function(s, p){ return s + p.total; }, 0); }
+  // 限產線券只算限用產線的商品（GetPercentDiscount 的 typeAvaArr、GetPromotionDiscount 的 TypeConstraintList）
+  function inLines(c, line){ return !c.lines || c.lines.indexOf(line) >= 0; }
+  function baseOf(c){ return parts().filter(function(p){ return inLines(c, p.line); }).reduce(function(s, p){ return s + p.total; }, 0); }
   function visible(){ return COUPONS.filter(function(c){ return !c.old || state.oldCoupon; }); }
-  function usable(c){ return subtotal() >= c.usage; }
+  // 能不能選：限產線券看限用產線的小計，購物車沒有那條產線、或小計未滿使用門檻就不能選（refreshCouponAvailability）
+  function usable(c){ var b = baseOf(c); return c.lines ? b > 0 && b >= c.usage : b >= c.usage; }
+  // 選券卡片左側色塊（CouponModel.GetCardStub＋CouponShow 的斷行規則）
+  function stub(c){
+    var label, theme;
+    if(!c.lines){ label = '全品項'; theme = 'all'; }
+    else if(c.lines.length === 1){ label = LINE_STUB[c.lines[0]]; theme = LINE_THEME[c.lines[0]] || 'lines'; }
+    else { label = c.lines.map(function(l){ return LINE_STUB[l]; }).join('/'); theme = 'lines'; }
+    var text = label.indexOf('/') >= 0 ? label.replace(/\//g, '\n')
+             : label.length > 2 ? label.replace(/(\S{2})$/, '\n$1') : label;
+    var long = text.split('\n').some(function(l){ return l.length > 2; });
+    return { text:text, theme:'cp-theme-' + theme, long:long };
+  }
   function picked(){
     var c = COUPONS.filter(function(x){ return x.id === state.picked; })[0];
     return c && usable(c) && (!c.old || state.oldCoupon) ? c : null;
   }
   // 折抵＝min(商品金額 ×（1−折數）, 上限)；固定金額券折面額
   function calc(c){
-    if(!c.isPercent) return { off:Math.min(c.amount, subtotal()), raw:c.amount, hit:false };
-    var raw = Math.round(subtotal() * (1 - c.amount));
+    var base = baseOf(c);
+    if(!c.isPercent) return { off:Math.min(c.amount, base), raw:c.amount, hit:false };
+    var raw = Math.round(base * (1 - c.amount));
     var hit = c.cap != null && raw > c.cap;
     return { off: hit ? c.cap : raw, raw: raw, hit: hit };
   }
-  // 折扣平均分給每一格，除不盡的零頭給第一格（OrderService.GetPromotionDiscount 的 ShareAmount、
-  // FreeShippingRemaingService.CalculateFirstCartShareAmount）；折完跟門檻比（FreeShippingDifference）
-  // 正式版運費列直接顯示 API 回的 ShareAmount，前端不自己算
-  function shares(off){
-    var list = cats(), each = Math.floor(off / list.length), rest = off - each * list.length;
-    return list.map(function(cat, i){
-      var s = each + (i === 0 ? rest : 0);
+  // 折扣平均分給券適用的每一份（產線×溫層），除不盡的零頭給第一份（OrderService.GetPromotionDiscount 的 ShareAmount、
+  // FreeShippingRemaingService.CalculateFirstCartShareAmount）；限產線券只分給限用產線，其他格分到 0。
+  // 粥寶寶常溫、冷凍各算一份，再併成一格（分攤加總）；折完跟門檻比（FreeShippingDifference）
+  // 正式版畫面直接顯示 API 回的 ShareAmount，前端不自己算
+  function shares(off, c){
+    var list = parts();
+    var elig = c ? list.filter(function(p){ return inLines(c, p.line); }) : [];
+    var each = elig.length ? Math.floor(off / elig.length) : 0, rest = off - each * elig.length;
+    elig.forEach(function(p, i){ p.share = each + (i === 0 ? rest : 0); });
+    return cats().map(function(cat){
+      var s = list.filter(function(p){ return p.line === cat.line; }).reduce(function(n, p){ return n + (p.share || 0); }, 0);
       var after = Math.max(cat.total - s, 0);
       var diff = cat.threshold > 0 ? cat.threshold - after : 0;
       return { cat:cat, share:s, after:after, diff:diff, short:diff > 0 };
@@ -515,18 +584,46 @@
   function pointsOk(){ return state.red <= OWNED.red && state.bonus <= OWNED.bonus; }
   function deductPoints(){ return pointsOk() ? state.red + state.bonus : 0; }
 
+  // 粥寶寶購物車紅字（_ConfirmProduct.cshtml :1184-1216，用券前的金額）
+  //   現況：每個溫層各自比門檻，各寫一行；名稱是 enum 的「粥寶寶專區」，尚差是 decimal 相減，印成「300.0」
+  //   修正版：混溫層配（本島預設）而且有兩個以上溫層時合成一行，運費、門檻取各溫層最高，尚差用合計算，合計滿就不顯示；
+  //           名稱改用標題的「粥寶寶/綠時光」，尚差用 ToString("#,0")
+  function porridgeNotes(){
+    var fix = state.hint === 'fix';
+    var groups = PORRIDGE_TEMPS.filter(function(t){ return state[t.key] > 0; });
+    var note = function(text, diff){
+      return '<a class="noteFreeFreight" href="javascript:void(0)"><span>' + text + '</span><div>(尚差' + diff + ')</div></a>';
+    };
+    if(fix && groups.length > 1){
+      var sum = groups.reduce(function(n, t){ return n + state[t.key]; }, 0);
+      var th = Math.max.apply(null, groups.map(function(t){ return t.threshold; }));
+      var fee = Math.max.apply(null, groups.map(function(t){ return t.fee; }));
+      if(sum >= th) return '';
+      return note('粥寶寶/綠時光(' + groups.map(function(t){ return t.name; }).join('+') + ')運費為' + fee + '元，如合計滿' + th + '元可享免運優惠', fmt(th - sum));
+    }
+    return groups.filter(function(t){ return state[t.key] < t.threshold; }).map(function(t){
+      var diff = t.threshold - state[t.key];
+      return note((fix ? '粥寶寶/綠時光' : '粥寶寶專區') + '(' + t.name + ')運費為' + t.fee + '元，如滿' + t.threshold + '元可享免運優惠',
+                  fix ? fmt(diff) : diff.toFixed(1));
+    }).join('');
+  }
+
   function renderCart(){
     $('cpcapQty').value = String(state.qty);
     $('cpcapLineTotal').textContent = '$' + fmt(PRICE_A * state.qty);
     $('cpcapSubtotal').textContent = '$' + fmt(PRICE_A * state.qty);
-    $('cpcapCatB').hidden = !state.catB;
-    if(state.catB){
-      $('cpcapSubtotalB').textContent = '$' + fmt(state.catB);
-      var pre = THRESHOLD_B - state.catB;
-      $('cpcapFreeNoteB').hidden = pre <= 0;
-      $('cpcapFreeNoteDiff').textContent = '(尚差' + pre + ')';
+    var b = state.catB + state.catBF;
+    $('cpcapCatB').hidden = !b;
+    $('cpcapTempBF').hidden = !state.catBF;
+    if(b){
+      $('cpcapAmtB').textContent = '$' + fmt(state.catB);
+      $('cpcapAmtBF').textContent = '$' + fmt(state.catBF);
+      $('cpcapSubtotalB').textContent = '$' + fmt(b);
+      var notes = porridgeNotes();
+      $('cpcapFreeNoteB').innerHTML = notes ? '<div class="col-xs-6"></div>' + notes : '';
+      $('cpcapFreeNoteB').hidden = !notes;
     }
-    $('cpcapBadge').textContent = state.catB ? '2' : '1';
+    $('cpcapBadge').textContent = String(1 + (state.catB ? 1 : 0) + (state.catBF ? 1 : 0));
     $('RedPoint').value = state.red;
     $('Bonus').value = state.bonus;
     $('RedPointValid').style.display = state.red > OWNED.red ? 'block' : 'none';
@@ -537,8 +634,9 @@
     var html = visible().map(function(c, i){
       var dis = usable(c) ? '' : ' disabled';
       var chk = state.picked === c.id ? ' checked' : '';
-      return '<label class="cp-pick cp-theme-all">' +
-        '<span class="cp-pick-face">全\n品項</span>' +
+      var st = stub(c);
+      return '<label class="cp-pick ' + st.theme + '">' +
+        '<span class="cp-pick-face' + (st.long ? ' is-long' : '') + '">' + st.text + '</span>' +
         '<span class="cp-pick-body">' +
           '<span class="cp-pick-amount">' + faceLabel(c) + '</span>' +
           '<span class="cp-pick-name">' + c.name + '</span>' +
@@ -575,7 +673,7 @@
     // 同 .rad-coupon change：複製色塊與內文成縮小卡片，期限不帶
     var label = card.closest('.cp-pick');
     var box = document.createElement('div');
-    box.className = 'cp-picked cp-theme-all';
+    box.className = 'cp-picked ' + Array.prototype.filter.call(label.classList, function(k){ return k.indexOf('cp-theme-') === 0; }).join(' ');
     box.appendChild(label.querySelector('.cp-pick-face').cloneNode(true));
     var body = label.querySelector('.cp-pick-body').cloneNode(true);
     body.querySelector('.cp-pick-period').remove();
@@ -612,7 +710,7 @@
   function row(cls, k, v){ return '<div class="cpsum-row ' + cls + '"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
   function cellLink(cat){ return '<a href="javascript:void(0)">' + cellName(cat) + '</a>'; }
   // 沒免運那一格：「粥寶寶專區 1,600元 −125元(分攤優惠券)＝1,475 元，未滿 1,500 元免運」
-  // 減號那段要留：折扣是平均分給每一格，只寫「1,475」客人會拿 1,600−250 去對，對不上
+  // 減號那段要留：折扣是分給券適用的每一格，只寫「1,475」客人會拿 1,600−250 去對，對不上
   // 不寫「差 X 元」：購物車那格已經有用券前的差額，折數券多買折扣也會變，補 X 元不一定免運
   function shortText(s){
     var nw = function(x){ return '<span class="nw">' + x + '</span>'; };
@@ -656,7 +754,7 @@
     var c = picked();
     var r = c ? calc(c) : { off:0, hit:false };
     var total = Math.max(subtotal() - r.off - deductPoints(), 0);
-    var cells = shares(r.off);
+    var cells = shares(r.off, c);
     $('cpcapOldLayout').hidden = state.layout !== 'A';
     $('cpcapNewLayout').hidden = state.layout === 'A';
     renderOld(c, r, total, cells);
@@ -707,6 +805,9 @@
   });
   document.querySelectorAll('#devLayout button').forEach(function(b){
     b.addEventListener('click', function(){ state.layout = b.dataset.v; syncSeg('devLayout', b.dataset.v); renderAll(); });
+  });
+  document.querySelectorAll('#devHint button').forEach(function(b){
+    b.addEventListener('click', function(){ state.hint = b.dataset.v; syncSeg('devHint', b.dataset.v); renderAll(); });
   });
   $('devToggle').addEventListener('click', function(){
     var p = $('devpanel');
