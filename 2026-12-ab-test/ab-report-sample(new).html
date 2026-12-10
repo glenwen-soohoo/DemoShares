@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | A/B 實驗結案報告範例（產地直送商品頁改版）
+  全新頁面：正式站無對應（新建）。報告由數據負責人用報表 SQL 產出，後台沒有報告頁。
+  這次要動的檔（改既有 0 支 ／ 新建 1 項）：
+    [新建]   報表 SQL（輸入：實驗代號、資料截止時間）    產出本頁各區的數字  ⚠ 放哪個 repo 待工程定案
+  報告骨架與算法：Obsidian GreenBox/02_一般需求/202612_AB測試基礎建設/D_埋碼與報表/A／B 埋碼與報表_規格.md 第三、四、六節
+  建議答案（跑多久、怎樣算新版贏）：同資料夾 討論紀錄/營運會議_建議答案清單.md
+-->
+<meta charset="UTF-8">
+<title>A/B 實驗報告範例 — demo</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  body{ margin:0; padding:32px 16px 96px; font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;
+        font-size:14px; line-height:1.7; color:#333; background:#f1f2f7; }
+  .doc{ max-width:880px; margin:0 auto; background:#fff; border:1px solid #e6e6e6; border-radius:6px; padding:32px 40px; }
+  @media (max-width:600px){ .doc{ padding:20px 16px; } }
+
+  .doc-hd{ border-bottom:1px solid #e6e6e6; padding-bottom:16px; margin-bottom:24px; }
+  .doc-hd h1{ font-size:22px; margin:0 0 4px; color:#333; }
+  .doc-hd .meta{ color:#888; font-size:13px; display:flex; flex-wrap:wrap; gap:4px 16px; }
+
+  h2{ font-size:17px; margin:32px 0 12px; color:#333; }
+  h2 .hint{ font-size:13px; font-weight:400; color:#888; margin-left:8px; }
+  p{ margin:0 0 8px; }
+  .muted{ color:#888; font-size:13px; }
+
+  .verdict{ border:1px solid; border-radius:6px; padding:16px 20px; }
+  .verdict.win { background:#D7F4DA; border-color:#c2dfc4; }
+  .verdict.flat{ background:#fafafa; border-color:#e6e6e6; }
+  .verdict.lose{ background:#fff2f0; border-color:#ffccc7; }
+  .verdict.fail{ background:#fff2f0; border-color:#ffccc7; }
+  .verdict .head{ font-size:18px; font-weight:700; margin-bottom:8px; }
+  .verdict.win .head{ color:#3d8c30; }
+  .verdict.lose .head, .verdict.fail .head{ color:#dc4e43; }
+  .verdict dl{ margin:0; display:grid; grid-template-columns:72px 1fr; gap:4px 12px; }
+  .verdict dt{ color:#666; }
+  .verdict dd{ margin:0; }
+
+  .tbl-wrap{ overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; font-size:14px; }
+  th, td{ border-bottom:1px solid #e6e6e6; padding:8px 12px; text-align:left; vertical-align:top; white-space:nowrap; }
+  th{ background:#fafafa; color:#666; font-weight:500; font-size:13px; }
+  td.num, th.num{ text-align:right; font-variant-numeric:tabular-nums; }
+  td.wrap{ white-space:normal; }
+  tr.sub td{ color:#666; }
+
+  .metric{ margin-bottom:24px; }
+  .metric h3{ font-size:15px; margin:0 0 4px; }
+  .metric .def{ color:#888; font-size:13px; margin-bottom:8px; }
+
+  .tag{ display:inline-block; padding:0 8px; border-radius:4px; font-size:12px; line-height:22px; white-space:nowrap; }
+  .tag.up  { background:#D7F4DA; color:#3d8c30; }
+  .tag.same{ background:#f1f2f7; color:#666; }
+  .tag.down{ background:#fff2f0; color:#dc4e43; }
+  .tag.pass{ background:#D7F4DA; color:#3d8c30; }
+  .tag.fail{ background:#fff2f0; color:#dc4e43; }
+
+  .stop{ border:1px solid #e6e6e6; border-radius:6px; padding:16px 20px; color:#666; }
+  ul.limits{ margin:0; padding-left:20px; }
+  ul.limits li{ margin-bottom:4px; }
+
+  .devpanel{ position:fixed; bottom:16px; left:16px; z-index:9999; width:220px; background:#2b2f33; color:#e8eaed; border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.25); font-size:13px; overflow:hidden; }
+  .devpanel-hd{ display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:#1f2225; font-weight:700; }
+  .devpanel-hd button{ background:none; border:0; color:#e8eaed; font-size:16px; cursor:pointer; }
+  .devpanel-bd{ padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .devpanel.collapsed .devpanel-bd{ display:none; }
+  .devseg{ display:flex; flex-direction:column; gap:4px; }
+  .devseg button{ padding:6px 8px; text-align:left; background:#3a3f44; color:#e8eaed; border:1px solid #4a5057; border-radius:4px; cursor:pointer; font-family:inherit; font-size:13px; }
+  .devseg button.on{ background:#4ba83b; border-color:#4ba83b; color:#fff; }
+  .devnote{ margin:0; color:#9aa0a6; font-size:12px; line-height:1.5; }
+</style>
+</head>
+<body>
+
+<div class="doc">
+  <div class="doc-hd">
+    <h1>產地直送商品頁改版・結案報告</h1>
+    <div class="meta">
+      <span>實驗代號 AB2612-04</span>
+      <span>2027-01-04 ～ 2027-01-31（4 週）</span>
+      <span>資料截止 2027-02-07</span>
+      <span>業務負責人 Jimmy・數據負責人 IT</span>
+    </div>
+  </div>
+
+  <h2>結論</h2>
+  <div id="verdict"></div>
+
+  <h2>數字可不可信<span class="hint">三項都通過，才看下面的結果</span></h2>
+  <div class="tbl-wrap"><table id="checks"></table></div>
+
+  <div id="results"></div>
+
+  <h2>樣本</h2>
+  <div class="tbl-wrap"><table id="sample"></table></div>
+
+  <h2>資料限制</h2>
+  <ul class="limits" id="limits"></ul>
+
+  <h2>實驗設定</h2>
+  <div class="tbl-wrap"><table>
+    <tr><th>測試位置</th><td class="wrap">商品頁，範圍是產地直送的商品</td></tr>
+    <tr><th>誰參加</th><td class="wrap">到達商品頁時已登入的會員。沒登入的訪客看新版、不計入</td></tr>
+    <tr><th>A 組（舊版）</th><td class="wrap">舊版商品頁</td></tr>
+    <tr><th>B 組（新版）</th><td class="wrap">新版商品頁（重點區：出貨日期、保存、產季、大小）</td></tr>
+    <tr><th>比例</th><td class="wrap">各一半，全程沒有調過</td></tr>
+    <tr><th>設定異動</th><td class="wrap" id="changes"></td></tr>
+  </table></div>
+</div>
+
+<div class="devpanel" id="devpanel">
+  <div class="devpanel-hd"><span>開發預覽面板</span><button id="devToggle" type="button">－</button></div>
+  <div class="devpanel-bd">
+    <div class="devseg" id="devState">
+      <button type="button" data-s="win">新版明顯比較好</button>
+      <button type="button" data-s="flat">看不出差別</button>
+      <button type="button" data-s="lose">新版比較差</button>
+      <button type="button" data-s="fail">健檢沒過</button>
+    </div>
+    <p class="devnote">切換實驗結果，看報告怎麼寫結論。此面板僅供預覽，正式頁不會有。</p>
+  </div>
+</div>
+
+<script>
+/* 舊版 A 組在四種結果都一樣，只換新版 B 組的數字 */
+var A = {
+  people: 9126, records: 21340, recordsLate: 10418,
+  cart: 768, cartLate: 371,
+  buyPaid: 258, buyNet: 249, buyLate: 124,
+  seg: { first:[112,4120], repeat:[656,17220], fruit:[590,15870], sea:[178,5470], mobile:[545,15210], desktop:[223,6130] }
+};
+var B_BASE = { people: 9073, records: 21288, recordsLate: 10371 };
+var SCEN = {
+  win:  { cart: 894, cartLate: 446, buyPaid: 283, buyNet: 271, buyLate: 141,
+          seg: { first:[141,4093], repeat:[753,17195], fruit:[688,15832], sea:[206,5456], mobile:[649,15164], desktop:[245,6124] } },
+  flat: { cart: 781, cartLate: 380, buyPaid: 262, buyNet: 252, buyLate: 127,
+          seg: { first:[120,4093], repeat:[661,17195], fruit:[602,15832], sea:[179,5456], mobile:[560,15164], desktop:[221,6124] } },
+  lose: { cart: 662, cartLate: 318, buyPaid: 219, buyNet: 208, buyLate: 104,
+          seg: { first:[98,4093],  repeat:[564,17195], fruit:[497,15832], sea:[165,5456], mobile:[470,15164], desktop:[192,6124] } },
+  fail: { people: 8640, records: 20212 }
+};
+var GA_MISS = { a: 6.2, b: 6.5 };
+var GA_MATCH = 99.96;
+
+function fmtInt(n){ return n.toLocaleString('en-US'); }
+function pct(x, d){ return (x*100).toFixed(d == null ? 2 : d) + '%'; }
+function signed(x, d){ var s = x.toFixed(d); return (x > 0 ? '+' : (x < 0 ? '' : '')) + s; }
+
+/* 兩組比例的差距與 95% 範圍（單位：百分點） */
+function compare(ka, na, kb, nb){
+  var pa = ka/na, pb = kb/nb, d = pb - pa;
+  var se = Math.sqrt(pa*(1-pa)/na + pb*(1-pb)/nb);
+  var lo = d - 1.96*se, hi = d + 1.96*se;
+  var v = lo > 0 ? 'up' : (hi < 0 ? 'down' : 'same');
+  return { pa: pa, pb: pb, d: d*100, lo: lo*100, hi: hi*100, rel: pa ? d/pa*100 : 0, v: v };
+}
+var TAG = { up: '確定比較高', same: '看不出差別', down: '確定比較低' };
+
+function metricRow(label, c, sub){
+  return '<tr' + (sub ? ' class="sub"' : '') + '><td>' + label + '</td>' +
+    '<td class="num">' + pct(c.pa) + '</td><td class="num">' + pct(c.pb) + '</td>' +
+    '<td class="num">' + signed(c.d, 2) + ' 個百分點（' + signed(c.rel, 1) + '%）</td>' +
+    '<td class="num">' + signed(c.lo, 2) + ' ～ ' + signed(c.hi, 2) + '</td>' +
+    '<td><span class="tag ' + c.v + '">' + TAG[c.v] + '</span></td></tr>';
+}
+var METRIC_HEAD = '<tr><th></th><th class="num">舊版 A</th><th class="num">新版 B</th><th class="num">差距</th><th class="num">差距範圍</th><th>判讀</th></tr>';
+
+function render(s){
+  var B = Object.assign({}, B_BASE, SCEN[s]);
+
+  /* 健檢一：B 組人數跟設定的各一半差多少 */
+  var n = A.people + B.people, z = (B.people - n/2) / Math.sqrt(n*0.25);
+  var balanceOk = Math.abs(z) <= 3.29;
+
+  document.getElementById('checks').innerHTML =
+    '<tr><th>檢查</th><th>結果</th><th></th></tr>' +
+    '<tr><td class="wrap">兩組人數合不合設定的比例</td><td class="wrap">設定各一半；舊版 ' + fmtInt(A.people) + ' 人、新版 ' + fmtInt(B.people) + ' 人' +
+      (balanceOk ? '' : '，差距超出正常範圍') + '</td><td><span class="tag ' + (balanceOk ? 'pass">通過' : 'fail">沒過') + '</span></td></tr>' +
+    '<tr><td class="wrap">兩組被 GA 漏掉的人一不一樣多</td><td class="wrap">舊版漏 ' + GA_MISS.a + '%、新版漏 ' + GA_MISS.b + '%</td><td><span class="tag pass">通過</span></td></tr>' +
+    '<tr><td class="wrap">GA 記的組別跟我們的分組紀錄對不對得上</td><td class="wrap">' + GA_MATCH + '% 對得上</td><td><span class="tag pass">通過</span></td></tr>';
+
+  document.getElementById('sample').innerHTML =
+    '<tr><th></th><th class="num">舊版 A</th><th class="num">新版 B</th></tr>' +
+    '<tr><td>計入的會員</td><td class="num">' + fmtInt(A.people) + ' 人</td><td class="num">' + fmtInt(B.people) + ' 人</td></tr>' +
+    '<tr><td class="wrap">看商品的筆數（同一人看同一商品算一筆）</td><td class="num">' + fmtInt(A.records) + '</td><td class="num">' + fmtInt(B.records) + '</td></tr>' +
+    '<tr><td class="wrap">觀察期沒走完而拿掉的筆數</td><td class="num">0</td><td class="num">0</td></tr>';
+
+  var v = document.getElementById('verdict');
+  var res = document.getElementById('results');
+
+  if (!balanceOk) {
+    v.className = 'verdict fail';
+    v.innerHTML = '<div class="head">分組人數跟設定的比例對不上，這份報告的數字不能用。</div>' +
+      '<dl><dt>下一步</dt><dd>暫停實驗，工程查分組。查清楚之前不看結果；如果是分組本身偏掉，要重新分組再跑一次。</dd>' +
+      '<dt>適用範圍</dt><dd>無，健檢沒過。</dd></dl>';
+    res.innerHTML = '<h2>結果</h2><div class="stop">「兩組人數合不合設定的比例」沒過，加入購物車率、購買率與拆開看都不出。分組偏掉時，兩組的差距可能來自分組本身，跟版本無關。</div>';
+    document.getElementById('limits').innerHTML =
+      '<li>新版組少了約 ' + fmtInt(Math.round(n/2 - B.people)) + ' 人，原因還在查</li>' +
+      '<li>實驗期間沒有暫停，比例全程各一半</li>';
+    document.getElementById('changes').textContent = '無';
+    return;
+  }
+
+  var cart = compare(A.cart, A.records, B.cart, B.records);
+  var cartLate = compare(A.cartLate, A.recordsLate, B.cartLate, B.recordsLate);
+  var buy = compare(A.buyPaid, A.records, B.buyPaid, B.records);
+  var buyNet = compare(A.buyNet, A.records, B.buyNet, B.records);
+  var buyLate = compare(A.buyLate, A.recordsLate, B.buyLate, B.recordsLate);
+
+  var main = [['加入購物車率', cart], ['購買率', buy]];
+  var ups = main.filter(function(m){ return m[1].v === 'up'; }).map(function(m){ return m[0]; });
+  var downs = main.filter(function(m){ return m[1].v === 'down'; }).map(function(m){ return m[0]; });
+  var sames = main.filter(function(m){ return m[1].v === 'same'; }).map(function(m){ return m[0]; });
+
+  var head, next, cls;
+  if (downs.length) {
+    cls = 'lose';
+    head = '新版的' + downs.join('、') + '確定比較低。';
+    next = '先找原因：看下面拆開看哪一群掉最多、新版的大小格有沒有人點，再決定要不要換回舊版。';
+  } else if (ups.length) {
+    cls = 'win';
+    head = '新版贏：' + ups.join('、') + '確定比較高' + (sames.length ? '，' + sames.join('、') + '看不出差別' : '') + '。';
+    next = '保留新版。重點區可以考慮推到其他產線；' + ups[0] + '新版多 ' + main.filter(function(m){ return m[0] === ups[0]; })[0][1].d.toFixed(2) +
+      ' 個百分點（多 ' + main.filter(function(m){ return m[0] === ups[0]; })[0][1].rel.toFixed(1) + '%），推不推由業務看這個差距決定。';
+  } else {
+    cls = 'flat';
+    head = '兩個主要數字都看不出差別。';
+    next = '保留新版（已經上線），重點區先不推到其他產線。';
+  }
+  v.className = 'verdict ' + cls;
+  v.innerHTML = '<div class="head">' + head + '</div>' +
+    '<dl><dt>下一步</dt><dd>' + next + '</dd>' +
+    '<dt>適用範圍</dt><dd>只代表登入後到過產地直送商品頁的會員，沒登入的訪客不在裡面。</dd></dl>';
+
+  var segRows = [['首購', 'first'], ['回購', 'repeat'], ['水果', 'fruit'], ['水產', 'sea'], ['手機', 'mobile'], ['電腦', 'desktop']]
+    .map(function(r){
+      var a = A.seg[r[1]], b = B.seg[r[1]];
+      var pa = a[0]/a[1], pb = b[0]/b[1];
+      return '<tr><td>' + r[0] + '</td><td class="num">' + pct(pa) + '</td><td class="num">' + pct(pb) + '</td><td class="num">' + signed((pb-pa)*100, 2) + ' 個百分點</td></tr>';
+    }).join('');
+
+  res.innerHTML =
+    '<h2>主要數字</h2>' +
+    '<div class="metric"><h3>加入購物車率</h3><div class="def">看過某個商品的人裡，把它加入購物車的比例</div>' +
+      '<div class="tbl-wrap"><table>' + METRIC_HEAD + metricRow('全期間', cart) + metricRow('拿掉前兩週', cartLate, true) + '</table></div></div>' +
+    '<div class="metric"><h3>購買率</h3><div class="def">看過某個商品後 7 天內，買了同一個商品的比例。付過款就算，之後退款的也算</div>' +
+      '<div class="tbl-wrap"><table>' + METRIC_HEAD + metricRow('全期間', buy) + metricRow('全期間，扣掉退款', buyNet, true) + metricRow('拿掉前兩週', buyLate, true) + '</table></div></div>' +
+    '<p class="muted">差距範圍：有 95% 的把握，真正的差距落在這一段裡。整段都在 0 以上才算確定比較高，整段在 0 以下才算確定比較低。</p>' +
+    '<h2>會不會弄壞別的事<span class="hint">客訴率</span></h2>' +
+    '<p>客訴大多在出貨後兩三個月才進來，2027-05-03 補看一次。那時新版的客訴率如果明顯比較高，上面的結論要重看。</p>' +
+    '<h2>拆開看<span class="hint">加入購物車率</span></h2>' +
+    '<div class="tbl-wrap"><table><tr><th></th><th class="num">舊版 A</th><th class="num">新版 B</th><th class="num">差距</th></tr>' + segRows + '</table></div>' +
+    '<p class="muted">拆開後每一群的人數變少，只當找原因的線索，不拿來下結論。首購、回購以分到組別當下為準。</p>';
+
+  document.getElementById('limits').innerHTML =
+    '<li>前兩週舊版組剛從新版被切回舊版，客人還在適應。結論用全期間，另附「拿掉前兩週」對照</li>' +
+    '<li>新版的產季與大小資料還在補：第 1 週補齊 38% 的商品，第 4 週 71%。結論代表的是補到這個程度的新版</li>' +
+    '<li>期間沒有碰到大檔期</li>' +
+    '<li>實驗期間沒有暫停，比例全程各一半</li>';
+  document.getElementById('changes').textContent = '無';
+}
+
+var state = (new URLSearchParams(location.search)).get('s');
+if (!SCEN[state]) state = 'win';
+function setState(s){
+  state = s;
+  render(s);
+  document.querySelectorAll('#devState button').forEach(function(b){ b.classList.toggle('on', b.dataset.s === s); });
+}
+document.getElementById('devState').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (b) setState(b.dataset.s);
+});
+document.getElementById('devToggle').addEventListener('click', function(){
+  var p = document.getElementById('devpanel'); p.classList.toggle('collapsed');
+  this.textContent = p.classList.contains('collapsed') ? '＋' : '－';
+});
+setState(state);
+/* 手機寬度面板會蓋住報告，一開始先收起來 */
+if (window.innerWidth <= 600) document.getElementById('devToggle').click();
+</script>
+</body>
+</html>
