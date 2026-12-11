@@ -238,23 +238,32 @@
 .market-links span{ display:block; padding:8px 12px; border-radius:9999px; background:var(--red); color:#fff; font-weight:700; }
 .market-links a:hover span{ background:var(--red-d); }
 
-/* ── 活動辦法：一張紙，左上角、右下角各壓一塊剪紙（圖），兩塊都貼齊紙的角、收在框線裡面 ──
+/* ── 活動辦法：一張紙，左上角、右下角各壓一塊剪紙（圖）──
+   兩塊都往外凸一點、壓過金框（--corner-out），看起來是貼在紙角上，不是被框住，也不是飄在框外。跟彈窗的角落同一個做法。
    兩張圖都是三角形（斜邊朝紙的中央）。上下的留白要蓋過圖的高度，字才不會被壓到。 */
 .rules{
+  --corner-out:8px;
   position:relative; padding:88px 24px 72px; border:2px solid var(--gold-d);
-  background:
-    url(../img/art/card-corner-tl.webp) left top / 96px auto no-repeat,
-    url(../img/art/card-corner-br.webp) right bottom / 112px auto no-repeat,
-    var(--paper);
+  background:var(--paper);
 }
+.rules::before, .rules::after{
+  content:""; position:absolute; pointer-events:none;
+  background:center / contain no-repeat;
+}
+.rules::before{ left:calc(-1 * var(--corner-out)); top:calc(-1 * var(--corner-out)); width:96px; aspect-ratio:320 / 334; background-image:url(../img/art/card-corner-tl.webp); }
+.rules::after{ right:calc(-1 * var(--corner-out)); bottom:calc(-1 * var(--corner-out)); width:112px; aspect-ratio:320 / 280; background-image:url(../img/art/card-corner-br.webp); }
+.rules > *{ position:relative; }   /* 字排在圖的上面 */
 .rules h3:first-child{ margin-top:0; }
 
-/* ── 彈窗：平塗的紙，左上角壓一塊剪紙（圖） ── */
+/* ── 彈窗：平塗的紙，左上角壓一塊剪紙（圖）──
+   圖往外凸一點、剛好壓過外圈的金框（金框是 5px 寬的外框線，圖再多出 4px），看起來是貼在紙角上。
+   彈窗內容疊在圖上面（照片、按鈕會蓋住圖），圖只在空白處露出來。 */
 .modal-card{ background:var(--paper); }
 .modal-card::before{
-  content:""; position:absolute; left:-24px; top:-32px; width:88px; aspect-ratio:320 / 334; pointer-events:none;
-  background:url(../img/art/card-corner-tl.webp) center / contain no-repeat;
+  content:""; position:absolute; left:-9px; top:-9px; width:80px; aspect-ratio:320 / 334; pointer-events:none;
+  background:url(../img/art/card-corner-tl.webp) left top / contain no-repeat;
 }
+.modal-card > :not(.modal-x){ position:relative; }   /* 內容排在圖的上面 */
 
 /* ── 拍照牆：背景是一張圖（圓門、彩旗、兩側蔬果）。寬高比與羊的大小在 css/sheep-walk.css ── */
 .sheep-spot-shear{
@@ -275,7 +284,9 @@
   .paytable li{ flex-basis:calc((100% - 12px) / 2); }
   .paytable .pt-sym img{ width:22px; height:22px; }
   .paytable .pt-name, .paytable .pt-amt{ font-size:14px; }
-  .rules{ padding:80px 16px 72px; background-size:80px auto, 96px auto, auto; }
+  .rules{ padding:80px 16px 72px; --corner-out:6px; }
+  .rules::before{ width:80px; }
+  .rules::after{ width:96px; }
   .market-links{ gap:8px; }
   .market-links strong{ font-size:16px; }
   .market-links span{ padding:8px 4px; font-size:14px; }
