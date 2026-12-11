@@ -1,6 +1,8 @@
 // cny2027 立體綿羊：模型與動作全部用程式產生，沒有外部模型檔。
 // 座標約定：羊面向 +X（跟主視覺一樣朝右），鏡頭在 +Z，地面是 y = 0。
 // 剃毛：身體側面（+Z 那一面）正中央一圈的毛可以用電剪剃掉，露出皮上的「福」。
+// 走路：舞台標 data-mode="walk" 時（活動頁用）舞台不接滑鼠、畫布可以跟視窗一樣寬；
+//       羊站在畫面上哪裡、面朝哪、腳步多大，由 sheep-walk.js 每格給。
 import * as THREE from '../vendor/three.module.min.js';
 
 // ---------- 顏色（取自主視覺：白、金、紅包紅、圓底深紅）----------
@@ -18,7 +20,8 @@ const BASE_YAW = -0.3;             // 預設稍微轉向鏡頭
 const OUTLINE = 0.028;             // 金色描邊的厚度（模型單位）
 
 // ---------- 場景 ----------
-const stageEl = document.getElementById('stage');
+const stageEl = document.querySelector('#sheep-stage, #stage');
+const WALK_MODE = stageEl.dataset.mode === 'walk';
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 stageEl.appendChild(renderer.domElement);
@@ -398,7 +401,8 @@ function supportY(obj, scale) {
 }
 
 const GRAVITY = 14;
-const FRONT_LIMIT = 1.9;   // 掉落物最多落到羊前方這麼遠；再往鏡頭靠近會掉到畫面下緣外面
+// 掉落物最多落到羊前方這麼遠；再往鏡頭靠近會掉到畫面下緣外面。走路模式的腳底很貼近畫布下緣，所以更近
+const FRONT_LIMIT = WALK_MODE ? 0.5 : 1.9;
 const particles = [];
 function spawn(obj, pos, vel, opts = {}) {
   obj.position.copy(pos);
@@ -486,7 +490,8 @@ const idle = { blinkAt: 1.5, blinkT: -1, earAt: 3, earT: -1, earSide: 0, tailAt:
 
 function resetPose(time, dt) {
   pose.x = 0; pose.y = 0; pose.sx = 1; pose.sy = 1 + 0.008 * Math.sin(time * 1.8);
-  pose.yaw = THREE.MathUtils.lerp(BASE_YAW + userYaw, 0, EASE.io(shear.w));   // 剃毛時轉成正側面（yaw = 0）
+  // 剃毛時轉成正側面（yaw = 0）；走路時朝向由外面給
+  pose.yaw = walk.on ? walk.yaw : THREE.MathUtils.lerp(BASE_YAW + userYaw, 0, EASE.io(shear.w));
   pose.spin = 0; pose.roll = 0; pose.pitch = 0;
   pose.headPitch = 0.03 * Math.sin(time * 1.1); pose.headYaw = 0; pose.headRoll = 0;
   pose.fl = 0; pose.fr = 0; pose.bl = 0; pose.br = 0;
@@ -717,6 +722,7 @@ function syncButtons() {
     b.setAttribute('aria-pressed', current && current.name === b.dataset.action ? 'true' : 'false');
     b.toggleAttribute('data-queued', queued === b.dataset.action);
   });
+  if (!shearBtn || !regrowBtn) return;      // 活動頁上沒有這兩顆按鈕
   shearBtn.setAttribute('aria-pressed', shear.on ? 'true' : 'false');
   shearBtn.toggleAttribute('data-queued', queued === 'shear');
   regrowBtn.disabled = shear.shaved === 0 || shear.regrowT >= 0;   // 沒剃過、或正在長：沒有東西可以長回來
@@ -1030,6 +1036,89 @@ function updateShear(time, dt) {
   clipper.visible = shear.appear > 0;
 }
 
+// ---------- 走路（活動頁用）----------
+// 羊在場景裡留在原點不動。「走到畫面上哪裡」是把鏡頭的取景框橫向平移（setViewOffset）：
+// 畫布可以跟視窗一樣寬，羊走到哪看起來都跟站在正中央一樣，不會因為靠近畫面邊緣被透視拉歪。
+// 這裡只負責把腳步擺出來；站在哪、面朝哪、腳步多大由外面每格給（sheep-walk.js）。
+const WALK_SWING = 0.5;          // 正常走路時，腿前後各擺多少（弧度）
+const WALK_CADENCE_MAX = 3.4;    // 一秒最多跨幾個來回；再快腿會糊成一片
+const walk = {
+  on: WALK_MODE,
+  placed: false,    // 外面給過位置了沒；還沒給之前先不畫在畫面裡
+  x: 0,             // 羊的中心在畫布上的水平位置（CSS px，從畫布左緣算）
+  yaw: BASE_YAW,    // 朝向：0 = 朝右的正側面，-π = 朝左；中間的 -π/2 是面向鏡頭
+  gait: 0,          // 腳步大小：0 = 站著，1 = 正常走，再大是小跑
+  phase: 0,
+  heightPx: 112,    // 羊在畫面上多高（頭頂的毛到腳底）
+  groundPx: 16,     // 腳底離畫布下緣多遠
+  offsetX: 0,       // 把轉身的軸心移到羊的正中間，掉頭時才不會整隻橫移
+  top: 0,           // 頭頂的高度（世界座標）
+  halfWidth: 0,     // 鼻尖到尾巴的一半（世界座標）
+  w: 0, h: 0,       // 畫布大小（CSS px）
+  refH: 1, groundY: 0, pxPerUnit: 1,
+};
+if (walk.on) {
+  const bounds = new THREE.Box3().setFromObject(root);
+  walk.top = bounds.max.y;
+  walk.halfWidth = (bounds.max.x - bounds.min.x) / 2;
+  walk.offsetX = place.position.x - (bounds.min.x + bounds.max.x) / 2;
+  place.position.x = 0;
+}
+const walkProbe = camera.clone();
+const walkPoint = new THREE.Vector3();
+/** 依羊要多大，算出取景框的基準（畫布大小或羊的大小變了才需要重算） */
+function layoutWalk() {
+  // 先用沒有平移的鏡頭量：地面、頭頂各落在畫面多高，橫向一個單位是幾 px
+  walkProbe.clearViewOffset();
+  walkProbe.aspect = 1;
+  walkProbe.updateProjectionMatrix();
+  walkProbe.updateMatrixWorld(true);
+  const groundNdc = walkPoint.set(0, 0, 0).project(walkProbe).y;
+  const topNdc = walkPoint.set(0, walk.top, 0).project(walkProbe).y;
+  walk.refH = walk.heightPx / ((topNdc - groundNdc) / 2);
+  walk.groundY = ((1 - groundNdc) / 2) * walk.refH;
+  walk.pxPerUnit = (walkPoint.set(1, walk.top / 2, 0).project(walkProbe).x / 2) * walk.refH;
+  applyWalkView();
+}
+function applyWalkView() {
+  if (!walk.w || !walk.h) return;
+  const x = walk.placed ? walk.x : -walk.refH;     // 還沒給位置：先放在畫面外
+  camera.setViewOffset(walk.refH, walk.refH, walk.refH / 2 - x, walk.groundY - (walk.h - walk.groundPx), walk.w, walk.h);
+}
+/** 外面每格給：站在畫布上哪裡（px）、面朝哪、腳步多大 */
+function setWalk(x, yaw, gait) {
+  // 已經落地的東西留在原地：羊在畫面上走了多少，它們就在場景裡往反方向退多少
+  if (walk.placed && x !== walk.x) {
+    const dx = (x - walk.x) / walk.pxPerUnit;
+    for (const p of particles) p.obj.position.x -= dx;
+  }
+  walk.placed = true;
+  walk.x = x; walk.yaw = yaw; walk.gait = gait;
+  applyWalkView();
+}
+/** 這一格在地上走了 px 這麼遠：腳步跟著往前推。腳步大小決定一步多長，腳才不會在地上滑 */
+function advanceWalk(px, dt) {
+  const swing = WALK_SWING * clamp(walk.gait, 0.3, 1.4);
+  const stridePx = 4 * LEG_LEN * SHEEP_SCALE * Math.sin(swing) * walk.pxPerUnit;
+  walk.phase += Math.min((px / stridePx) * Math.PI * 2, WALK_CADENCE_MAX * Math.PI * 2 * dt);
+}
+/** 每格：把腳步疊到姿勢上 */
+function updateWalk() {
+  const g = Math.min(walk.gait, 1.4);
+  if (!walk.on || g < 0.001) return;
+  const s = Math.sin(walk.phase);
+  const swing = WALK_SWING * g * s;
+  pose.fl += swing; pose.br += swing;       // 對角的兩隻腳一起擺
+  pose.fr -= swing; pose.bl -= swing;
+  pose.y -= SHEEP_SCALE * LEG_LEN * (1 - Math.cos(swing));   // 腿擺開時身體跟著降一點，腳才會一直踩在地上
+  pose.roll += 0.035 * g * s;
+  pose.headPitch += 0.07 * g * Math.sin(walk.phase * 2 + 0.5);
+  pose.tail += 0.45 * g * s;
+  pose.earL += 0.35 * g * Math.sin(walk.phase * 2);
+  pose.earR += 0.35 * g * Math.sin(walk.phase * 2 + 1);
+  pose.lookWeight *= 1 - 0.85 * Math.min(g, 1);              // 走路時看前面，停下來才轉頭看游標
+}
+
 // ---------- 把姿勢套到模型上 ----------
 // 轉頭的上限：再大，眼睛會掃進脖子的毛裡
 const LOOK_YAW_MAX = 1.25;   // 剛好能把臉完全轉向鏡頭（羊本身已經先偏 0.3）
@@ -1040,7 +1129,7 @@ const EAR_DROOP = 0.25;   // 耳朵平常微微下垂
 const EAR_SWING = 0.4;    // 耳朵穿過羊角中間，擺幅要小才不會穿過角
 function applyPose(time, dt) {
   place.rotation.y = pose.yaw + pose.spin;
-  root.position.set(pose.x, pose.y, 0);
+  root.position.set(pose.x + walk.offsetX, pose.y, 0);
   root.scale.set(SHEEP_SCALE * pose.sx, SHEEP_SCALE * pose.sy, SHEEP_SCALE * pose.sx);
   root.rotation.x = pose.roll;
   torso.rotation.z = pose.pitch;
@@ -1075,7 +1164,7 @@ function applyPose(time, dt) {
     p.mesh.scale.setScalar(p.r * (breath + j + pose.flare));
   }
 
-  shadow.position.x = pose.x;
+  shadow.position.x = pose.x + walk.offsetX;
   const lift = clamp(pose.y / 1.6, 0, 1);
   shadow.scale.setScalar(1 - lift * 0.35);
   shadow.material.opacity = 1 - lift * 0.5;
@@ -1097,6 +1186,10 @@ window.addEventListener('pointermove', (ev) => {
   hasPointer = raycaster.ray.intersectPlane(lookPlane, lookPoint) !== null;
 });
 document.documentElement.addEventListener('pointerleave', () => { hasPointer = false; });
+
+/** 被點到：隨機做一個動作 */
+const POKE_ACTIONS = ['jump', 'spin', 'shake', 'rear'];
+function poke() { play(POKE_ACTIONS[Math.floor(Math.random() * POKE_ACTIONS.length)]); }
 
 let drag = null;
 function capturePointer(ev) {
@@ -1125,10 +1218,7 @@ function endDrag(ev) {
   drag = null;
   if (!wasClick) return;
   raycaster.setFromCamera(toNdc(ev), camera);
-  if (raycaster.intersectObject(root, true).length) {
-    const pool = ['jump', 'spin', 'shake', 'rear'];
-    play(pool[Math.floor(Math.random() * pool.length)]);
-  }
+  if (raycaster.intersectObject(root, true).length) poke();
 }
 stageEl.addEventListener('pointerup', (ev) => {
   if (shear.on && ev.pointerType !== 'mouse') shear.last = null;
@@ -1140,14 +1230,15 @@ stageEl.addEventListener('pointerleave', () => { shear.last = null; shear.hover 
 document.querySelectorAll('[data-action]').forEach((b) => {
   b.addEventListener('click', () => play(b.dataset.action));
 });
-shearBtn.addEventListener('click', () => setShear(!shear.on));
-regrowBtn.addEventListener('click', startRegrow);
+if (shearBtn) shearBtn.addEventListener('click', () => setShear(!shear.on));
+if (regrowBtn) regrowBtn.addEventListener('click', startRegrow);
 
 // ---------- 尺寸與主迴圈 ----------
 function resize() {
   const r = stageEl.getBoundingClientRect();
   if (!r.width || !r.height) return;
   renderer.setSize(r.width, r.height, false);
+  if (walk.on) { walk.w = r.width; walk.h = r.height; layoutWalk(); return; }
   camera.aspect = r.width / r.height;
   camera.updateProjectionMatrix();
 }
@@ -1159,8 +1250,10 @@ let timeScale = 1;   // 檢查用：0 = 停格
 let time = 0;
 
 /** 把整個場景往前推 dt 秒（不畫） */
+const tickHooks = [];   // 外面掛進來、每格最先跑的程式（活動頁用它依捲動位置決定羊站哪）
 function tick(dt) {
   time += dt;
+  for (const fn of tickHooks) fn(time, dt);
   resetPose(time, dt);
   if (current) {
     current.t += dt;
@@ -1175,6 +1268,7 @@ function tick(dt) {
       } else syncButtons();
     }
   }
+  updateWalk();
   updateShear(time, dt);
   applyPose(time, dt);
   updateParticles(dt);
@@ -1217,6 +1311,23 @@ window.sheepDemo = {
   },
   /** 強制頭轉到 yaw / pitch（弧度）；不帶參數＝恢復跟著游標 */
   look(yaw, pitch = 0) { lookOverride = yaw === undefined ? null : { yaw, pitch }; },
+  /** 被點到時的反應（隨機一個動作） */
+  poke,
+  /** 視窗座標上的這一點有沒有落在羊身上 */
+  hitTest(clientX, clientY) {
+    raycaster.setFromCamera(toNdc({ clientX, clientY }), camera);
+    return raycaster.intersectObject(root, true).length > 0;
+  },
+  /** 每格最先呼叫 fn(time, dt)。用 step() 固定步長推進時也會跑到 */
+  onTick(fn) { tickHooks.push(fn); },
+  /** 走路（舞台標了 data-mode="walk" 才有） */
+  walk: WALK_MODE ? {
+    layout({ heightPx, groundPx }) { walk.heightPx = heightPx; walk.groundPx = groundPx; layoutWalk(); },
+    set: setWalk,
+    advance: advanceWalk,
+    get metrics() { return { halfWidthPx: walk.halfWidth * walk.pxPerUnit, heightPx: walk.heightPx, pxPerUnit: walk.pxPerUnit }; },
+    get state() { return { x: walk.x, yaw: walk.yaw, gait: walk.gait, phase: walk.phase }; },
+  } : null,
   get pose() { return { ...pose }; },
   get current() { return current ? current.name : null; },
   get queued() { return queued; },

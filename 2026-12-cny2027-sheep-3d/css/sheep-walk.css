@@ -1,0 +1,13 @@
+/* 活動頁上的綿羊：貼在視窗下緣、左右滿版的一條透明畫布，羊在裡面左右走。
+   不接滑鼠事件，底下的按鈕照常能按。疊在試作面板（z-index 90）上面、彈窗（100）下面。 */
+.sheep-walk{
+  --sheep-size:112;                          /* 羊在畫面上多高（px）。要改大小只改這個數字 */
+  position:fixed; left:0; right:0; bottom:0; z-index:95;
+  height:calc(var(--sheep-size) * 2.75px);   /* 羊頭上留空間給跳起來、甩出來的東西 */
+  pointer-events:none;
+}
+.sheep-walk canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+@media (max-width:600px){
+  .sheep-walk{ --sheep-size:80; }
+}
