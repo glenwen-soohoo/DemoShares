@@ -1,0 +1,284 @@
+/* 活動頁的圖片素材：hero、拉霸機、求籤、各區塊的裝飾、拍照牆都是圖（剪紙風），不用樣式拼。
+   這支排在 ldp/css/style.css 與 css/sheep-walk.css 後面載入，只蓋掉「長相」，ldp/js 的動畫邏輯沒動。
+   圖都在 img/art/，換圖時檔名不變直接蓋掉即可；拉霸機、籤筒、求籤背景換了圖，下面標「跟圖走」的數字要重量。
+   文字一律還是 HTML（機台招牌、籤筒上的字、按鈕、票卡上的獎項），圖上沒有任何字。 */
+
+/* ── hero：整張底圖。寬螢幕、平板、手機各一張，貼齊下緣，底部那排蔬果永遠看得到 ──
+   寬螢幕那張：蔬果堆在最左邊與底部，中間空著給羊和標題。平板、手機那兩張：蔬果在左下右下，中間一直空到底。 */
+.hero{
+  background:#c90c0b url(../img/art/hero-wide.webp) center bottom / cover no-repeat;   /* 底色取自底圖中央 */
+}
+.hero-note{ display:none; }                    /* 原本寫「主視覺待設計」的那一行 */
+/* 提示文字會壓在底部那排蔬果上，加一塊深紅底才讀得到 */
+.sheep-cue{
+  left:50%; right:auto; bottom:12px; width:max-content; max-width:calc(100% - 16px);
+  transform:translateX(-50%); padding:4px 16px; border-radius:9999px; background:var(--red-d);
+}
+
+/* ── 按鈕、進度條：剪紙是平塗的，拿掉原本的漸層 ── */
+.btn-gold{ background:var(--gold); }
+.btn-red{ background:var(--red); }
+
+/* ── 區塊標題底下的小裝飾（一對橘子配祥雲） ── */
+.sec-title::after{
+  content:""; display:block; width:168px; aspect-ratio:480 / 99; margin:8px auto 0;
+  background:url(../img/art/sec-ornament.webp) center / contain no-repeat;
+}
+
+/* ── 拉霸機：機台是一張圖（三個視窗挖空），轉輪在圖的後面，從視窗露出來 ──
+   機台圖的寬高比 920:1122。下面的百分比都是「佔機台圖的寬或高」，跟圖走。 */
+.machine{
+  --cell:20cqw;                                /* 轉輪一格多高。視窗高度約 1.7 格：中間一格完整，上下各露出一截 */
+  container-type:inline-size;
+  width:min(100% - 24px, 464px); aspect-ratio:920 / 1122;
+  margin-right:24px;                           /* 拉桿在機台右側外面，留位置給它 */
+  padding:0; border-radius:0; background:none; box-shadow:none;
+}
+@supports (width:round(down, 1.5px, 1px)){
+  .machine{ --cell:round(down, 20cqw, 1px); }  /* 取整數，停輪時圖案才會剛好落在正中間 */
+}
+.machine{ cursor:pointer; }                    /* 點機台任何地方都能拉（js/ldp-extra.js） */
+.machine::after{                               /* 機台圖蓋在轉輪上面 */
+  content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:url(../img/art/machine.webp) center / 100% 100% no-repeat;
+}
+.m-top, .m-body{ position:static; padding:0; }
+
+/* 招牌：字壓在機台頂端那塊金色牌子上 */
+.m-sign{
+  position:absolute; z-index:3; left:22%; right:22%; top:13.5%; height:11%;
+  display:flex; align-items:center; justify-content:center;
+  padding:0 0 0 .2em; border-radius:0; background:none; box-shadow:none;
+  font-size:6.4cqw; line-height:1;
+}
+/* 燈：排在招牌下面那條深色橫帶上 */
+.m-lights{
+  position:absolute; z-index:3; left:8.54%; right:8.41%; top:27.69%; height:5.33%;
+  justify-content:space-evenly; align-items:center; gap:0; margin:0;
+}
+.m-lights i{ width:2.4cqw; height:2.4cqw; }
+
+/* 轉輪：三條各自對到一個視窗，左右各多出一點藏在窗框後面 */
+.m-window{
+  position:absolute; inset:0; z-index:1; display:block;
+  padding:0; border-radius:0; background:none; box-shadow:none;
+}
+.reel{
+  position:absolute; top:calc(52.3% - var(--cell) * 1.5); height:calc(var(--cell) * 3);
+  border-radius:0; background:#fffdf6;
+}
+.reel:nth-child(1){ left:17.2%; width:21.3%; }
+.reel:nth-child(2){ left:39%; width:22.1%; }
+.reel:nth-child(3){ left:61.5%; width:21.5%; }
+.cell img{ width:86%; height:86%; }
+.reel::before, .reel::after{ height:36%; }     /* 上下露出來的那一截壓暗一點 */
+.reel::before{ background:linear-gradient(rgba(60,20,10,.4), transparent); }
+.reel::after{ background:linear-gradient(transparent, rgba(60,20,10,.4)); }
+/* 中獎線：兩端藏到窗框後面，只留橫過三個視窗的上下兩條線 */
+.payline{ left:16%; right:16%; top:52.3%; border-radius:0; }
+
+/* 拉桿：球與桿各一張圖，接在機台右側的金色座上 */
+.lever{ z-index:3; right:auto; left:92.5%; top:20%; width:10cqw; height:34%; }
+.lever-stick{
+  width:2.8cqw; margin-left:-1.4cqw; border-radius:0;
+  background:url(../img/art/lever-rod.webp) center / 100% 100% no-repeat;
+}
+.lever-ball{
+  top:-4.5cqw; width:9cqw; height:9cqw; margin-left:-4.5cqw; border-radius:0;
+  background:url(../img/art/lever-ball.webp) center / contain no-repeat; box-shadow:none;
+}
+.lever.is-pulled .lever-ball{ top:calc(60% - 4.5cqw); }
+
+/* 按鈕：放在機台下方那塊紅色面板裡（面板左下右下角有橘子，按鈕靠上放才不會壓到） */
+.m-bottom{
+  position:absolute; z-index:3; left:11%; right:11%; top:73.5%; height:11%;
+  display:flex; align-items:center; justify-content:center; padding:0;
+}
+.m-bottom .btn{
+  padding:2.2cqw 3.2cqw; font-size:clamp(15px, 4.2cqw, 20px); letter-spacing:.05em;
+  white-space:nowrap; max-width:100%;
+}
+
+/* ── 賠率表：每個獎項是一張折價券票卡（圖），圖案與獎項的字疊在上面 ──
+   票卡圖的寬高比 480:242。桌機一排三張、手機一排兩張，最後一排置中。 */
+.paytable{ display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
+.paytable li{
+  flex:0 0 calc((100% - 24px) / 3); aspect-ratio:480 / 242;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:0 8%; border:0; border-radius:0;
+  background:url(../img/art/ticket.webp) center / 100% 100% no-repeat;
+}
+.paytable .pt-sym{ display:flex; gap:2px; font-size:0; letter-spacing:0; }
+.paytable .pt-sym img{ width:28px; height:28px; }
+.paytable .pt-name, .paytable .pt-amt{ line-height:1.3; }
+
+/* ── 求籤：背景是一張圖（鏤空圓窗、兩盤供果），籤筒與會升起來的那支籤各一張圖 ──
+   背景圖寬高比 1040:575，籤筒圖 280:783。籤筒站在圓窗前面、底下那排雲上，位置與大小都跟著背景縮放。 */
+.kuji-scene{
+  position:relative; container-type:inline-size;
+  width:min(100%, 520px); aspect-ratio:1040 / 575; margin-top:40px;   /* 上面留給升起來的籤 */
+}
+.kuji-scene::before{                           /* 背景圖自己一層，求籤時才能只把它壓暗 */
+  content:""; position:absolute; inset:0;
+  background:url(../img/art/fortune-bg.webp) center / 100% 100% no-repeat;
+  transition:filter .25s;
+}
+.kuji-box{
+  position:absolute; z-index:2; left:42%; bottom:9%; width:16%; height:auto; aspect-ratio:280 / 783; margin:0;
+  cursor:pointer;                              /* 點籤筒也能求籤（js/ldp-extra.js） */
+  transform-origin:50% 92%; transition:transform .25s;
+}
+.kuji-box:hover{ transform:rotate(-4deg); }
+.kuji-body{
+  display:block; border-radius:0; box-shadow:none;
+  background:url(../img/art/kuji-tube.webp) center / 100% 100% no-repeat;
+}
+.kuji-body span{                               /* 字寫在籤筒正面那塊米白標籤上，位置跟圖走 */
+  position:absolute; left:24.28%; right:24.28%; top:42.24%; height:41.72%;
+  display:flex; align-items:center; justify-content:center;
+  padding:0; border:0; border-radius:0; background:none;
+  color:var(--red-d); font-size:clamp(13px, 4.4cqw, 23px); letter-spacing:.2em;
+}
+.kuji-stick{                                   /* 平常藏在筒口那一把籤後面，求籤時升起來 */
+  top:2%; width:2.3cqw; height:auto; aspect-ratio:48 / 422; margin-left:-1.15cqw; border-radius:0;
+  background:url(../img/art/kuji-stick.webp) center / 100% 100% no-repeat;
+}
+.kuji-box.is-out .kuji-stick{                  /* 籤從筒裡竄出來就淡掉，接著由正中央放大的那一支接手 */
+  transform:translateY(-11cqw); opacity:0;
+  transition:transform .3s cubic-bezier(.3,1.6,.5,1), opacity .15s .2s;
+}
+
+/* 求籤的動作：背景壓暗、籤筒放大用力搖，抽到的那支籤放大跳到正中央的圓牌上。
+   時間長度跟 ldp/js/main.js 等的一樣：搖 0.8 秒，抽出來 0.65 秒後開籤紙。
+   .is-drawing、.is-out 這兩個狀態是 js/ldp-extra.js 從籤筒帶到外面這一層的。 */
+.kuji-scene.is-drawing::before{ filter:brightness(.5); }
+.kuji-box.is-shaking{ animation:kuji-shake .8s ease-in-out both; }
+.kuji-box.is-out, .kuji-box.is-out:hover{ transform:scale(1.14); }
+@keyframes kuji-shake{
+  0%{ transform:scale(1) rotate(0); }
+  10%{ transform:scale(1.14) rotate(-14deg); }
+  25%{ transform:scale(1.14) rotate(13deg); }
+  40%{ transform:scale(1.14) rotate(-13deg); }
+  55%{ transform:scale(1.14) rotate(12deg); }
+  70%{ transform:scale(1.14) rotate(-10deg); }
+  85%{ transform:scale(1.14) rotate(8deg); }
+  100%{ transform:scale(1.14) rotate(0); }
+}
+.kuji-pop{
+  position:absolute; z-index:3; left:50%; top:50%; width:48cqw; aspect-ratio:1; margin:-24cqw 0 0 -24cqw;   /* 大小蓋得住整個籤筒與後面那圈窗花 */
+  display:flex; align-items:center; justify-content:center;
+  border:4px solid var(--gold); border-radius:9999px; background:var(--paper);
+  transform:scale(.2); opacity:0; pointer-events:none;
+  transition:transform .2s, opacity .2s;
+}
+.kuji-pop::before{                             /* 放大的那支籤，用的是同一張圖 */
+  content:""; height:78%; aspect-ratio:48 / 422; transform:rotate(16deg);
+  background:url(../img/art/kuji-stick.webp) center / 100% 100% no-repeat;
+}
+.kuji-scene.is-out .kuji-pop{
+  transform:scale(1); opacity:1;
+  transition:transform .4s cubic-bezier(.3,1.5,.5,1) .15s, opacity .15s .15s;
+}
+
+/* ── 累積天數：一天一個蔬果排成一排，滿七天整排裝進竹籃。內容由 js/ldp-extra.js 畫 ──
+   竹籃空的、滿的兩張圖同樣大小、籃口同寬、置中貼底，換圖時籃子不會跳。
+   空位的底色、打勾與字的顏色，照試作版原本進度條的寫法（ldp/css/style.css 的 .progress-track、.progress-marks）。 */
+.days-tray, .days-baskets{ list-style:none; margin:0; padding:0; display:flex; justify-content:center; }
+.days-tray{ gap:8px; margin-top:16px; }
+.days-tray[hidden]{ display:none; }
+.days-tray li{ flex:0 1 48px; min-width:0; aspect-ratio:1; border-radius:9999px; background:#f5d8b0; }   /* 還沒到的那幾天：空位 */
+.days-tray li.is-on{ background:none; }
+.days-tray img{ display:block; width:100%; height:100%; object-fit:contain; }
+.days-baskets{ gap:12px; margin-top:4px; }
+.days-baskets li{ flex:1 1 0; min-width:0; max-width:128px; text-align:center; color:var(--muted); font-size:13px; line-height:1.4; }
+.days-baskets li::before{
+  content:""; display:block; aspect-ratio:1;
+  background:url(../img/art/basket-empty.webp) center / contain no-repeat;
+}
+.days-baskets li.is-full::before{ background-image:url(../img/art/basket-full.webp); }
+.days-baskets b{ display:block; color:var(--red-d); font-size:14px; }
+.days-baskets li.is-full b{ color:var(--red); }
+.days-baskets li.is-full b::before{ content:"✓ "; }
+
+/* ── 淺色底的兩個區塊（今日運勢、活動辦法）：底部一排蔬果與祥雲，寬螢幕左上右上再掛燈籠與梅枝 ──
+   底部那張圖左右對稱，橫向重複接起來看不到接縫。 */
+/* 這兩個區塊的標題與說明在寬螢幕會靠左（試作版 style.css 的 .sec-title 把左右置中的 margin 蓋掉了），這裡補回來 */
+.sec-soft > .sec-title, .sec-soft > .sec-lead{ margin-left:auto; margin-right:auto; }
+.sec-soft{
+  --strip-h:clamp(72px, 11vw, 128px);
+  padding-bottom:calc(48px + var(--strip-h));
+  background:url(../img/art/sec-strip.webp) center bottom / auto var(--strip-h) repeat-x, #fdebd0;
+}
+@media (min-width:1240px){
+  .sec-soft{
+    background:
+      url(../img/art/sec-corner-l.webp) left top / clamp(128px, 15vw, 220px) auto no-repeat,
+      url(../img/art/sec-corner-r.webp) right top / clamp(128px, 15vw, 220px) auto no-repeat,
+      url(../img/art/sec-strip.webp) center bottom / auto var(--strip-h) repeat-x,
+      #fdebd0;
+  }
+}
+
+/* ── 下訂抽：卡片上方是一張圖（一箱滿出來的蔬果、紅包與錢幣），有一半探出卡片外 ── */
+.draw-card{
+  --art-out:clamp(72px, 20vw, 128px);          /* 圖探出卡片上緣多少 */
+  margin-top:var(--art-out); padding-top:8px;
+  border:2px solid var(--gold-d); border-radius:16px; box-shadow:0 6px 0 #ecd29a;
+}
+.draw-card::before{
+  content:""; display:block; width:min(88%, 400px); aspect-ratio:800 / 506;
+  margin:calc(-1 * var(--art-out)) auto 8px;
+  background:url(../img/art/draw-art.webp) center / contain no-repeat;
+}
+/* 兩張產品照，各連到一個館。照片在 img/market/，不是生成的圖 */
+.market-links{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; margin:20px 0; }
+.market-links a{ display:block; text-decoration:none; }
+.market-links img{ display:block; width:100%; height:auto; aspect-ratio:3 / 2; object-fit:cover; border-radius:8px; margin-bottom:8px; }
+.market-links strong{ display:block; margin-bottom:8px; color:var(--ink); font-size:20px; }
+.market-links span{ display:block; padding:8px 12px; border-radius:9999px; background:var(--red); color:#fff; font-weight:700; }
+.market-links a:hover span{ background:var(--red-d); }
+
+/* ── 活動辦法：一張紙，左上角、右下角各壓一塊剪紙（圖），兩塊都貼齊紙的角、收在框線裡面 ──
+   兩張圖都是三角形（斜邊朝紙的中央）。上下的留白要蓋過圖的高度，字才不會被壓到。 */
+.rules{
+  position:relative; padding:88px 24px 72px; border:2px solid var(--gold-d);
+  background:
+    url(../img/art/card-corner-tl.webp) left top / 96px auto no-repeat,
+    url(../img/art/card-corner-br.webp) right bottom / 112px auto no-repeat,
+    var(--paper);
+}
+.rules h3:first-child{ margin-top:0; }
+
+/* ── 彈窗：平塗的紙，左上角壓一塊剪紙（圖） ── */
+.modal-card{ background:var(--paper); }
+.modal-card::before{
+  content:""; position:absolute; left:-24px; top:-32px; width:88px; aspect-ratio:320 / 334; pointer-events:none;
+  background:url(../img/art/card-corner-tl.webp) center / contain no-repeat;
+}
+
+/* ── 拍照牆：背景是一張圖（圓門、彩旗、兩側蔬果）。寬高比與羊的大小在 css/sheep-walk.css ── */
+.sheep-spot-shear{
+  border:0; background:#c90c0b url(../img/art/photowall.webp) center / cover no-repeat;
+}
+
+@media (max-width:1039px){
+  .hero{ background-image:url(../img/art/hero-tb.webp); }
+}
+
+@media (max-width:600px){
+  .hero{ background-image:url(../img/art/hero-mb.webp); }
+  .m-body{ padding:0; }
+  .m-sign{ font-size:6.4cqw; }
+  .lever{ right:auto; width:10cqw; }
+  .lever-ball{ width:9cqw; height:9cqw; margin-left:-4.5cqw; }
+  .m-bottom .btn{ padding:2.2cqw 3.2cqw; font-size:clamp(15px, 4.2cqw, 20px); }
+  .paytable li{ flex-basis:calc((100% - 12px) / 2); }
+  .paytable .pt-sym img{ width:22px; height:22px; }
+  .paytable .pt-name, .paytable .pt-amt{ font-size:14px; }
+  .rules{ padding:80px 16px 72px; background-size:80px auto, 96px auto, auto; }
+  .market-links{ gap:8px; }
+  .market-links strong{ font-size:16px; }
+  .market-links span{ padding:8px 4px; font-size:14px; }
+  .days-baskets{ gap:8px; }
+  .sheep-spot-shear{ background-image:url(../img/art/photowall-mb.webp); }
+}

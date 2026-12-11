@@ -4,8 +4,9 @@
 //   2. 走道   ：離開 hero 後貼在視窗下緣，頁面捲動時左右來回走；往回捲照原路走回去。
 //               整頁捲完固定走 CROSSINGS 趟。捲得比牠走得快時，牠照自己的速度走、整趟整趟略過；
 //               捲動一停，剩下的路不補，直接走去該站的位置。
-//   3. 剃毛區 ：#sheep-shear 進到畫面時走進去側身站好，進入剃毛模式。
-// 三個位置之間用兩個比重銜接（離開 hero 多少、進剃毛區多少），羊的位置與大小是三者照比重混出來的，
+//   3. 拍照牆 ：#sheep-shear 進到畫面時走進去站在牆前面。底下三個大按鈕切模式：
+//               剃羊毛（轉回正側面、拿出電剪）、擺 Pose（姿勢定格）、轉向（按住拖著轉）；另有「拍照分享」。
+// 三個位置之間用兩個比重銜接（離開 hero 多少、進拍照牆多少），羊的位置與大小是三者照比重混出來的，
 // 所以不管是慢慢捲、點導覽列跳過去、還是往回捲，羊都會自己走到該在的地方。
 // 羊多大在 css/sheep-walk.css 各處的 --sheep-size 改，這裡不用動。
 const sheep = window.sheepDemo;
@@ -13,18 +14,26 @@ const stage = document.querySelector('#sheep-stage');
 const heroSpot = document.querySelector('#sheep-hero');
 const shearSpot = document.querySelector('#sheep-shear');
 const regrowBtn = document.querySelector('#sheep-regrow');
+const wallModeBtns = [...document.querySelectorAll('[data-wall-mode]')];   // 拍照牆：切模式的三個大按鈕
+const wallPanels = [...document.querySelectorAll('[data-wall-panel]')];   // 各模式自己的那一塊
+const wallPoseBtns = [...document.querySelectorAll('[data-pose]')];       // 擺 Pose：姿勢按鈕
+const wallShareBtn = document.querySelector('#wall-share');               // 拍照分享
+const photoModal = document.querySelector('#photo-modal');                // 拍好的照片（彈窗）
+const photoImg = document.querySelector('#photo-img');
+const photoSave = document.querySelector('#photo-save');
+const photoShare = document.querySelector('#photo-share');
 
 if (sheep && sheep.walk && stage) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const EDGE = 8;              // 走道上，羊離視窗左右邊緣最少留多少（px）
-  const CROSSINGS = 3;         // 從 hero 捲到剃毛區露出來為止，羊在左右兩邊之間走幾趟（單程）。掉頭次數就是這個數字
+  const CROSSINGS = 3;         // 從 hero 捲到拍照牆露出來為止，羊在左右兩邊之間走幾趟（單程）。掉頭次數就是這個數字
   const LAP_MIN = 320;         // 頁面很短時的保護：至少捲這麼多（px）羊才走完一趟
   const BACKLOG = 2.5;         // 一直捲、羊來不及走完時，最多欠幾趟（其餘整趟略過，位置與方向不變）
   const SETTLE = 0.2;          // 捲動停下來這麼久（秒）之後，還沒走完的不補了，直接走去該站的位置
   const FOLLOW = 8;            // 離該站的位置越遠走越快：每秒走掉剩餘距離的幾倍
   const TOP_SPEED = 2;         // 最快一秒走幾個身高。再快腳會糊成一團
-  const BLEND_RATE = 5;        // 在 hero、走道、剃毛區之間換位置的快慢
+  const BLEND_RATE = 5;        // 在 hero、走道、拍照牆之間換位置的快慢
   const HERO_LEAVE = 0.75;     // hero 那個位置往上捲掉這個比例，羊就完全走到視窗下緣了
   const REST_AFTER = 0.45;     // 停下來多久之後，身體轉過來朝著畫面（秒）
   const REST_TURN = 0.35;      // 休息時朝畫面轉多少（弧度）
@@ -45,7 +54,7 @@ if (sheep && sheep.walk && stage) {
     x: null, dir: 1, yaw: 0, gait: 0, still: REST_AFTER,
     odo: 0,        // 在走道上已經走了多遠（px）。位置由它來回折出來，所以捲動中羊是沿著路走、到邊才掉頭
     wLane: 0,      // 離開 hero 的比重：0 = 還站在 hero，1 = 已經在走道上
-    wShear: 0,     // 進剃毛區的比重：0 = 還在走道，1 = 已經站進剃毛區
+    wShear: 0,     // 進拍照牆的比重：0 = 還在走道，1 = 已經站進拍照牆
     lastScroll: 0, // 上一格頁面捲到哪
     idle: 0,       // 頁面已經多久沒捲了（秒）
   };
@@ -98,21 +107,139 @@ if (sheep && sheep.walk && stage) {
   window.addEventListener('touchstart', cancelLead, { passive: true });
   window.addEventListener('keydown', cancelLead);
 
-  // ---------- 剃毛區：把那一塊收到的滑鼠事件轉給綿羊 ----------
+  // ---------- 拍照牆 ----------
+  // 三個模式，一次只在一個裡面：
+  //   shear 剃羊毛：羊一定轉回正側面（只有那一面剃得到），有毛可剃就拿出電剪
+  //   pose  擺 Pose：按一個姿勢，牠做到最有戲的那一刻定格；再按一次放下來
+  //   turn  轉向：按住那一塊左右拖，羊跟著轉
+  // angle 是 pose、turn 共用的朝向（0 = 正側面頭朝右，正的往鏡頭轉，90 = 正面）。切到 shear 時角度留著，切回來牠會轉回去。
+  // 「頂元寶」沒有放進姿勢：那個動作會自己轉成側面往前衝（見 sheep.js 的 butt），定格時拖不動，手機的牆框也裝不下。
+  const TURN_DEG_PER_PX = 0.69;   // 拖一個 px 轉幾度（跟模型那一頁拖曳的手感一樣）
+  const wall = { mode: 'shear', angle: 0 };
+  let turnDrag = null;            // 正在拖：{ id, x, angle }
+  const syncWall = () => {
+    wallModeBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.wallMode === wall.mode ? 'true' : 'false'));
+    wallPanels.forEach((p) => { p.hidden = p.dataset.wallPanel !== wall.mode; });
+    if (shearSpot) shearSpot.dataset.wall = wall.mode;
+  };
+  const endTurn = () => {
+    if (!turnDrag) return;
+    turnDrag = null;
+    if (shearSpot) shearSpot.classList.remove('is-turning');
+    // 轉超過一圈的部分拿掉（畫面上看不出差別），之後切去剃毛、或離開這一塊時，牠才不會多繞幾圈回來
+    const turns = Math.round(wall.angle / 360) * 360;
+    wall.angle -= turns;
+    state.yaw += turns * Math.PI / 180;
+  };
+  const setWallMode = (mode) => {
+    if (wall.mode === mode) return;
+    wall.mode = mode;
+    endTurn();
+    if (mode === 'shear') sheep.release(2);                       // 定格中的姿勢快轉收掉，牠才能站好給人剃
+    else if (sheep.shearState.on) sheep.shear(false);             // 切到別的模式：放下電剪
+    syncWall();
+  };
+  wallModeBtns.forEach((b) => b.addEventListener('click', () => setWallMode(b.dataset.wallMode)));
+  // 姿勢跳多高：桌機的牆框比較扁，照原本的高度跳，頭會頂出框外、拍出來被切掉。
+  // 框上方剩的空間（框高 − 腳離框底 − 羊站著的高度）裝不下最高的那一跳（連同伸展約 1.6 個單位）時，等比例跳低一點
+  const POSE_MARGIN = 16;         // 跳到最高時，頭頂離框上緣至少留這麼多 px
+  const POSE_REACH = 1.6;         // 最高的姿勢（跳一下）頭頂比站著高出幾個單位
+  const poseLift = () => {
+    const m = sheep.walk.metrics;
+    const room = shearSpot.getBoundingClientRect().height - cssNum(shearSpot, '--sheep-foot', 32) - m.heightPx - POSE_MARGIN;
+    return clamp(room / (POSE_REACH * m.pxPerUnit), 0.4, 1);
+  };
+  wallPoseBtns.forEach((b) => b.addEventListener('click', () => {
+    const held = sheep.held;
+    if (held && held.name === b.dataset.pose) sheep.release();    // 再按一次：放下來
+    else sheep.hold(b.dataset.pose, poseLift());
+  }));
+  syncWall();
+
+  // 那一塊收到的滑鼠事件：拿著電剪時轉給綿羊下刀；轉向模式是拖著轉
   if (shearSpot) {
-    const send = (kind) => (ev) => { if (sheep.shearState.on) sheep.shearInput(kind, ev); };
     shearSpot.addEventListener('pointerdown', (ev) => {
-      if (!sheep.shearState.on) return;
-      // 手指按下去之後滑出這一塊也繼續算這一刀
-      if (ev.pointerType !== 'mouse') { try { shearSpot.setPointerCapture(ev.pointerId); } catch (e) { /* 指標已經放開 */ } }
-      sheep.shearInput('down', ev);
+      if (sheep.shearState.on) {
+        // 手指按下去之後滑出這一塊也繼續算這一刀
+        if (ev.pointerType !== 'mouse') { try { shearSpot.setPointerCapture(ev.pointerId); } catch (e) { /* 指標已經放開 */ } }
+        sheep.shearInput('down', ev);
+        return;
+      }
+      if (wall.mode !== 'turn' || turnDrag) return;
+      ev.preventDefault();                                        // 拖的時候不要順手把旁邊的字反白
+      turnDrag = { id: ev.pointerId, x: ev.clientX, angle: wall.angle };
+      try { shearSpot.setPointerCapture(ev.pointerId); } catch (e) { /* 指標已經放開 */ }
+      shearSpot.classList.add('is-turning');
     });
-    shearSpot.addEventListener('pointermove', send('move'));
-    shearSpot.addEventListener('pointerup', send('up'));
-    shearSpot.addEventListener('pointercancel', send('leave'));
-    shearSpot.addEventListener('pointerleave', send('leave'));
+    shearSpot.addEventListener('pointermove', (ev) => {
+      if (sheep.shearState.on) { sheep.shearInput('move', ev); return; }
+      if (turnDrag && ev.pointerId === turnDrag.id) wall.angle = turnDrag.angle - (ev.clientX - turnDrag.x) * TURN_DEG_PER_PX;
+    });
+    shearSpot.addEventListener('pointerup', (ev) => { if (sheep.shearState.on) sheep.shearInput('up', ev); endTurn(); });
+    shearSpot.addEventListener('pointercancel', (ev) => { if (sheep.shearState.on) sheep.shearInput('leave', ev); endTurn(); });
+    shearSpot.addEventListener('pointerleave', (ev) => { if (sheep.shearState.on) sheep.shearInput('leave', ev); });
   }
   if (regrowBtn) regrowBtn.addEventListener('click', () => sheep.regrow());
+
+  // ---------- 拍照分享：把拍照牆那一格（背景圖加羊）合成一張圖，開彈窗給人下載或分享 ----------
+  // 背景圖用寫死的完整路徑載：活動頁系統會把圖搬到 CDN，路徑不能用程式拼。
+  const narrowWall = window.matchMedia('(max-width:600px)');     // 跟 css/ldp-art.css 換手機版背景的寬度一致
+  const photo = { url: null, file: null, busy: false };
+  const loadImage = (src) => new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = reject;
+    im.src = src;
+  });
+  const closePhoto = () => {
+    if (!photoModal || photoModal.hidden) return;
+    photoModal.hidden = true;
+    if (photo.url) URL.revokeObjectURL(photo.url);
+    photo.url = null;
+    photo.file = null;
+    if (wallShareBtn) wallShareBtn.focus();
+  };
+  const takePhoto = async () => {
+    if (photo.busy || !shearSpot || !photoModal) return;
+    photo.busy = true;
+    wallShareBtn.disabled = true;                                // 合成要一點時間：這段期間不讓人連按
+    try {
+      const bg = await loadImage(narrowWall.matches ? 'img/art/photowall-mb.webp' : 'img/art/photowall.webp');
+      const r = shearSpot.getBoundingClientRect();
+      const scale = clamp(1200 / r.width, 2, 3);                 // 輸出寬度約 1000～1500px
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(r.width * scale);
+      canvas.height = Math.round(r.height * scale);
+      const ctx = canvas.getContext('2d');
+      const k = Math.max(canvas.width / bg.naturalWidth, canvas.height / bg.naturalHeight);   // 跟畫面上一樣置中鋪滿
+      ctx.drawImage(bg, (canvas.width - bg.naturalWidth * k) / 2, (canvas.height - bg.naturalHeight * k) / 2, bg.naturalWidth * k, bg.naturalHeight * k);
+      sheep.snapshot(ctx, r, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+      if (!blob) return;
+      if (photo.url) URL.revokeObjectURL(photo.url);
+      photo.file = new File([blob], 'goat-year-photo.jpg', { type: 'image/jpeg' });
+      photo.url = URL.createObjectURL(blob);
+      photoImg.src = photo.url;
+      photoSave.href = photo.url;
+      photoShare.hidden = !(navigator.canShare && navigator.canShare({ files: [photo.file] }));   // 裝置不能分享檔案：只留下載
+      photoModal.hidden = false;
+      photoModal.querySelector('.modal-x').focus();
+    } finally {
+      photo.busy = false;
+      wallShareBtn.disabled = false;
+    }
+  };
+  if (wallShareBtn) wallShareBtn.addEventListener('click', takePhoto);
+  if (photoShare) {
+    photoShare.addEventListener('click', () => {
+      if (photo.file) navigator.share({ files: [photo.file], title: '羊年行大運' }).catch(() => { /* 使用者取消分享 */ });
+    });
+  }
+  if (photoModal) {
+    photoModal.addEventListener('click', (ev) => { if (ev.target === photoModal || ev.target.closest('.modal-x')) closePhoto(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closePhoto(); });
+  }
+  let poseShown = null;
   let shearShown = false;
   let cueAway = false;
 
@@ -124,7 +251,7 @@ if (sheep && sheep.walk && stage) {
     const scrollY = Math.max(window.scrollY, 0);
     const first = state.x === null;
 
-    // hero 與剃毛區的位置跟著頁面走，每格量一次
+    // hero 與拍照牆的位置跟著頁面走，每格量一次
     let hero = null;
     let leave = 1;                       // 離開 hero 多少（照捲動位置）
     if (heroSpot && d.hero) {
@@ -134,11 +261,11 @@ if (sheep && sheep.walk && stage) {
       hero = { x: r.left + r.width / 2, footY: clamp(footY, -d.hero.size, d.vh + d.hero.size), size: d.hero.size };
     }
     let shear = null;
-    let enter = 0;                       // 進剃毛區多少：那一塊從視窗下緣露出來開始算，整塊進來就是 1
+    let enter = 0;                       // 進拍照牆多少：那一塊從視窗下緣露出來開始算，整塊進來就是 1
     let laneEnd = document.documentElement.scrollHeight - d.vh;   // 走道那一段到哪裡結束（頁面捲動位置）
     if (shearSpot && d.shear) {
       const r = shearSpot.getBoundingClientRect();
-      laneEnd = r.top + scrollY - d.vh;                           // 剃毛區開始從視窗下緣露出來的地方
+      laneEnd = r.top + scrollY - d.vh;                           // 拍照牆開始從視窗下緣露出來的地方
       enter = clamp((d.vh - r.top) / (r.height + 24), 0, 1);
       // 那一塊還沒整個進到畫面時，腳底不低於走道那條線：羊先留在視窗下緣，等區塊升上來再跟著站上去
       shear = { x: r.left + r.width / 2, footY: clamp(r.bottom - d.shear.foot, -d.shear.size, lane.footY), size: d.shear.size };
@@ -224,19 +351,31 @@ if (sheep && sheep.walk && stage) {
     state.gait += (gaitGoal - state.gait) * (1 - Math.exp(-dt * 12));
 
     // 朝向：走的時候是正側面；停一下之後轉過來朝著畫面。兩個方向之間轉身會經過「面向畫面」那一面。
-    // 走進剃毛區站定之後維持朝右的正側面（有福字的那一面朝外）
+    // 走進拍照牆站定之後：剃羊毛模式維持朝右的正側面（有字的那一面朝外），其他模式轉到拖出來的角度
     const inShear = shear !== null && state.wShear > 0.97;
     const standing = inShear && Math.abs(goalX - state.x) < 1 && state.still >= 0.2;
     if (standing) state.dir = 1;
-    const yawGoal = standing ? 0 : state.still >= REST_AFTER ? restYaw(state.dir) : sideYaw(state.dir);
-    state.yaw += (yawGoal - state.yaw) * (1 - Math.exp(-dt * TURN_RATE));
+    const poseYaw = wall.mode === 'shear' ? 0 : -wall.angle * Math.PI / 180;
+    const yawGoal = standing ? poseYaw : state.still >= REST_AFTER ? restYaw(state.dir) : sideYaw(state.dir);
+    const turnRate = turnDrag && standing ? 60 : TURN_RATE;        // 拖著轉的時候跟手，不要慢半拍
+    state.yaw += (yawGoal - state.yaw) * (1 - Math.exp(-dt * turnRate));
 
     sheep.walk.set(state.x, state.yaw, state.gait);
 
-    // 剃毛：站定就拿出電剪；剃完（福字整個露出來）就收起來，按「毛長回來」再來一次。離開那一塊也收起來
+    // 剃毛：在剃羊毛模式、有毛可剃、而且側身站定了才拿出電剪；剃完（字整個露出來）、切到別的模式、離開那一塊都收起來
     const ss = sheep.shearState;
-    if (ss.on && !inShear) sheep.shear(false);
-    else if (!ss.on && standing && Math.abs(state.yaw) < 0.04 && ss.coverage < 1 && !ss.regrowing && !sheep.current && !sheep.queued) sheep.shear(true);
+    const noWool = ss.coverage >= 1 || ss.regrowing;       // 剃光了、或毛正在長：沒有東西可以剃
+    const wantClippers = wall.mode === 'shear' && !noWool;
+    if (ss.on && (!inShear || !wantClippers)) sheep.shear(false);
+    else if (!ss.on && wantClippers && standing && Math.abs(state.yaw) < 0.04 && !sheep.current && !sheep.queued) sheep.shear(true);
+    // 姿勢：離開拍照牆就放掉（牠要走路了）；哪一個姿勢正定格著，按鈕跟著亮
+    if (sheep.held && !inShear) sheep.release(2);
+    const held = sheep.held;
+    const heldName = held ? held.name : null;
+    if (heldName !== poseShown) {
+      poseShown = heldName;
+      wallPoseBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.pose === heldName ? 'true' : 'false'));
+    }
     const shearOn = sheep.shearState.on;
     if (shearSpot && shearOn !== shearShown) { shearShown = shearOn; shearSpot.classList.toggle('is-shearing', shearOn); }
     if (regrowBtn) {
@@ -260,6 +399,7 @@ if (sheep && sheep.walk && stage) {
   window.addEventListener('click', (ev) => {
     if (ev.target instanceof Element && ev.target.closest('.modal')) return;
     if (sheep.shearState.on) return;                       // 剃毛中：這一下是下刀，不是逗牠
+    if (state.wShear > 0.97) return;                       // 站在拍照牆前面：要牠做什麼都走底下的按鈕，點牠（或拖完放開）不逗牠
     if (!sheep.hitTest(ev.clientX, ev.clientY)) return;
     const counts = state.wLane < 0.3 && lead.t < 0 && lead.armedAt === null;   // 還站在 hero、也還沒出發：這一下算數
     if (counts && lead.taps + 1 >= LEAD_TAPS) sheep.play('jump');               // 最後一下：跳一下就出發，不抽到比較久的動作
@@ -273,6 +413,6 @@ if (sheep && sheep.walk && stage) {
 
   // 給檢查用
   sheep.walk.route = {
-    get state() { return { ...state, taps: lead.taps, leading: lead.t >= 0, armed: lead.armedAt !== null }; },
+    get state() { return { ...state, taps: lead.taps, leading: lead.t >= 0, armed: lead.armedAt !== null, wall: { ...wall, dragging: turnDrag !== null } }; },
   };
 }

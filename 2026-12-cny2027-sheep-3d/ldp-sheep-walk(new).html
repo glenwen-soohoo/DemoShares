@@ -4,20 +4,36 @@
   <!--
     DemoShares 交接對照 | 2027 羊年新春活動・活動頁試作＋帶路的立體綿羊
     全新頁面：正式站無對應。活動頁本體是「羊年行大運 活動頁試作」搬進來的，這一頁多了綿羊：
-    hero 多一塊給綿羊站的位置（#sheep-hero）、最後多一個剃毛區塊（#shear），其餘區塊沒有動。
+    hero 多一塊給綿羊站的位置（#sheep-hero）、最後多一個拍照牆區塊（#shear），
+    其餘區塊的內容與流程沒有動，長相從「用樣式畫」換成剪紙風的圖（賠率表改成票卡、求籤多一張背景）。
+    玩法上多的：籤筒與拉霸機本身可以點；累積天數從進度條改成蔬果與竹籃；下訂加碼多兩張連到館別的產品照。
     這頁由哪些檔組成：
       ldp-sheep-walk(new).html      活動頁本體（試作的 index.html 改了檔案路徑，加了上面兩塊與綿羊的畫布）
       ldp/css/style.css、ldp/js/    活動頁試作的樣式與程式，沒有改過
-      css/sheep-walk.css            新增：綿羊的畫布、hero 與剃毛區塊留給羊的位置（羊多大，改各處的 sheep-size）
-      js/sheep-walk.js              新增：羊現在該站哪、多大、面朝哪；點三下帶路；剃毛區塊的滑鼠事件
+      css/sheep-walk.css            新增：綿羊的畫布、hero 與拍照牆留給羊的位置（羊多大，改各處的 sheep-size）、拍照牆底下的控制與照片彈窗
+      js/sheep-walk.js              新增：羊現在該站哪、多大、面朝哪；點三下帶路；拍照牆的三個模式與拍照分享
       js/sheep.js                   立體綿羊本體（跟 sheep-3d(new).html 共用同一支）
       js/sheep-glyphs.js            羊身上的字：八個字畫好存成一張圖，寫在這支 JS 裡（不用載字型、沒有圖片路徑）
+      css/ldp-art.css               新增：把各區塊從「用樣式畫」換成圖（hero、拉霸機、賠率表票卡、求籤、區塊裝飾、下訂抽、活動辦法、彈窗、拍照牆）
+      js/ldp-art.js                 新增：把拉霸七個圖案的圖檔路徑填進 CNY_DATA.SYMBOLS（data.js 本來就留了 img 欄位）
+      js/ldp-extra.js               新增：點籤筒、點拉霸機也能玩；求籤時把背景壓暗、把抽到的籤放大；
+                                    累積天數改成「一天一個蔬果，滿七天裝進竹籃」；試作面板的累積天數
+      img/market/                   新增：「下訂加碼」區塊的兩張產品照，取自 2026-12-cny2027-sheep-3d-A
+      img/art/                      新增：上面兩支用到的圖，剪紙風、主題是蔬果與年菜，圖上都沒有字。
+                                    拉霸的七個圖案（sym-*.webp）是比較精緻的紙雕畫法，其餘是簡化的剪紙
       vendor/three.module.min.js    three.js 0.180.0（MIT），跟 three.core.min.js 成對
     綿羊的三段路：
       1. 一打開站在 hero 留給牠的位置，最大隻。點牠三下，牠帶著頁面捲到第一個區塊（自己往下捲也一樣會跟來）。
       2. 離開 hero 後縮小、貼在視窗下緣，頁面捲動時左右來回走；往回捲牠照原路走回去。
-      3. 最後一個區塊進到畫面時，牠走進去側身站好，游標變成電剪，可以把側面中間的毛剃掉，
-         露出一個字（福、吉、喜、春、旺、安、好、棒隨機一個）；按「毛長回來」之後底下會換一個字。
+      3. 最後一個區塊（拍照牆）進到畫面時，牠走進去站在牆前面。牆底下三個大按鈕切模式：
+         剃羊毛：牠一定轉回正側面，游標變成電剪，把側面中間的毛剃掉會露出一個字
+                （福、吉、喜、春、旺、安、好、棒隨機一個）；按「毛長回來」之後底下會換一個字。
+         擺 Pose：按一個姿勢，牠做到最有戲的那一刻定格（飛在半空的紅包也停住）；再按一次放下來。
+                 五個姿勢，沒有「頂元寶」：那個動作會自己轉成側面往前衝，定格時拖不動，手機的牆框也裝不下。
+         轉向：按住牆那一塊左右拖，牠跟著轉。切去剃羊毛再切回來，會轉回原本的角度。
+         「拍照分享」把牆那一格（背景圖加羊）合成一張圖，開彈窗給人下載或分享。
+         彈窗裡「分享到 LINE」的按鈕先放著，還沒接功能。
+         圖是用 blob 網址顯示的，上架前要確認活動頁系統的圖片來源規則允許 blob。
     停下來會轉過來朝著畫面、頭跟著游標看；點牠會隨機做一個動作。
     畫布蓋滿視窗但不接滑鼠事件，不會擋到底下的按鈕。系統設定「減少動態效果」時羊不來回走、帶路改成直接跳過去。
     綿羊的 JS 都是外部檔、沒有連到別的網站，符合活動頁系統「不能寫在頁面裡的 JS」的規定。
@@ -34,15 +50,21 @@
   <meta property="og:image" content="https://greenbox.tw/campaign/goat-year-2027/img/og.jpg">
   <meta property="og:type" content="website">
   <link rel="stylesheet" href="ldp/css/style.css">
-  <!-- 新增：本次需求。綿羊的畫布、hero 與剃毛區塊留給羊的位置 -->
-  <link rel="stylesheet" href="css/sheep-walk.css?v=20261211d">
+  <!-- 新增：本次需求。綿羊的畫布、hero 與拍照牆留給羊的位置 -->
+  <link rel="stylesheet" href="css/sheep-walk.css?v=20261211t">
+  <!-- 新增：本次需求。各區塊換成剪紙風的圖（hero、拉霸機、票卡、求籤、區塊裝飾、拍照牆） -->
+  <link rel="stylesheet" href="css/ldp-art.css?v=20261211u">
   <script src="/js/campaign-auth.js" defer></script>
   <script src="ldp/js/data.js" defer></script>
+  <!-- 新增：本次需求。拉霸轉輪的圖案換成圖片，要排在 data.js 後面、main.js 前面 -->
+  <script src="js/ldp-art.js?v=20261211m" defer></script>
   <script src="ldp/js/services.js" defer></script>
   <script src="ldp/js/main.js" defer></script>
+  <!-- 新增：本次需求。點籤筒與拉霸機、求籤動畫的狀態、累積天數的蔬果與竹籃。要排在 main.js 後面 -->
+  <script src="js/ldp-extra.js?v=20261211u" defer></script>
   <!-- 新增：本次需求。立體綿羊本體，以及「站哪、多大、帶路、剃毛」的控制 -->
-  <script type="module" src="js/sheep.js?v=20261211d"></script>
-  <script type="module" src="js/sheep-walk.js?v=20261211d"></script>
+  <script type="module" src="js/sheep.js?v=20261211p"></script>
+  <script type="module" src="js/sheep-walk.js?v=20261211s"></script>
 </head>
 <body>
 
@@ -107,9 +129,14 @@
     <p class="sec-lead" id="checkin-lead">每天登入求一支籤，看看今天的好運，<br>天天都送紅利點數，累積越多天加碼越多！</p>
 
     <div class="omikuji">
-      <div class="kuji-box" id="kuji-box" aria-hidden="true">
-        <div class="kuji-stick"></div>
-        <div class="kuji-body"><span>開運籤</span></div>
+      <!-- 新增：本次需求。籤筒外面多包一層，放求籤的背景圖 -->
+      <div class="kuji-scene">
+        <div class="kuji-box" id="kuji-box" aria-hidden="true">
+          <div class="kuji-stick"></div>
+          <div class="kuji-body"><span>開運籤</span></div>
+        </div>
+        <!-- 新增：本次需求。抽到的那支籤，放大顯示在正中央的圓牌上 -->
+        <div class="kuji-pop" aria-hidden="true"></div>
       </div>
       <button class="btn btn-red" id="kuji-btn" type="button" data-gb-require-login>求今日運勢</button>
     </div>
@@ -119,8 +146,12 @@
         <span>已累積 <b id="days-n">0</b> 天</span>
         <span id="next-bonus"></span>
       </div>
-      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-      <ol class="progress-marks" id="progress-marks"></ol>
+      <!-- 新增：本次需求。累積天數：一天一個蔬果排在上面，滿七天整排裝進下面的竹籃。內容由 js/ldp-extra.js 依 #days-n 畫出來 -->
+      <ol class="days-tray" id="days-tray" aria-label="這一籃已經累積的天數"></ol>
+      <ol class="days-baskets" id="days-baskets" aria-label="每滿七天裝滿一籃"></ol>
+      <!-- 試作版原本的進度條：ldp/js/main.js 還會寫這兩個元素，留著但不顯示 -->
+      <div class="progress-track" hidden><div class="progress-fill" id="progress-fill"></div></div>
+      <ol class="progress-marks" id="progress-marks" hidden></ol>
     </div>
   </section>
 
@@ -129,6 +160,11 @@
     <h2 class="sec-title"><span>下訂加碼</span> 抽 2027 點</h2>
     <div class="draw-card">
       <div class="draw-big"><b>10</b> 名 × <b>2,027</b> 點紅利</div>
+      <!-- 新增：本次需求。兩張產品照，各連到一個館 -->
+      <div class="market-links">
+        <a href="https://greenbox.tw/Products/ItemNew" target="_blank" rel="noopener"><img src="img/market/fruit.webp" alt="剝開的橘子" width="800" height="600" loading="lazy"><strong>拜年送好果</strong><span>逛產地直送</span></a>
+        <a href="https://greenbox.tw/Products/FrozenFood" target="_blank" rel="noopener"><img src="img/market/meal.webp" alt="筷子夾起煎干貝" width="800" height="600" loading="lazy"><strong>圍爐添好料</strong><span>逛冷凍超市</span></a>
+      </div>
       <p>活動期間在 <a href="https://greenbox.tw/Products/ItemNew" target="_blank" rel="noopener">產地直送</a>、<a href="https://greenbox.tw/Products/FrozenFood" target="_blank" rel="noopener">冷凍超市</a> 下單並完成付款，<br class="br-d">每一筆訂單都是一次抽獎機會，買越多筆，機會越大！</p>
       <ul class="draw-list">
         <li>每人限中一次</li>
@@ -161,12 +197,36 @@
     </div>
   </section>
 
-  <!-- 新增：本次需求。最後一個區塊：綿羊走進來側身站好，可以幫牠剃毛 -->
+  <!-- 新增：本次需求。最後一個區塊：拍照牆。綿羊走進來站在牆前面，三個模式（剃羊毛／擺 Pose／轉向）加拍照分享 -->
   <section class="sec" id="shear">
-    <h2 class="sec-title"><span>剃毛見福</span> 幫小羊剃一剃</h2>
-    <p class="sec-lead">小羊站好了。在牠身上來回剃，看看毛底下藏了什麼。</p>
-    <div class="sheep-spot sheep-spot-shear" id="sheep-shear"></div>
-    <p class="sheep-shear-actions"><button class="btn btn-line" id="sheep-regrow" type="button" disabled>毛長回來</button></p>
+    <h2 class="sec-title"><span>新春拍照牆</span> 跟小羊合照</h2>
+    <p class="sec-lead">小羊站好了。幫牠剃毛、擺個 Pose、轉個方向，拍一張帶走。</p>
+    <div class="sheep-spot sheep-spot-shear" id="sheep-shear" data-wall="shear"></div>
+    <div class="wall-ctrl">
+      <div class="wall-modes" role="group" aria-label="拍照牆模式">
+        <button class="btn btn-line wall-mode" type="button" data-wall-mode="shear" aria-pressed="true">剃羊毛</button>
+        <button class="btn btn-line wall-mode" type="button" data-wall-mode="pose" aria-pressed="false">擺 Pose</button>
+        <button class="btn btn-line wall-mode" type="button" data-wall-mode="turn" aria-pressed="false">轉向</button>
+      </div>
+      <div class="wall-panel" data-wall-panel="shear">
+        <p class="wall-tip">在牠身上來回剃，看看毛底下藏了什麼字</p>
+        <button class="btn btn-line" id="sheep-regrow" type="button" disabled>毛長回來</button>
+      </div>
+      <div class="wall-panel" data-wall-panel="pose" hidden>
+        <p class="wall-tip">選一個姿勢，牠會停住等你拍</p>
+        <div class="wall-acts">
+          <button class="btn btn-line" type="button" data-pose="jump" aria-pressed="false">跳一下</button>
+          <button class="btn btn-line" type="button" data-pose="rear" aria-pressed="false">揚蹄</button>
+          <button class="btn btn-line" type="button" data-pose="spin" aria-pressed="false">轉一圈</button>
+          <button class="btn btn-line" type="button" data-pose="shake" aria-pressed="false">抖抖毛</button>
+          <button class="btn btn-line" type="button" data-pose="rain" aria-pressed="false">撒紅包</button>
+        </div>
+      </div>
+      <div class="wall-panel" data-wall-panel="turn" hidden>
+        <p class="wall-tip">按住小羊左右拖，轉到你要的角度</p>
+      </div>
+      <button class="btn btn-gold wall-share" id="wall-share" type="button">拍照分享</button>
+    </div>
   </section>
 
 </main>
@@ -179,6 +239,21 @@
   </div>
 </div>
 
+<!-- 新增：本次需求。拍照牆拍好的照片：下載或分享 -->
+<div class="modal" id="photo-modal" hidden>
+  <div class="modal-card photo-card" role="dialog" aria-modal="true" aria-labelledby="photo-title">
+    <button class="modal-x" id="photo-x" type="button" aria-label="關閉">×</button>
+    <h3 class="photo-title" id="photo-title">拍好了</h3>
+    <img class="photo-img" id="photo-img" alt="小羊站在新春拍照牆前面">
+    <div class="photo-acts">
+      <button class="btn btn-gold" id="photo-share" type="button" hidden>分享</button>
+      <!-- 分享到 LINE：先放按鈕，還沒接功能 -->
+      <button class="btn photo-line" id="photo-line" type="button">分享到 LINE</button>
+      <a class="btn btn-line" id="photo-save" download="羊年行大運-拍照牆.jpg">下載圖片</a>
+    </div>
+  </div>
+</div>
+
 <!-- 試作用控制面板（預覽模式才出現），交付前移除 -->
 <div class="demo" id="demo" hidden>
   <b>試作面板</b>
@@ -187,9 +262,21 @@
   <button type="button" data-demo="after">結束後</button>
   <button type="button" data-demo="reset">重置今天</button>
   <button type="button" data-demo="sold">模擬搶完</button>
-  <button type="button" data-demo="d6">累積 6 天</button>
-  <button type="button" data-demo="d27">累積 27 天</button>
   <button type="button" data-demo="member">換一位會員</button>
+  <!-- 新增：本次需求。累積天數直接指定（js/ldp-extra.js）。指定後今天還沒求籤，求一次就多一天 -->
+  <b>累積天數</b>
+  <button type="button" data-demo="days" data-days="0">0</button>
+  <button type="button" data-demo="days" data-days="3">3</button>
+  <button type="button" data-demo="days" data-days="6">6</button>
+  <button type="button" data-demo="days" data-days="7">7</button>
+  <button type="button" data-demo="days" data-days="10">10</button>
+  <button type="button" data-demo="days" data-days="13">13</button>
+  <button type="button" data-demo="days" data-days="14">14</button>
+  <button type="button" data-demo="days" data-days="20">20</button>
+  <button type="button" data-demo="days" data-days="21">21</button>
+  <button type="button" data-demo="days" data-days="27">27</button>
+  <button type="button" data-demo="days" data-days="28">28</button>
+  <button type="button" data-demo="days" data-days="30">30</button>
 </div>
 
 <!-- 新增：本次需求。立體綿羊的畫布：蓋滿視窗、不接滑鼠事件（不擋底下的按鈕） -->

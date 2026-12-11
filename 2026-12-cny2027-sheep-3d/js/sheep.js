@@ -4,6 +4,8 @@
 // 走路：舞台標 data-mode="walk" 時（活動頁用）舞台不接滑鼠、畫布蓋滿整個視窗；
 //       羊站在畫面上哪裡、多大隻、面朝哪、腳步多大，由 sheep-walk.js 每格給。
 //       剃毛的滑鼠事件也由那一頁的剃毛區塊轉進來（shearInput）。
+// 定格與拍照（活動頁的拍照牆用）：hold(動作) 播到最有戲的那一刻停住，release() 放下來；
+//       snapshot() 把畫面上某一塊重畫到另一張 canvas，拿去合成照片。
 import * as THREE from '../vendor/three.module.min.js';
 import { GLYPHS, GLYPH_COLS, GLYPH_CELL, GLYPH_EM, GLYPH_SHEET } from './sheep-glyphs.js';
 
@@ -722,10 +724,32 @@ let queued = null;
 function play(name) {
   if (!ACTIONS[name]) return;
   if (shear.on) setShear(false);          // 剃到一半按別的動作：先放下電剪
+  if (hold) releasePose(2);               // 定格中按別的動作：這個先收尾，下一個排在後面
   if (current) { queued = name; syncButtons(); return; }
   current = { name, def: ACTIONS[name], t: 0 };
   if (current.def.start) current.def.start();
   syncButtons();
+}
+
+// ---------- 定格：動作播到最有戲的那一刻停住，飛在半空中的東西也一起停（活動頁拍照牆的「擺 Pose」用）----------
+const HOLD_AT = { jump: 0.59, rear: 1.3, spin: 0.68, shake: 0.8, butt: 1.52, rain: 1.47 };   // 各動作停在第幾秒
+let hold = null;   // { name, frozen }：frozen = 已經播到定格的那一刻
+/** 做這個動作，播到定格的那一刻停住。正在做別的動作就直接換過來，不排隊 */
+// lift：離地高度打幾折（1 = 原本的高度）。畫面上方空間不夠時，外面傳小於 1 的值讓牠跳低一點；放下來之後同一個動作維持同樣的折數，不會突然彈高
+function holdPose(name, lift = 1) {
+  if (!ACTIONS[name]) return;
+  if (shear.on) setShear(false);
+  stopCurrent();
+  hold = { name, frozen: false };
+  current = { name, def: ACTIONS[name], t: 0, lift };
+  if (current.def.start) current.def.start();
+  syncButtons();
+}
+/** 解除定格：動作從停住的地方接著播完。rate 大於 1 是快轉收尾 */
+function releasePose(rate = 1) {
+  if (!hold) return;
+  hold = null;
+  if (current) current.rate = rate;
 }
 const shearBtn = document.querySelector('[data-shear]');
 const regrowBtn = document.querySelector('[data-regrow]');
@@ -941,6 +965,7 @@ function setShear(on) {
   if (shear.on === on) return;
   if (on) {
     // 動作做到一半：排在它後面。排隊中再按一次＝取消
+    if (hold) releasePose(2);
     if (current) { queued = queued === 'shear' ? null : 'shear'; syncButtons(); return; }
     if (shear.shaved >= gridTotal) startRegrow();          // 已經剃光了：毛先長回來才有得剃
     userYaw = wrapAngle(BASE_YAW + userYaw) - BASE_YAW;    // 轉身走近的那一邊
@@ -1310,13 +1335,24 @@ let time = 0;
 
 /** 把整個場景往前推 dt 秒（不畫） */
 const tickHooks = [];   // 外面掛進來、每格最先跑的程式（活動頁用它依捲動位置決定羊站哪）
+let poseTime = 0;       // 羊自己的時間（呼吸、眨眼、毛的抖動）：定格時停住
 function tick(dt) {
   time += dt;
+  const poseDt = hold && hold.frozen ? 0 : dt;   // 定格：整隻羊停在那一格，朝向照樣聽外面的（還是可以拖著轉）
+  poseTime += poseDt;
   for (const fn of tickHooks) fn(time, dt);
-  resetPose(time, dt);
+  resetPose(poseTime, poseDt);
+  if (hold) pose.blink = 0;                      // 要定格的動作不眨眼，免得剛好停在閉眼的那一格
   if (current) {
-    current.t += dt;
+    if (hold && hold.name === current.name) {
+      // 要定格的動作：播到那一刻就停，之後每格都擺同一個姿勢
+      if (!hold.frozen) {
+        current.t = Math.min(current.t + dt, HOLD_AT[hold.name]);
+        hold.frozen = current.t >= HOLD_AT[hold.name];
+      }
+    } else current.t += dt * (current.rate || 1);
     current.def.update(Math.min(current.t, current.def.dur));
+    if (current.lift) pose.y *= current.lift;
     if (current.t >= current.def.dur) {
       if (current.def.end) current.def.end();
       current = null;
@@ -1329,12 +1365,38 @@ function tick(dt) {
   }
   updateWalk();
   updateShear(time, dt);
-  applyPose(time, dt);
-  updateParticles(dt);
+  applyPose(poseTime, poseDt);
+  updateParticles(poseDt);                       // 定格：飛在半空中的錢幣紅包也停在原地
 }
 function render() {
   syncShearMatrix();     // 毛的著色器要用這一格的軀幹位置去查遮罩
   renderer.render(scene, camera);
+}
+/**
+ * 拍照用（活動頁的拍照牆）：把視窗座標 rect 那一塊重畫一次，貼到 ctx 的 (dx, dy, dw, dh)。
+ * 那一塊有一部分捲到畫面外也拍得到，因為是把鏡頭的取景框直接對準那一塊重畫，不是從畫面上截。
+ * 畫完把畫布畫回原樣，使用者看不到中間這一格。
+ */
+function snapshot(ctx, rect, dx, dy, dw, dh) {
+  if (!walk.on || !walk.w || !walk.h || !rect.width || !rect.height) return false;
+  const canvasRect = stageEl.getBoundingClientRect();
+  const fit = Math.min(1, walk.w / rect.width, walk.h / rect.height);   // 那一塊比畫布大（極窄的螢幕）：縮到畫得下
+  const vw = rect.width * fit;
+  const vh = rect.height * fit;
+  const ratio0 = renderer.getPixelRatio();
+  const ratio = clamp(dw / vw, ratio0, 3);                             // 輸出要多細就畫多細，不要拿小圖放大
+  if (ratio !== ratio0) renderer.setPixelRatio(ratio);
+  camera.setViewOffset(walk.refH, walk.refH,
+    walk.refH / 2 - walk.x + (rect.left - canvasRect.left), walk.groundY - walk.footY + (rect.top - canvasRect.top),
+    rect.width, rect.height);
+  renderer.setViewport(0, walk.h - vh, vw, vh);                        // 畫在畫布左上角那一塊
+  render();
+  ctx.drawImage(renderer.domElement, 0, 0, Math.floor(vw * ratio), Math.floor(vh * ratio), dx, dy, dw, dh);
+  if (ratio !== ratio0) renderer.setPixelRatio(ratio0);
+  renderer.setViewport(0, 0, walk.w, walk.h);
+  applyWalkView();
+  render();
+  return true;
 }
 function frame() {
   tick(Math.min(clock.getDelta(), 0.05) * timeScale);
@@ -1348,6 +1410,7 @@ function stopCurrent() {
   if (current && current.def.end) current.def.end();
   current = null;
   queued = null;
+  hold = null;
 }
 const STEP = 1 / 60;
 window.sheepDemo = {
@@ -1374,6 +1437,12 @@ window.sheepDemo = {
   look(yaw, pitch = 0) { lookOverride = yaw === undefined ? null : { yaw, pitch }; },
   /** 被點到時的反應（隨機一個動作） */
   poke,
+  /** 做這個動作並定格在最有戲的那一刻；release() 解除，動作接著播完（傳 2 是兩倍速收尾） */
+  hold: holdPose,
+  release: releasePose,
+  get held() { return hold ? { name: hold.name, frozen: hold.frozen } : null; },
+  /** 拍照：把視窗座標 rect 那一塊畫到另一張 canvas 的 ctx 上 */
+  snapshot,
   fadeDrops,
   /** 皮上現在是哪個字；setGlyph 可以指定（傳字或第幾個），不傳就隨機換一個。給檢查用 */
   get glyph() { return GLYPHS[glyphIndex]; },

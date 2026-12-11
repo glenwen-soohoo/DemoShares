@@ -1,6 +1,6 @@
 /* 活動頁上的立體綿羊。
    羊畫在一張蓋滿視窗、固定不動的畫布裡，畫布不接滑鼠事件，不擋底下的按鈕。
-   hero 與剃毛區塊各留一塊位置給羊（.sheep-spot），那裡只是留空間；羊站過去是 js/sheep-walk.js 每格算的。
+   hero 與最後的拍照牆各留一塊位置給羊（.sheep-spot），那裡只是留空間；羊站過去是 js/sheep-walk.js 每格算的。
    各處的 --sheep-size 是羊在那裡多高（px），要改大小只改這個數字；--sheep-foot 是腳底離那一塊下緣多遠（px）。
    顏色沿用活動頁試作 ldp/css/style.css 的變數，沒有另外定。 */
 
@@ -32,15 +32,39 @@
 .sheep-dots i{ width:12px; height:12px; border-radius:9999px; border:2px solid var(--gold); }
 .sheep-dots i.is-on{ background:var(--gold); }
 
-/* ── 最後一個區塊：羊側身站好給人剃 ── */
+/* ── 最後一個區塊：拍照牆。羊站在牆前面，三個模式：剃羊毛、擺 Pose、轉向 ──
+   這一塊的寬高比跟背景圖一樣（桌機 3:2、手機 4:5，圖在 css/ldp-art.css）。
+   --sheep-foot 要讓腳落在圖最下面那條地板上（地板約佔圖高的 16～19%）。 */
 .sheep-spot-shear{
-  --sheep-size:280; --sheep-foot:40;
-  width:min(100%, 560px); height:360px;      /* 羊 280 + 腳下 40 + 頭上 40 */
-  background:var(--paper); border:1px solid #f0d9b0; border-radius:16px;
+  --sheep-size:300; --sheep-foot:52;
+  width:min(100%, 728px); aspect-ratio:3 / 2;
+  background:var(--paper); border:1px solid #f0d9b0; border-radius:8px;
 }
 .sheep-spot-shear.is-shearing{ cursor:none; touch-action:none; }   /* 游標換成電剪；手指在上面是剃毛，不是捲頁面 */
-.sheep-shear-actions{ margin:16px 0 0; }
-.sheep-shear-actions .btn:disabled{ filter:grayscale(1); opacity:.5; cursor:default; }
+.sheep-spot-shear[data-wall="turn"]{ cursor:grab; touch-action:pan-y; -webkit-user-select:none; user-select:none; }   /* 轉向：左右拖是轉羊，上下滑照樣捲頁面 */
+.sheep-spot-shear.is-turning{ cursor:grabbing; }
+
+/* 拍照牆底下的控制：三個大按鈕切模式，接著是該模式自己的那一塊，最後是拍照分享 */
+.wall-ctrl{ display:flex; flex-direction:column; align-items:center; gap:16px; margin:16px auto 0; max-width:560px; }
+.wall-modes{ display:flex; gap:8px; width:100%; }
+.wall-ctrl .wall-mode{ flex:1; min-width:0; padding:16px 8px; font-size:18px; letter-spacing:.04em; }
+.wall-ctrl .btn[aria-pressed="true"]{ background:var(--red); color:#fff; }   /* 現在的模式、定格中的姿勢 */
+.wall-panel{ display:flex; flex-direction:column; align-items:center; gap:12px; min-height:84px; }   /* 三個模式留一樣高，切換時下面的按鈕不會跳 */
+.wall-panel[hidden]{ display:none; }
+.wall-tip{ margin:0; color:var(--muted); font-size:15px; }
+.wall-acts{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+.wall-panel .btn{ padding:8px 16px; font-size:15px; letter-spacing:0; }
+.wall-ctrl .btn:disabled{ filter:grayscale(1); opacity:.5; cursor:default; }
+.wall-ctrl .wall-share{ padding:12px 40px; font-size:18px; }
+
+/* 拍好的照片（彈窗） */
+.photo-card{ width:min(100%, 560px); }
+.photo-title{ margin:0 0 12px; color:var(--red-d); font-size:20px; }
+.photo-img{ display:block; width:100%; height:auto; max-height:60vh; object-fit:contain; border-radius:8px; }
+.photo-acts{ display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-top:16px; }
+.photo-acts .btn{ padding:12px 24px; font-size:16px; }
+.photo-acts [hidden]{ display:none; }
+.photo-acts .photo-line{ background:#06c755; color:#fff; }   /* LINE 的品牌綠。按鈕先放著，還沒接功能 */
 
 /* 標題在上、羊在下的排法：視窗夠高時頭上多留一點，hero 高一些 */
 @media (min-width:601px) and (max-width:1039px) and (min-height:900px){
@@ -60,7 +84,12 @@
   .sheep-spot-hero{ --sheep-size:440; --sheep-foot:112; flex-basis:640px; height:656px; }   /* 羊 440 + 腳下 112 + 頭上 104 */
 }
 
-/* 窄螢幕：右下角的試作面板會蓋到「毛長回來」，最後一個區塊底下多留一段，按鈕才捲得到面板上面 */
+/* 比桌機窄、還沒到手機：拍照牆跟著變小，羊也小一號 */
+@media (max-width:799px){
+  .sheep-spot-shear{ --sheep-size:240; --sheep-foot:40; }
+}
+
+/* 窄螢幕：右下角的試作面板會蓋到最底下那排按鈕，最後一個區塊底下多留一段，按鈕才捲得到面板上面 */
 @media (max-width:720px){
   #shear{ padding-bottom:136px; }
 }
@@ -70,5 +99,7 @@
   .hero-in{ padding-bottom:8px; }
   .sheep-spot-hero{ --sheep-size:232; --sheep-foot:72; height:320px; }   /* 羊 232 + 腳下 72 + 頭上 16 */
   .sheep-cue{ bottom:12px; font-size:14px; }
-  .sheep-spot-shear{ --sheep-size:210; --sheep-foot:32; height:280px; }
+  .sheep-spot-shear{ --sheep-size:210; --sheep-foot:34; width:min(100%, 400px); aspect-ratio:4 / 5; }
+  .wall-ctrl .wall-mode{ font-size:17px; letter-spacing:0; }
+  .wall-panel{ min-height:136px; }   /* 手機上姿勢排成兩排 */
 }
