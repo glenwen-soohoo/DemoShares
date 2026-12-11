@@ -13,7 +13,7 @@
     [只參考] fruit_web HuashanCRM/Areas/GoX/Views/ActivityPage/Detail.cshtml           左預覽、右狀態卡的排法，以及狀態 pill、上下架時間的寫法
     [只參考] fruit_web GreenBox.Service/Contract/Activity/IActivityPageService.cs      版本卡讀活動頁的 Status、PublishStartAt／PublishEndAt、審查報告、預覽連結
     [只參考] fruit_web HuashanCRM/Areas/GoX/Content/ActivityPage.css                   沿用 ap-* 樣式
-  （完整規格見 Obsidian 需求資料夾 1210_工程規劃.md 第三節）
+  （完整規格見 Obsidian 需求資料夾 規劃/工程規劃.md 第三節）
 
   規則：
     設定三項一起存：名稱、是否顯示（總開關）、放在哪個產線（冷凍超市 /Products/FrozenFood、產地直送 /Products/ItemNew，可複選）
@@ -28,7 +28,7 @@
     儲存就生效，不用重新發布活動頁
     沒改東西時儲存鈕不能按
     版本卡唯讀：最後更新、上下架時間、審查結果、右下角按鈕圖（img/launcher.webp）
-    「最後更新」顯示 ActivityPage.UpdatedAt（改標題、改排程也會變）；要不要另記上傳內容的時間待 Sandy 與工程確認（工程規劃 Q4）
+    「最後更新」顯示 ActivityPage.UpdatedAt（改標題、改排程也會變）；不另記上傳內容的時間（工程規劃 Q4 已定）
     活動頁系統的版本號固定是 1，所以不顯示版本號
     上傳新版、發布、改上下架時間都在活動LDP管理做，這頁只放連結
     預覽跟前台一樣：框 380×620、右下角按鈕；框裡的 ✕ 或 Esc 收起，再點按鈕打開，對話不重來
