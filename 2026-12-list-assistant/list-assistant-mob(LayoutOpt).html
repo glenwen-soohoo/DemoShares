@@ -9,13 +9,12 @@
     [改既有] fruit_web HuashanCRM/Views/Shared/_PartialLayoutHeader.cshtml
     [新建]   fruit_web 入口的 partial 與 JS                ⚠ 待工程定案 檔名
     [新建]   fruit_web POST /Api/Layout/Assistant
-    [新建]   AssistantPlacement 表                         一個產線最多兩個小幫手
+    [新建]   AssistantPlacement 表                         一個產線可以排很多個，前台同時只顯示一個
 
   這一頁只是「手機框」，畫面本體是 list-assistant-mob-page(LayoutOpt).html（正式站 390px 寬的渲染結果）：
   用 iframe 把它框在 390px 寬的手機裡，讓正式站自己的 @media 規則真的生效
   （用 CSS 把一個 div 縮成 390px 不會觸發 media query，手機版會長成電腦樣）。
   工程要看的程式在那一支，不在這一支。
-  左下角深色面板是 demo 用來切換這頁放一個或兩個小幫手的（換掉框裡頁面的 ?n=1），正式頁沒有
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -58,11 +57,6 @@
     .app-frame, .app-frame * { scrollbar-width: none; }
     .app-frame ::-webkit-scrollbar { display: none; }
 
-    /* demo 用：切換一個／兩個小幫手，正式頁沒有 */
-    .la-devpanel { position: fixed; left: 16px; bottom: 16px; padding: 12px; font-size: 13px; color: #fff; background: #32323a; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
-    .la-devpanel__title { margin-bottom: 8px; font-size: 12px; color: #c8ccd4; }
-    .la-devpanel select { width: 180px; height: 28px; font-size: 13px; color: #1a1a1a; background: #fff; border: 1px solid #55555f; border-radius: 4px; }
-
     /* 真的用手機打開時滿版，不要畫假手機 */
     @media (max-width: 480px) {
         body { display: block; margin: 0; padding: 0; background: #fff; }
@@ -73,7 +67,6 @@
             box-shadow: none;
         }
         .app-statusbar { display: none; }
-        .la-devpanel { display: none; }
     }
 </style>
 </head>
@@ -84,14 +77,5 @@
         <iframe src="list-assistant-mob-page(LayoutOpt).html" title="冷凍超市列表頁手機版"></iframe>
     </div>
 </div>
-<div class="la-devpanel">
-    <div class="la-devpanel__title">這頁的小幫手</div>
-    <select id="la-dev"><option value="2">兩個</option><option value="1">一個</option></select>
-</div>
-<script>
-document.getElementById('la-dev').addEventListener('change', function () {
-    document.querySelector('.app-scroll iframe').src = 'list-assistant-mob-page(LayoutOpt).html' + (this.value === '1' ? '?n=1' : '');
-});
-</script>
 </body>
 </html>

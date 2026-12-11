@@ -8,26 +8,23 @@
     產地直送 /Products/ItemNew 用同一套入口；後台指定了哪個產線，就在那個產線的列表頁出現
   這次要動的檔（改既有 2 支 ／ 新建 3 項）：
     [改既有] fruit_web HuashanCRM/Views/Shared/LayoutOpt.cshtml               掛入口（demo 最下面「新增：本次需求」那塊）：頁面載入後非同步問 API，有小幫手才建按鈕，點了才建內嵌框
-    [改既有] fruit_web HuashanCRM/Views/Shared/_PartialLayoutHeader.cshtml    回頂端那段：註解「小幫手（僅粥寶寶頁）」不再成立；有小幫手時回頂端往上挪，一個小幫手（body.gb-la-n1）電腦 bottom 162、手機 148，兩個（body.gb-la-n2）電腦 226、手機 212
+    [改既有] fruit_web HuashanCRM/Views/Shared/_PartialLayoutHeader.cshtml    回頂端那段：註解「小幫手（僅粥寶寶頁）」不再成立；有小幫手時（body.gb-la-n1）回頂端改到電腦 bottom 162、手機 148
     [新建]   fruit_web 入口的 partial 與 JS                                     ⚠ 待工程定案 檔名；版位與寫法參考 Views/BabyFood/_FloatingAssistant.cshtml
-    [新建]   fruit_web POST /Api/Layout/Assistant                               依目前頁面屬於哪個產線，回陣列 [{ slug, title, url, launcherUrl }]，最多兩筆、照後台排的順序；一筆都沒有就回 204
-    [新建]   AssistantPlacement 表                                              產線 ↔ 小幫手，一個產線最多兩筆，SortOrder 決定誰的按鈕在下面（後台 assistant-settings(new).html 存的就是這張）
+    [新建]   fruit_web POST /Api/Layout/Assistant                               依目前頁面屬於哪個產線，回陣列 [{ slug, title, url, launcherUrl }]，目前最多一筆：該產線排最前面、在上下架時間內的小幫手；一筆都沒有就回 204
+    [新建]   AssistantPlacement 表                                              產線 ↔ 小幫手，一個產線可以排很多個，SortOrder 1 最優先；前台只顯示排最前面、在上下架時間內的一個（後台 assistant-settings(new).html 存的就是這張）
     [只參考] platform-components-webpack src/styles/cart.css                    浮動購物車位置不動（電腦 right 50／bottom 34，手機 right 5／bottom 20）
     [只參考] 活動頁 frozen-helper（框裡的內容，demo 的 frozen-helper/ 資料夾）  行銷上傳的活動頁原檔；demo 只多一支 demo-data.js 讓 demo 站讀得到商品資料
 
-  一頁最多兩個小幫手，按鈕欄由上到下：回頂端、第二個小幫手、第一個小幫手、購物車，圓心對齊，每顆往上 64
-    電腦 ≥768：小幫手 right 50／bottom 98、162（52px），回頂端 right 56／bottom 226（只有一個小幫手時 162），購物車 right 50／bottom 34
-    手機 ≤767：小幫手 right 5／bottom 84、148，回頂端 right 11／bottom 212（只有一個小幫手時 148），購物車 right 5／bottom 20
-  一次只開一個框：點另一顆按鈕時，原本開著的先收起來，它的對話留著
-  兩顆都是圓形按鈕圖，客人靠圖分辨是哪個小幫手，行銷做 launcher.webp 時兩張要一眼看得出不同
-  內嵌框 380×620，放在按鈕欄左邊（right 118／bottom 34），最高到分類列下方 16px，打開時整欄按鈕都還點得到
-    z-index：框 10000、按鈕 10001，高過主導覽 #fixed-top（9999），低於側邊購物車（11000）
-    手機 ≤480 全螢幕：背後頁面鎖捲動，整欄按鈕先收起，用框裡的關閉鈕回到頁面
+  前台同時只顯示一個小幫手。三顆按鈕由上到下：回頂端、小幫手、購物車，圓心對齊，每顆往上 64
+    電腦 ≥768：回頂端 right 56／bottom 162，小幫手 right 50／bottom 98（52px），購物車 right 50／bottom 34
+    手機 ≤767：回頂端 right 11／bottom 148，小幫手 right 5／bottom 84，購物車 right 5／bottom 20
+  內嵌框 380×620，放在按鈕欄左邊（right 118／bottom 34），最高到分類列下方 16px，打開時三顆按鈕都還點得到
+    z-index：框 10000、按鈕 10001，高過主導覽 #fixed-top（9999），低於浮動購物車按鈕（11000）與購物車抽屜（12000）
+    頁面上的 Bootstrap modal（1050）或 SweetAlert2（1060）開著時（body.modal-open／body.swal2-shown），按鈕與框先藏起來
+    手機 ≤480 全螢幕：背後頁面鎖捲動，三顆按鈕先收起，用框裡的關閉鈕回到頁面
   內嵌框要加 allow="clipboard-write"：框裡跑馬燈的折扣碼點一下要能複製
   不要用 id="Page-FloatIcon"：浮動購物車看到這個 id 會整顆往左讓位（has-fab）
 
-  假資料：火鍋備料小幫手（hotpot-helper/）正式站沒有，框裡是空白頁，按鈕圖借冷凍超市的商品照
-  左下角深色面板是 demo 用來切換這頁放一個或兩個小幫手的，正式頁沒有
   頁面本體是正式站 2026-12-10 的渲染結果（未登入），樣式直接連正式站 CSS；
   子分類只留「暖心火鍋季」一區完整，其餘同版型收成省略區
 -->
@@ -6217,11 +6214,10 @@ a.cart-product-link[href]:hover { text-decoration: underline; }
 </style>
 
 <!-- ============================================================
-     新增：本次需求。右下角小幫手入口（按鈕＋內嵌框），一頁最多兩個小幫手
+     新增：本次需求。右下角小幫手入口（按鈕＋內嵌框），前台同時只顯示一個
      ============================================================ -->
 <style>
 .gb-la-launcher{position:fixed;right:50px;bottom:98px;z-index:10001;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.18);cursor:pointer;overflow:hidden}
-.gb-la-launcher[data-i="1"]{bottom:162px}
 .gb-la-launcher img{width:100%;height:100%;object-fit:cover;display:block}
 .gb-la-launcher .gb-la-x{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#4ba83b;color:#fff}
 .gb-la-launcher .gb-la-x svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
@@ -6231,128 +6227,96 @@ a.cart-product-link[href]:hover { text-decoration: underline; }
 .gb-la-panel.is-open{display:block;animation:gbLaIn .22s ease-out}
 .gb-la-panel iframe{display:block;width:100%;height:100%;border:0}
 @keyframes gbLaIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-/* 回頂端排在最上面那顆小幫手上方一格：一個小幫手 162、兩個 226（手機 148、212） */
+/* 有小幫手時回頂端往上挪一格（電腦 98 改 162、手機 92 改 148），跟粥寶寶的三顆並排同一組數字 */
 body.gb-la-n1 #All-Page-BackTop{bottom:162px !important;right:56px !important}
-body.gb-la-n2 #All-Page-BackTop{bottom:226px !important;right:56px !important}
 @media (max-width:767px){
   .gb-la-launcher{right:5px;bottom:84px}
-  .gb-la-launcher[data-i="1"]{bottom:148px}
   .gb-la-panel{right:65px;bottom:20px;max-height:calc(100vh - 180px)}
   body.gb-la-n1 #All-Page-BackTop{bottom:148px !important;right:11px !important}
-  body.gb-la-n2 #All-Page-BackTop{bottom:212px !important;right:11px !important}
 }
 @media (max-width:480px){
   .gb-la-panel{inset:0;width:100%;height:100%;height:100dvh;max-height:none;border-radius:0}
   html.gb-la-lock,html.gb-la-lock body{overflow:hidden}
   html.gb-la-lock .gb-la-launcher,html.gb-la-lock .gb-floating-cart,html.gb-la-lock #All-Page-BackTop{visibility:hidden}
 }
+/* 頁面上的 Bootstrap modal（含彈跳視窗）是 1050、SweetAlert2 是 1060，都比框低；它們開著時按鈕與框先藏起來 */
+body.modal-open .gb-la-launcher,body.modal-open .gb-la-panel,body.swal2-shown .gb-la-launcher,body.swal2-shown .gb-la-panel{display:none}
 @media (prefers-reduced-motion:reduce){.gb-la-panel.is-open{animation:none}}
 </style>
 <script>
 (function () {
-  /* 正式站：頁面載入完後非同步 POST /Api/Layout/Assistant（不可卡住頁面），
-     回 200 帶陣列（最多兩筆，照後台排的順序），回 204 就什麼都不做。
-     陣列第一筆的按鈕在下面、靠近購物車，第二筆疊在它上面。
-     正式站每筆的 url 是 /campaign/{slug}/，launcherUrl 是 /campaign/{slug}/img/launcher.webp；
-     demo 寫死冷凍超市這兩筆，框裡的頁面放在同資料夾 */
+  /* 正式站：頁面載入完後非同步 POST /Api/Layout/Assistant（不可卡住頁面），5 秒逾時。
+     回 200 帶陣列，目前最多一筆：這個產線排最前面、在上下架時間內的小幫手；回 204、失敗、逾時都什麼都不做。
+     前台同時只顯示一個，取陣列第一筆。url 要是 /campaign/{slug}/、launcherUrl 要在同一路徑底下，不是就不顯示。
+     正式站另外在 iframe 每次 load 時檢查還在 /campaign/{slug}/ 底下，跑到別頁就收起框、拿掉按鈕（工程規劃步驟 8）。
+     demo 寫死冷凍超市這筆回應，框裡的頁面放在同資料夾 frozen-helper/ */
   var RESPONSE = [
     { slug: 'frozen-helper', title: '冷凍食材推薦小幫手', url: 'frozen-helper/index.html',
-      launcherUrl: 'https://greenboxcdn.azureedge.net/upload/prod/campaign/frozen-helper/launcher.e56b1676.webp' },
-    // 假資料：火鍋備料小幫手正式站沒有，框裡是空白頁、按鈕圖借冷凍超市的商品照
-    { slug: 'hotpot-helper', title: '火鍋備料小幫手', url: 'hotpot-helper/index.html',
-      launcherUrl: 'https://greenboxcdn.azureedge.net/products/Images/20250227104921.webp' }
+      launcherUrl: 'https://greenboxcdn.azureedge.net/upload/prod/campaign/frozen-helper/launcher.e56b1676.webp' }
   ];
+  var a = RESPONSE[0];
+  if (!a) return;
 
   var mobile = window.matchMedia('(max-width: 480px)');
-  var items = [];   // { a, btn, panel, frame }
+  var frame = null;
 
-  function closeAll() {
-    items.forEach(function (it) {
-      it.panel.classList.remove('is-open');
-      it.btn.classList.remove('is-open');
-      it.btn.setAttribute('aria-expanded', 'false');
-    });
-    document.documentElement.classList.remove('gb-la-lock');
-  }
-  function open(it) {
-    closeAll();   // 一次只開一個框；另一個收起來，對話留著
-    if (!it.frame) {   // 第一次點才建內嵌框，之後關掉只是藏起來
-      it.frame = document.createElement('iframe');
-      it.frame.src = it.a.url;
-      it.frame.title = it.a.title;
-      it.frame.setAttribute('allow', 'clipboard-write');
-      it.panel.appendChild(it.frame);
+  // 按鈕用 DOM API 建：title 是後台輸入的，不進 innerHTML
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'gb-la-launcher no-affected';
+  btn.setAttribute('aria-label', a.title);
+  btn.setAttribute('aria-expanded', 'false');
+  var img = document.createElement('img');
+  img.src = a.launcherUrl;
+  img.alt = a.title;
+  btn.appendChild(img);
+  var x = document.createElement('span');
+  x.className = 'gb-la-x';
+  x.setAttribute('aria-hidden', 'true');
+  x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  btn.appendChild(x);
+
+  var panel = document.createElement('div');
+  panel.className = 'gb-la-panel';
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', a.title);
+
+  document.body.appendChild(panel);
+  document.body.appendChild(btn);
+  document.body.classList.add('gb-la-n1');
+
+  function isOpen() { return panel.classList.contains('is-open'); }
+  function open() {
+    if (!frame) {   // 第一次點才建內嵌框，之後關掉只是藏起來，對話留著
+      frame = document.createElement('iframe');
+      frame.src = a.url;
+      frame.title = a.title;
+      frame.setAttribute('allow', 'clipboard-write');
+      panel.appendChild(frame);
     }
-    it.panel.classList.add('is-open');
-    it.btn.classList.add('is-open');
-    it.btn.setAttribute('aria-expanded', 'true');
+    panel.classList.add('is-open');
+    btn.classList.add('is-open');
+    btn.setAttribute('aria-expanded', 'true');
     if (mobile.matches) document.documentElement.classList.add('gb-la-lock');
   }
-  function isOpen(it) { return it.panel.classList.contains('is-open'); }
-
-  function mount(list) {
-    items.forEach(function (it) { it.btn.remove(); it.panel.remove(); });
-    items = [];
-    document.body.classList.remove('gb-la-n1', 'gb-la-n2');
+  function close() {
+    panel.classList.remove('is-open');
+    btn.classList.remove('is-open');
+    btn.setAttribute('aria-expanded', 'false');
     document.documentElement.classList.remove('gb-la-lock');
-    list.slice(0, 2).forEach(function (a, i) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'gb-la-launcher no-affected';
-      btn.setAttribute('data-i', i);
-      btn.setAttribute('aria-label', a.title);
-      btn.setAttribute('aria-expanded', 'false');
-      btn.innerHTML = '<img alt="" src="' + a.launcherUrl + '">' +
-        '<span class="gb-la-x" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>';
-      var panel = document.createElement('div');
-      panel.className = 'gb-la-panel';
-      panel.setAttribute('role', 'dialog');
-      panel.setAttribute('aria-label', a.title);
-      document.body.appendChild(panel);
-      document.body.appendChild(btn);
-      var it = { a: a, btn: btn, panel: panel, frame: null };
-      btn.addEventListener('click', function () { isOpen(it) ? closeAll() : open(it); });
-      items.push(it);
-    });
-    if (items.length) document.body.classList.add('gb-la-n' + items.length);
+    btn.focus();
   }
+  btn.addEventListener('click', function () { isOpen() ? close() : open(); });
 
   // 框裡的關閉鈕與 Esc 會送 {type:'assistant:close', assistant: slug} 上來（frozen-helper app.js 的 close()）
   window.addEventListener('message', function (e) {
-    if (e.origin !== window.location.origin) return;
+    if (e.origin !== window.location.origin || !frame || e.source !== frame.contentWindow) return;
     var d = e.data || {};
-    if (d.type !== 'assistant:close') return;
-    items.forEach(function (it) { if (it.a.slug === d.assistant && isOpen(it)) closeAll(); });
+    if (d.type === 'assistant:close' && d.assistant === a.slug && isOpen()) close();
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && items.some(isOpen)) closeAll();
+    if (e.key === 'Escape' && isOpen()) close();
   });
-
-  // demo 用：?n=1 只放一個小幫手（手機框的 demo 面板靠這個切換）
-  var n = new URLSearchParams(location.search).get('n') === '1' ? 1 : 2;
-  mount(RESPONSE.slice(0, n));
-  window.gbLaDemoMount = function (count) { mount(RESPONSE.slice(0, count)); };
-})();
-</script>
-
-<!-- demo 用：切換這頁放一個或兩個小幫手，正式頁沒有。放在手機框裡時由外層的面板切換 -->
-<style>
-.la-devpanel{position:fixed;left:16px;bottom:16px;z-index:11001;padding:12px;font-family:'Noto Sans TC',sans-serif;font-size:13px;color:#fff;background:#32323a;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
-.la-devpanel__title{margin-bottom:8px;font-size:12px;color:#c8ccd4}
-.la-devpanel select{width:180px;height:28px;font-size:13px;color:#1a1a1a;background:#fff;border:1px solid #55555f;border-radius:4px}
-@media (max-width:767px){.la-devpanel{display:none}}
-</style>
-<script>
-(function () {
-  if (window.self !== window.top) return;
-  var box = document.createElement('div');
-  box.className = 'la-devpanel';
-  box.innerHTML = '<div class="la-devpanel__title">這頁的小幫手</div>' +
-    '<select><option value="2">兩個</option><option value="1">一個</option></select>';
-  document.body.appendChild(box);
-  var sel = box.querySelector('select');
-  sel.value = new URLSearchParams(location.search).get('n') === '1' ? '1' : '2';
-  sel.addEventListener('change', function () { window.gbLaDemoMount(Number(sel.value)); });
 })();
 </script>
 
