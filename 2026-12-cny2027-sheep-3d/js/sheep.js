@@ -182,15 +182,19 @@ root.add(torso);
 const tx = (x) => x - HIP.x;
 const ty = (y) => y - HIP.y;
 
-const BODY = { x: 0, y: 1.12 };
-const bodyCore = ellipsoid(torso, MAT.fleece, tx(BODY.x), ty(BODY.y), 0, 0.66, 0.48, 0.46, MAT.fleeceOutline);
+// 身體的胖瘦改這裡：BODY_R 是毛球底下那顆身體的半徑（x 身長、y 高、z 往鏡頭方向的厚度）。
+// 皮、毛球排在哪、剃毛用的深度都跟著它算。y 加太多肚子會蓋住腿、背會高過頭頂；x 加太多胸口會把頭埋進去。
+const BODY = { x: -0.03, y: 1.16 };
+const BODY_R = { x: 0.70, y: 0.54, z: 0.55 };
+const bodyCore = ellipsoid(torso, MAT.fleece, tx(BODY.x), ty(BODY.y), 0, BODY_R.x, BODY_R.y, BODY_R.z, MAT.fleeceOutline);
 // 毛底下的皮：比毛小一圈，平常完全被毛包住，剃開才看得到
 const bodySkin = new THREE.Mesh(UNIT_SPHERE, MAT.shearSkin);
 bodySkin.position.copy(bodyCore.position);
-bodySkin.scale.set(0.645, 0.465, 0.445);
+bodySkin.scale.set(BODY_R.x - 0.015, BODY_R.y - 0.015, BODY_R.z - 0.015);
 torso.add(bodySkin);
 const bodyPuffs = [];              // 身體表面那一圈毛球（抖毛時東西從這裡甩出來）
-const PUFF_COUNT = 30;
+const PUFF_COUNT = 36;             // 毛球有幾顆、多大顆：顆數多輪廓比較碎，顆粒大比較蓬
+const PUFF_R = { min: 0.19, range: 0.09 };
 for (let i = 0; i < PUFF_COUNT; i++) {
   const k = (i + 0.5) / PUFF_COUNT;
   const phi = Math.acos(1 - 2 * k);
@@ -198,7 +202,7 @@ for (let i = 0; i < PUFF_COUNT; i++) {
   const nx = Math.sin(phi) * Math.cos(theta);
   const ny = Math.cos(phi);
   const nz = Math.sin(phi) * Math.sin(theta);
-  bodyPuffs.push(puff(torso, tx(BODY.x + nx * 0.63), ty(BODY.y + ny * 0.46), nz * 0.44, 0.17 + rand() * 0.08, true));
+  bodyPuffs.push(puff(torso, tx(BODY.x + nx * (BODY_R.x - 0.03)), ty(BODY.y + ny * (BODY_R.y - 0.02)), nz * (BODY_R.z - 0.02), PUFF_R.min + rand() * PUFF_R.range, true));
 }
 // 胸口到脖子
 puff(torso, tx(0.60), ty(1.40), 0, 0.30, true);
@@ -206,7 +210,7 @@ puff(torso, tx(0.72), ty(1.47), 0, 0.22, true);      // 脖子只留一顆小的
 
 // 尾巴
 const tail = new THREE.Group();
-tail.position.set(tx(-0.72), ty(1.22), 0);
+tail.position.set(tx(BODY.x - BODY_R.x - 0.05), ty(BODY.y + 0.08), 0);
 torso.add(tail);
 puff(tail, -0.16, 0.03, 0, 0.17);
 puff(tail, -0.30, 0.10, 0, 0.11);
@@ -227,11 +231,12 @@ function makeLeg(parent, x, y, z) {
   parent.add(leg);
   return leg;
 }
+const LEG_Z = BODY_R.z * 0.5;       // 左右腳站多開：跟著身體的厚度
 const legs = {
-  fl: makeLeg(torso, tx(0.42), ty(0.72), 0.24),
-  fr: makeLeg(torso, tx(0.42), ty(0.72), -0.24),
-  bl: makeLeg(root, -0.42, LEG_LEN, 0.24),
-  br: makeLeg(root, -0.42, LEG_LEN, -0.24),
+  fl: makeLeg(torso, tx(0.42), ty(0.72), LEG_Z),
+  fr: makeLeg(torso, tx(0.42), ty(0.72), -LEG_Z),
+  bl: makeLeg(root, -0.42, LEG_LEN, LEG_Z),
+  br: makeLeg(root, -0.42, LEG_LEN, -LEG_Z),
 };
 
 // 頭
@@ -336,7 +341,7 @@ sg.addColorStop(1, 'rgba(40,4,4,0)');
 sctx.fillStyle = sg;
 sctx.fillRect(0, 0, 128, 128);
 const shadow = new THREE.Mesh(
-  new THREE.PlaneGeometry(3.0, 1.3),
+  new THREE.PlaneGeometry(3.0, 1.5),
   new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false }),
 );
 shadow.rotation.x = -Math.PI / 2;
@@ -741,7 +746,7 @@ const SHEAR = {
   radius: 0.36,     // 可剃區域的半徑。再大會碰到腿根
   extent: 0.44,     // 遮罩涵蓋的半寬：比圓大一圈，貼圖邊緣一定是「沒剃」
   zMin: 0.1,        // 只挖朝鏡頭這一側的毛
-  skinZ: 0.40,      // 游標換算到身上時用的深度（皮在這一帶的高度）
+  skinZ: BODY_R.z - 0.06,   // 游標換算到身上時用的深度（皮在這一帶的高度）
   brush: 0.085,     // 電剪一刀的半寬（跟電剪刀頭的寬度一致）
   doneAt: 0.9,      // 剃掉這個比例就算剃完，剩下的碎毛一次清掉
   turn: 0.45,       // 轉成正側面要幾秒
@@ -919,7 +924,7 @@ const localRay = new THREE.Ray();
 const restPos = new THREE.Vector3();
 const dropPos = new THREE.Vector3();
 const restRay = new THREE.Ray();
-const WOOL_Z = 0.66;           // 毛的表面大概在這個深度（軀幹座標）：剃下來的毛從這裡掉
+const WOOL_Z = BODY_R.z + 0.2;  // 毛的表面大概在這個深度（軀幹座標）：剃下來的毛從這裡掉
 /** 區域座標上的一點，對到毛表面的世界座標 */
 function woolSurface(x, y, out) {
   out.set(SHEAR.center.x + x + (WOOL_Z - SHEAR.skinZ) * SHEAR_TILT.x, SHEAR.center.y + y + (WOOL_Z - SHEAR.skinZ) * SHEAR_TILT.y, WOOL_Z);
