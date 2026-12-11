@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <!--
+    DemoShares 交接對照 | 2027 羊年新春活動・立體綿羊（three.js 模型＋動作）
+    全新頁面：正式站無對應。這是主視覺吉祥物的立體版試作，還沒有要放進哪一頁的規劃。
+    這頁由哪些檔組成：
+      sheep-3d(new).html            舞台與六顆動作按鈕
+      js/sheep.js                   模型（用基本幾何體組出來，沒有外部模型檔）與全部動作
+      vendor/three.module.min.js    three.js 0.180.0（MIT），跟 three.core.min.js 成對
+    舞台沒有背景圖，畫布是透明的，底下就是頁面的底色。
+    顏色全部取自主視覺：白 #FFFFFF、金 #FFCC2C、紅包紅 #F54231、圓底深紅 #650B0B。
+  -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>羊年新春・立體綿羊 (demo)</title>
+  <link rel="icon" href="data:,">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --kv-deep-red:#650B0B;
+      --kv-gold:#FFCC2C;
+      --kv-white:#FFFFFF;
+    }
+    *,*::before,*::after{ box-sizing:border-box; }
+    html,body{ margin:0; }
+    body{
+      min-height:100vh; padding:0 0 48px;
+      font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;
+      background:var(--kv-deep-red); color:var(--kv-white);
+    }
+    .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+    /* 舞台：左右滿版、沒有背景圖。飛出去的元寶是在視窗邊緣消失，不會在畫面中間被一條看不見的線切掉。
+       鏡頭的上下視角固定，所以羊的大小跟著舞台高度走。 */
+    .stage{
+      position:relative; width:100%; height:min(68vh, 84vw);
+      overflow:hidden;
+      cursor:grab; touch-action:pan-y; user-select:none; -webkit-user-select:none;
+    }
+    .stage:active{ cursor:grabbing; }
+    .stage canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+    .actions{
+      display:flex; flex-wrap:wrap; justify-content:center; gap:12px;
+      max-width:1100px; margin:8px auto 0; padding:0 20px;
+    }
+    .actions button{
+      min-width:112px; padding:12px 24px;
+      font:700 16px/1.5 'Noto Sans TC','Microsoft JhengHei',sans-serif;
+      color:var(--kv-gold); background:transparent;
+      border:2px solid var(--kv-gold); border-radius:4px;
+      cursor:pointer; transition:background-color .15s, color .15s;
+    }
+    .actions button:hover,
+    .actions button[aria-pressed="true"]{ background:var(--kv-gold); color:var(--kv-deep-red); }
+    .actions button[data-queued]{ background:rgba(255,204,44,.28); color:var(--kv-white); }
+    .actions button:focus-visible{ outline:2px solid var(--kv-white); outline-offset:2px; }
+
+    @media (max-width:640px){
+      body{ padding-bottom:32px; }
+      .actions{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:0 12px; }
+      .actions button{ min-width:0; padding:12px 4px; font-size:15px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="sr-only">羊年新春・立體綿羊</h1>
+    <div class="stage" id="stage" role="img" aria-label="立體綿羊"></div>
+    <div class="actions">
+      <button type="button" data-action="jump" aria-pressed="false">跳一下</button>
+      <button type="button" data-action="rear" aria-pressed="false">揚蹄</button>
+      <button type="button" data-action="spin" aria-pressed="false">轉一圈</button>
+      <button type="button" data-action="shake" aria-pressed="false">抖抖毛</button>
+      <button type="button" data-action="butt" aria-pressed="false">頂元寶</button>
+      <button type="button" data-action="rain" aria-pressed="false">撒紅包</button>
+    </div>
+  </main>
+  <script type="module" src="js/sheep.js"></script>
+</body>
+</html>
