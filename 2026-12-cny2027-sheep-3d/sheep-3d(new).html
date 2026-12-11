@@ -5,10 +5,12 @@
     DemoShares 交接對照 | 2027 羊年新春活動・立體綿羊（three.js 模型＋動作）
     全新頁面：正式站無對應。這是主視覺吉祥物的立體版試作，還沒有要放進哪一頁的規劃。
     這頁由哪些檔組成：
-      sheep-3d(new).html            舞台與六顆動作按鈕
-      js/sheep.js                   模型（用基本幾何體組出來，沒有外部模型檔）與全部動作
+      sheep-3d(new).html            舞台、六顆動作按鈕、剃羊毛與毛長回來兩顆按鈕
+      js/sheep.js                   模型（用基本幾何體組出來，沒有外部模型檔）、全部動作、剃毛
       vendor/three.module.min.js    three.js 0.180.0（MIT），跟 three.core.min.js 成對
     舞台沒有背景圖，畫布是透明的，底下就是頁面的底色。
+    剃羊毛：按下去羊轉成正側面，游標換成電剪（手機用手指劃），只有身體側面正中央那一圈剃得掉，
+    底下的皮上寫著「福」。剃到九成會自動收尾。福字用 Google Fonts 的毛筆楷書 Ma Shan Zheng，只載這一個字。
     顏色全部取自主視覺：白 #FFFFFF、金 #FFCC2C、紅包紅 #F54231、圓底深紅 #650B0B。
   -->
   <meta charset="UTF-8">
@@ -16,6 +18,7 @@
   <title>羊年新春・立體綿羊 (demo)</title>
   <link rel="icon" href="data:,">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&text=%E7%A6%8F&display=swap" rel="stylesheet">
   <style>
     :root{
       --kv-deep-red:#650B0B;
@@ -39,6 +42,9 @@
       cursor:grab; touch-action:pan-y; user-select:none; -webkit-user-select:none;
     }
     .stage:active{ cursor:grabbing; }
+    /* 剃毛時游標就是那支立體電剪；手指上下劃是在剃毛，不捲頁面 */
+    .stage.is-shearing,
+    .stage.is-shearing:active{ cursor:none; touch-action:none; }
     .stage canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
 
     .actions{
@@ -52,14 +58,15 @@
       border:2px solid var(--kv-gold); border-radius:4px;
       cursor:pointer; transition:background-color .15s, color .15s;
     }
-    .actions button:hover,
+    .actions button:hover:not(:disabled),
     .actions button[aria-pressed="true"]{ background:var(--kv-gold); color:var(--kv-deep-red); }
+    .actions button:disabled{ opacity:.4; cursor:default; }
     .actions button[data-queued]{ background:rgba(255,204,44,.28); color:var(--kv-white); }
     .actions button:focus-visible{ outline:2px solid var(--kv-white); outline-offset:2px; }
 
     @media (max-width:640px){
       body{ padding-bottom:32px; }
-      .actions{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:0 12px; }
+      .actions{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:0 12px; }
       .actions button{ min-width:0; padding:12px 4px; font-size:15px; }
     }
   </style>
@@ -75,6 +82,9 @@
       <button type="button" data-action="shake" aria-pressed="false">抖抖毛</button>
       <button type="button" data-action="butt" aria-pressed="false">頂元寶</button>
       <button type="button" data-action="rain" aria-pressed="false">撒紅包</button>
+      <!-- 新增：剃羊毛。按下去進入剃毛（再按一次放下電剪）；毛長回來只有剃過才按得下去 -->
+      <button type="button" data-shear aria-pressed="false">剃羊毛</button>
+      <button type="button" data-regrow disabled>毛長回來</button>
     </div>
   </main>
   <script type="module" src="js/sheep.js"></script>

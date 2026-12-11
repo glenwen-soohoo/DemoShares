@@ -1,5 +1,6 @@
 // cny2027 立體綿羊：模型與動作全部用程式產生，沒有外部模型檔。
 // 座標約定：羊面向 +X（跟主視覺一樣朝右），鏡頭在 +Z，地面是 y = 0。
+// 剃毛：身體側面（+Z 那一面）正中央一圈的毛可以用電剪剃掉，露出皮上的「福」。
 import * as THREE from '../vendor/three.module.min.js';
 
 // ---------- 顏色（取自主視覺：白、金、紅包紅、圓底深紅）----------
@@ -50,7 +51,78 @@ const MAT = {
   outlineDeep: new THREE.MeshBasicMaterial({ color: COLOR.goldDeep, side: THREE.BackSide }),
 };
 
+// ---------- 可以剃的毛：材質多一道「剃過的地方不畫」 ----------
+// 做法：一張遮罩貼圖記錄身體側面哪裡剃過了（白＝剃掉）。身體的毛在畫每個點時，
+// 先換算回軀幹座標、去遮罩查那個位置，剃過就不畫，等於沿著側面往身體裡挖一個洞。
+// 洞是順著鏡頭的視線斜斜挖進去的（uShearTilt），所以從正側面看，洞口的形狀就是遮罩的形狀，不會被洞壁擋住一截。
+// 洞底是另一層比毛小一圈的皮（bodySkin），福字畫在皮上。
+// 遮罩跟著軀幹走，所以剃完之後羊照樣可以跳、轉圈、抖毛，洞不會跑掉。
+const shearUniforms = {
+  uShearInv: { value: new THREE.Matrix4() },      // 世界座標 → 軀幹座標（每格更新）
+  uShearMask: { value: null },                    // 遮罩貼圖
+  uShearRect: { value: new THREE.Vector3() },     // 可剃區域圓心 x、y，與遮罩涵蓋的寬度（軀幹座標）
+  uShearZ: { value: 0 },                          // 只挖朝鏡頭這一側：軀幹座標 z 大於這個值的毛
+  uShearTilt: { value: new THREE.Vector3() },     // 洞往鏡頭方向每前進 1，x、y 各偏多少；第三個值是皮所在的深度
+  uFuMap: { value: null },                        // 福字
+  uFuColor: { value: new THREE.Color(COLOR.envelope) },
+  uRimColor: { value: new THREE.Color(COLOR.gold) },
+  uRimWidth: { value: 0 },                        // 切口描邊的寬度（遮罩座標）
+  uShadeOffset: { value: new THREE.Vector2() },   // 毛在皮上的影子往哪邊落（遮罩座標）
+};
+const SHEAR_GLSL = {
+  vertDecl: 'uniform mat4 uShearInv;\nvarying vec3 vShearPos;',
+  vertBody: 'vShearPos = (uShearInv * modelMatrix * vec4(transformed, 1.0)).xyz;',
+  fragDecl: [
+    'uniform sampler2D uShearMask;', 'uniform sampler2D uFuMap;', 'uniform vec3 uShearRect;', 'uniform float uShearZ;', 'uniform vec3 uShearTilt;',
+    'uniform vec3 uFuColor;', 'uniform vec3 uRimColor;', 'uniform float uRimWidth;', 'uniform vec2 uShadeOffset;',
+    'varying vec3 vShearPos;',
+  ].join('\n'),
+  // 毛：剃過的地方透明度歸零，交給 alphaTest 丟掉
+  wool: [
+    'vec2 shearUv = (vShearPos.xy - (vShearPos.z - uShearTilt.z) * uShearTilt.xy - uShearRect.xy) / uShearRect.z + 0.5;',
+    'diffuseColor.a *= 1.0 - texture2D(uShearMask, shearUv).r * step(uShearZ, vShearPos.z);',
+  ].join('\n'),
+  // 皮：畫上福字，再疊一層旁邊的毛投下來的影子
+  skin: [
+    'vec2 shearUv = (vShearPos.xy - (vShearPos.z - uShearTilt.z) * uShearTilt.xy - uShearRect.xy) / uShearRect.z + 0.5;',
+    'float shearSide = step(0.0, vShearPos.z);',
+    'diffuseColor.rgb = mix(diffuseColor.rgb, uFuColor, texture2D(uFuMap, shearUv).r * shearSide);',
+    'diffuseColor.rgb *= mix(0.843, 1.0, smoothstep(0.3, 0.7, texture2D(uShearMask, shearUv + uShadeOffset).r));',
+  ].join('\n'),
+  // 皮：切口邊緣描一圈金邊（附近有還沒剃的毛，就算在邊緣上）
+  skinRim: [
+    'float shearNear = 1.0;',
+    'for (int i = 0; i < 8; i++) {',
+    '  float a = float(i) * 0.7853982;',
+    '  shearNear = min(shearNear, texture2D(uShearMask, shearUv + vec2(cos(a), sin(a)) * uRimWidth).r);',
+    '}',
+    'gl_FragColor.rgb = mix(gl_FragColor.rgb, uRimColor, (1.0 - smoothstep(0.35, 0.65, shearNear)) * shearSide);',
+  ].join('\n'),
+};
+/** 在內建材質的著色器裡插入剃毛用的程式。inserts = [[插在哪一行後面, 要插的內容], ...] */
+function patchShear(material, cacheKey, inserts) {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, shearUniforms);
+    const after = (src, anchor, code) => {
+      if (!src.includes(anchor)) console.warn('[sheep] 著色器裡找不到', anchor);
+      return src.replace(anchor, `${anchor}\n${code}`);
+    };
+    shader.vertexShader = after(after(shader.vertexShader, '#include <common>', SHEAR_GLSL.vertDecl), '#include <begin_vertex>', SHEAR_GLSL.vertBody);
+    shader.fragmentShader = after(shader.fragmentShader, '#include <common>', SHEAR_GLSL.fragDecl);
+    for (const [anchor, code] of inserts) shader.fragmentShader = after(shader.fragmentShader, anchor, code);
+  };
+  material.customProgramCacheKey = () => cacheKey;
+  return material;
+}
+// alphaToCoverage：讓切口邊緣跟其他輪廓一樣有抗鋸齒
+const CUTOUT = { alphaTest: 0.5, alphaToCoverage: true };
+// 毛被挖開後看得到毛球的內側，所以兩面都畫
+MAT.fleece = patchShear(new THREE.MeshToonMaterial({ color: COLOR.wool, gradientMap, side: THREE.DoubleSide, ...CUTOUT }), 'fleece', [['#include <color_fragment>', SHEAR_GLSL.wool]]);
+MAT.fleeceOutline = patchShear(new THREE.MeshBasicMaterial({ color: COLOR.gold, side: THREE.BackSide, ...CUTOUT }), 'fleece-outline', [['#include <color_fragment>', SHEAR_GLSL.wool]]);
+MAT.shearSkin = patchShear(toon(COLOR.skin), 'shear-skin', [['#include <color_fragment>', SHEAR_GLSL.skin], ['#include <opaque_fragment>', SHEAR_GLSL.skinRim]]);
+
 const UNIT_SPHERE = new THREE.SphereGeometry(1, 24, 16);
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 
 /** 在 mesh 外面包一層反面的殼當描邊。rx/ry/rz 是這個 mesh 在各軸的半徑。 */
 function addOutline(mesh, rx, ry, rz, mat = MAT.outline, t = OUTLINE) {
@@ -87,8 +159,9 @@ const root = new THREE.Group();     // 跳、壓扁、前後移動
 place.add(root);
 
 const woolPuffs = [];               // 會呼吸、會抖的毛球
-function puff(parent, x, y, z, r) {
-  const m = ellipsoid(parent, MAT.wool, x, y, z, r, r, r);
+/** shearable：身體上的毛，用可以剃的材質 */
+function puff(parent, x, y, z, r, shearable = false) {
+  const m = ellipsoid(parent, shearable ? MAT.fleece : MAT.wool, x, y, z, r, r, r, shearable ? MAT.fleeceOutline : MAT.outline);
   woolPuffs.push({ mesh: m, r, phase: rand() * Math.PI * 2 });
   return m;
 }
@@ -105,7 +178,12 @@ const tx = (x) => x - HIP.x;
 const ty = (y) => y - HIP.y;
 
 const BODY = { x: 0, y: 1.12 };
-const bodyCore = ellipsoid(torso, MAT.wool, tx(BODY.x), ty(BODY.y), 0, 0.66, 0.48, 0.46);
+const bodyCore = ellipsoid(torso, MAT.fleece, tx(BODY.x), ty(BODY.y), 0, 0.66, 0.48, 0.46, MAT.fleeceOutline);
+// 毛底下的皮：比毛小一圈，平常完全被毛包住，剃開才看得到
+const bodySkin = new THREE.Mesh(UNIT_SPHERE, MAT.shearSkin);
+bodySkin.position.copy(bodyCore.position);
+bodySkin.scale.set(0.645, 0.465, 0.445);
+torso.add(bodySkin);
 const bodyPuffs = [];              // 身體表面那一圈毛球（抖毛時東西從這裡甩出來）
 const PUFF_COUNT = 30;
 for (let i = 0; i < PUFF_COUNT; i++) {
@@ -115,11 +193,11 @@ for (let i = 0; i < PUFF_COUNT; i++) {
   const nx = Math.sin(phi) * Math.cos(theta);
   const ny = Math.cos(phi);
   const nz = Math.sin(phi) * Math.sin(theta);
-  bodyPuffs.push(puff(torso, tx(BODY.x + nx * 0.63), ty(BODY.y + ny * 0.46), nz * 0.44, 0.17 + rand() * 0.08));
+  bodyPuffs.push(puff(torso, tx(BODY.x + nx * 0.63), ty(BODY.y + ny * 0.46), nz * 0.44, 0.17 + rand() * 0.08, true));
 }
 // 胸口到脖子
-puff(torso, tx(0.60), ty(1.40), 0, 0.30);
-puff(torso, tx(0.72), ty(1.47), 0, 0.22);      // 脖子只留一顆小的：再大，頭轉向鏡頭時眼睛會埋進去
+puff(torso, tx(0.60), ty(1.40), 0, 0.30, true);
+puff(torso, tx(0.72), ty(1.47), 0, 0.22, true);      // 脖子只留一顆小的：再大，頭轉向鏡頭時眼睛會埋進去
 
 // 尾巴
 const tail = new THREE.Group();
@@ -408,7 +486,8 @@ const idle = { blinkAt: 1.5, blinkT: -1, earAt: 3, earT: -1, earSide: 0, tailAt:
 
 function resetPose(time, dt) {
   pose.x = 0; pose.y = 0; pose.sx = 1; pose.sy = 1 + 0.008 * Math.sin(time * 1.8);
-  pose.yaw = BASE_YAW + userYaw; pose.spin = 0; pose.roll = 0; pose.pitch = 0;
+  pose.yaw = THREE.MathUtils.lerp(BASE_YAW + userYaw, 0, EASE.io(shear.w));   // 剃毛時轉成正側面（yaw = 0）
+  pose.spin = 0; pose.roll = 0; pose.pitch = 0;
   pose.headPitch = 0.03 * Math.sin(time * 1.1); pose.headYaw = 0; pose.headRoll = 0;
   pose.fl = 0; pose.fr = 0; pose.bl = 0; pose.br = 0;
   pose.earL = 0; pose.earR = 0; pose.tail = 0; pose.jiggle = 0; pose.flare = 0; pose.blink = 0;
@@ -625,16 +704,330 @@ let current = null;   // { name, def, t }
 let queued = null;
 function play(name) {
   if (!ACTIONS[name]) return;
+  if (shear.on) setShear(false);          // 剃到一半按別的動作：先放下電剪
   if (current) { queued = name; syncButtons(); return; }
   current = { name, def: ACTIONS[name], t: 0 };
   if (current.def.start) current.def.start();
   syncButtons();
 }
+const shearBtn = document.querySelector('[data-shear]');
+const regrowBtn = document.querySelector('[data-regrow]');
 function syncButtons() {
   document.querySelectorAll('[data-action]').forEach((b) => {
     b.setAttribute('aria-pressed', current && current.name === b.dataset.action ? 'true' : 'false');
     b.toggleAttribute('data-queued', queued === b.dataset.action);
   });
+  shearBtn.setAttribute('aria-pressed', shear.on ? 'true' : 'false');
+  shearBtn.toggleAttribute('data-queued', queued === 'shear');
+  regrowBtn.disabled = shear.shaved === 0 || shear.regrowT >= 0;   // 沒剃過、或正在長：沒有東西可以長回來
+}
+
+// ---------- 剃毛：羊轉成正側面，游標變成電剪，剃掉側面中間那一塊毛，露出皮上的「福」 ----------
+const SHEAR = {
+  center: new THREE.Vector2(tx(BODY.x), ty(BODY.y)),   // 可剃區域的圓心：身體側面正中央（軀幹座標）
+  radius: 0.36,     // 可剃區域的半徑。再大會碰到腿根
+  extent: 0.44,     // 遮罩涵蓋的半寬：比圓大一圈，貼圖邊緣一定是「沒剃」
+  zMin: 0.1,        // 只挖朝鏡頭這一側的毛
+  skinZ: 0.40,      // 游標換算到身上時用的深度（皮在這一帶的高度）
+  brush: 0.085,     // 電剪一刀的半寬（跟電剪刀頭的寬度一致）
+  doneAt: 0.9,      // 剃掉這個比例就算剃完，剩下的碎毛一次清掉
+  turn: 0.45,       // 轉成正側面要幾秒
+  regrow: 0.6,      // 毛長回來要幾秒
+};
+
+// 遮罩：黑＝毛還在，白＝剃掉了
+const MASK_PX = 384;
+const MASK_R = (SHEAR.radius / (SHEAR.extent * 2)) * MASK_PX;
+const maskCanvas = document.createElement('canvas');
+maskCanvas.width = maskCanvas.height = MASK_PX;
+const mctx = maskCanvas.getContext('2d');
+mctx.fillStyle = '#000';
+mctx.fillRect(0, 0, MASK_PX, MASK_PX);
+const maskTex = new THREE.CanvasTexture(maskCanvas);
+maskTex.generateMipmaps = false;
+maskTex.minFilter = THREE.LinearFilter;
+const maskPx = (v) => (v / (SHEAR.extent * 2) + 0.5) * MASK_PX;   // 區域座標（圓心為原點）→ 遮罩像素
+
+// 福字：用字型畫在貼圖上，字型還沒載完先用系統的楷體，載完再重畫一次
+const FU_PX = 512;
+const FU_FONT = "'Ma Shan Zheng','DFKai-SB','BiauKai','KaiTi',serif";
+const FU_EM = Math.round(((SHEAR.radius * 1.2) / (SHEAR.extent * 2)) * FU_PX);
+const fuCanvas = document.createElement('canvas');
+fuCanvas.width = fuCanvas.height = FU_PX;
+const fctx = fuCanvas.getContext('2d');
+const fuTex = new THREE.CanvasTexture(fuCanvas);
+fuTex.generateMipmaps = false;
+fuTex.minFilter = THREE.LinearFilter;
+function drawFu() {
+  fctx.fillStyle = '#000';
+  fctx.fillRect(0, 0, FU_PX, FU_PX);
+  fctx.fillStyle = '#fff';
+  fctx.textAlign = 'center';
+  fctx.textBaseline = 'middle';
+  fctx.font = `${FU_EM}px ${FU_FONT}`;
+  // 用實際量到的筆畫範圍置中，不靠字型自己的基線
+  const m = fctx.measureText('福');
+  const dx = (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
+  const dy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+  fctx.fillText('福', FU_PX / 2 + dx, FU_PX / 2 + dy);
+  fuTex.needsUpdate = true;
+}
+drawFu();
+if (document.fonts && document.fonts.load) document.fonts.load(`${FU_EM}px 'Ma Shan Zheng'`, '福').then(drawFu, () => {});
+
+shearUniforms.uShearMask.value = maskTex;
+shearUniforms.uFuMap.value = fuTex;
+shearUniforms.uShearRect.value.set(SHEAR.center.x, SHEAR.center.y, SHEAR.extent * 2);
+shearUniforms.uShearZ.value = SHEAR.zMin;
+// 鏡頭看向可剃區域的那條視線，在軀幹座標裡有多斜（羊站在正側面、沒有在動的時候）
+root.scale.setScalar(SHEEP_SCALE);
+place.updateMatrixWorld(true);
+const shearView = torso.worldToLocal(camera.position.clone()).sub(new THREE.Vector3(SHEAR.center.x, SHEAR.center.y, SHEAR.skinZ));
+const SHEAR_TILT = new THREE.Vector2(shearView.x / shearView.z, shearView.y / shearView.z);
+shearUniforms.uShearTilt.value.set(SHEAR_TILT.x, SHEAR_TILT.y, SHEAR.skinZ);
+shearUniforms.uRimWidth.value = OUTLINE / (SHEAR.extent * 2);
+shearUniforms.uShadeOffset.value.set(-0.45, 0.89).multiplyScalar(0.085 / (SHEAR.extent * 2));   // 光從左上來，影子落在切口的左上內側
+
+// 剃了多少：把區域切成小格記錄，不用回頭讀貼圖
+const GRID = 40;
+const gridInside = new Uint8Array(GRID * GRID);
+const gridCut = new Uint8Array(GRID * GRID);
+const gridPos = (i) => (((i + 0.5) / GRID) * 2 - 1) * SHEAR.extent;
+let gridTotal = 0;
+for (let j = 0; j < GRID; j++) {
+  for (let i = 0; i < GRID; i++) {
+    if (Math.hypot(gridPos(i), gridPos(j)) <= SHEAR.radius) { gridInside[j * GRID + i] = 1; gridTotal++; }
+  }
+}
+function distToSegment(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const u = len2 ? clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0, 1) : 0;
+  return Math.hypot(px - (ax + dx * u), py - (ay + dy * u));
+}
+/** 從 a 到 b 劃一刀（區域座標，圓心為原點）。回傳這一刀新剃掉幾格 */
+function cutSegment(ax, ay, bx, by) {
+  if (distToSegment(0, 0, ax, ay, bx, by) > SHEAR.radius + SHEAR.brush) return 0;   // 整刀都在可剃區域外
+  mctx.save();
+  mctx.beginPath();
+  mctx.arc(MASK_PX / 2, MASK_PX / 2, MASK_R, 0, Math.PI * 2);
+  mctx.clip();                                                   // 只有圓裡面剃得掉
+  mctx.strokeStyle = '#fff';
+  mctx.lineCap = 'round';
+  mctx.lineWidth = (SHEAR.brush / SHEAR.extent) * MASK_PX;
+  mctx.beginPath();
+  mctx.moveTo(maskPx(ax), MASK_PX - maskPx(ay));
+  mctx.lineTo(maskPx(bx), MASK_PX - maskPx(by));
+  mctx.stroke();
+  mctx.restore();
+  maskTex.needsUpdate = true;
+
+  const cell = (v) => clamp(Math.floor((v / (SHEAR.extent * 2) + 0.5) * GRID), 0, GRID - 1);
+  const i0 = cell(Math.min(ax, bx) - SHEAR.brush);
+  const i1 = cell(Math.max(ax, bx) + SHEAR.brush);
+  const j0 = cell(Math.min(ay, by) - SHEAR.brush);
+  const j1 = cell(Math.max(ay, by) + SHEAR.brush);
+  let fresh = 0;
+  for (let j = j0; j <= j1; j++) {
+    for (let i = i0; i <= i1; i++) {
+      const k = j * GRID + i;
+      if (gridInside[k] && !gridCut[k] && distToSegment(gridPos(i), gridPos(j), ax, ay, bx, by) <= SHEAR.brush) { gridCut[k] = 1; fresh++; }
+    }
+  }
+  return fresh;
+}
+
+// 電剪：刀口在原點、朝左上；機身往右下延伸，像右手拿著。刀頭是一排梳齒，比機身寬
+const CLIPPER_Z = 1.2;         // 電剪所在的深度（世界座標）：在毛的前面
+const CLIPPER_SCALE = 1.0;
+const CLIPPER_TILT = -0.6;
+function box(parent, mat, x, y, z, w, h, d, outlineMat, t = 0.018) {
+  const m = new THREE.Mesh(UNIT_BOX, mat);
+  m.position.set(x, y, z);
+  m.scale.set(w, h, d);
+  if (outlineMat) addOutline(m, w / 2, h / 2, d / 2, outlineMat, t);
+  parent.add(m);
+  return m;
+}
+const clipper = new THREE.Group();
+const clipperBody = new THREE.Group();
+clipper.add(clipperBody);
+clipper.rotation.set(0.15, -0.3, 0);
+clipper.visible = false;
+scene.add(clipper);
+for (let i = 0; i < 6; i++) box(clipperBody, MAT.wool, -0.015, -0.105 + i * 0.042, 0, 0.07, 0.024, 0.05, MAT.outlineDeep, 0.01);   // 梳齒
+box(clipperBody, MAT.wool, 0.045, 0, 0, 0.05, 0.24, 0.05, MAT.outlineDeep, 0.012);                                               // 刀座
+box(clipperBody, MAT.gold, 0.13, 0, 0, 0.12, 0.19, 0.12, MAT.outlineDeep);                                                       // 機頭
+const clipperGrip = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.3, 6, 16), MAT.envelope);                                    // 機身
+clipperGrip.rotation.z = Math.PI / 2;
+clipperGrip.position.set(0.4, 0, 0);
+addOutline(clipperGrip, 0.1, 0.25, 0.1, MAT.outline, 0.018);
+clipperBody.add(clipperGrip);
+ellipsoid(clipperBody, MAT.gold, 0.33, 0, 0.095, 0.06, 0.035, 0.02, null);                                                       // 開關
+
+const shear = {
+  on: false,
+  w: 0,            // 0 = 平常的朝向，1 = 已經轉成正側面
+  appear: 0,       // 電剪出現的程度
+  buzz: 0,         // 剛剃到毛：電剪震動、羊怕癢
+  hover: false,    // 游標在舞台上（電剪跟著游標）；不在就停在羊身邊
+  last: null,      // 上一個游標位置（區域座標），兩個位置之間連成一刀
+  shaved: 0,       // 已經剃掉幾格
+  debris: 0,
+  regrowT: -1,     // 毛正在長回來的進度（秒）；-1 = 沒有在長
+};
+const shearTarget = new THREE.Vector3();
+const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -CLIPPER_Z);
+const localRay = new THREE.Ray();
+const restPos = new THREE.Vector3();
+const dropPos = new THREE.Vector3();
+const restRay = new THREE.Ray();
+const WOOL_Z = 0.66;           // 毛的表面大概在這個深度（軀幹座標）：剃下來的毛從這裡掉
+/** 區域座標上的一點，對到毛表面的世界座標 */
+function woolSurface(x, y, out) {
+  out.set(SHEAR.center.x + x + (WOOL_Z - SHEAR.skinZ) * SHEAR_TILT.x, SHEAR.center.y + y + (WOOL_Z - SHEAR.skinZ) * SHEAR_TILT.y, WOOL_Z);
+  return torso.localToWorld(out);
+}
+const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+function syncShearMatrix() {
+  place.updateMatrixWorld(true);
+  shearUniforms.uShearInv.value.copy(torso.matrixWorld).invert();
+}
+
+function setShear(on) {
+  if (shear.on === on) return;
+  if (on) {
+    // 動作做到一半：排在它後面。排隊中再按一次＝取消
+    if (current) { queued = queued === 'shear' ? null : 'shear'; syncButtons(); return; }
+    if (shear.shaved >= gridTotal) startRegrow();          // 已經剃光了：毛先長回來才有得剃
+    userYaw = wrapAngle(BASE_YAW + userYaw) - BASE_YAW;    // 轉身走近的那一邊
+  }
+  shear.on = on;
+  shear.last = null;
+  shear.hover = false;
+  drag = null;
+  stageEl.classList.toggle('is-shearing', on);
+  syncButtons();
+}
+
+/** 剃毛模式下游標移動：電剪跟過去，經過的地方剃掉 */
+function shearPointer(ev) {
+  raycaster.setFromCamera(toNdc(ev), camera);
+  shear.hover = raycaster.ray.intersectPlane(clipPlane, shearTarget) !== null;
+  if (shear.w < 0.9) { shear.last = null; return; }        // 還在轉身：先不下刀
+  syncShearMatrix();
+  localRay.copy(raycaster.ray).applyMatrix4(shearUniforms.uShearInv.value);
+  const k = (SHEAR.skinZ - localRay.origin.z) / localRay.direction.z;
+  const x = localRay.origin.x + localRay.direction.x * k - SHEAR.center.x;
+  const y = localRay.origin.y + localRay.direction.y * k - SHEAR.center.y;
+  if (shear.last) shearCut(shear.last.x, shear.last.y, x, y); else shearCut(x, y, x, y);
+  shear.last = { x, y };
+}
+
+function shearCut(ax, ay, bx, by) {
+  if (shear.regrowT >= 0) return;                          // 毛正在長回來
+  const fresh = cutSegment(ax, ay, bx, by);
+  if (!fresh) return;
+  const first = shear.shaved === 0;
+  shear.shaved += fresh;
+  shear.buzz = 1;
+  shear.debris += fresh;
+  while (shear.debris >= 36) {
+    shear.debris -= 36;
+    spawn(makeWoolBit(), woolSurface(bx, by, dropPos), new THREE.Vector3((Math.random() - 0.5) * 2.4, 0.8 + Math.random() * 1.8, 0.5 + Math.random() * 1.2), { life: 1.1 + Math.random() * 0.5, bounce: 0.2 });
+  }
+  if (first) syncButtons();
+  if (shear.shaved >= gridTotal * SHEAR.doneAt) finishShear();
+}
+
+/** 剃完：剩下的碎毛清掉，羊開心跳一下，福字旁邊蹦出錢幣和紅包 */
+function finishShear() {
+  mctx.fillStyle = '#fff';
+  mctx.beginPath();
+  mctx.arc(MASK_PX / 2, MASK_PX / 2, MASK_R, 0, Math.PI * 2);
+  mctx.fill();
+  maskTex.needsUpdate = true;
+  gridCut.set(gridInside);
+  shear.shaved = gridTotal;
+  shear.debris = 0;
+  for (let i = 0; i < 16; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.random()) * SHEAR.radius;
+    woolSurface(Math.cos(a) * r, Math.sin(a) * r, dropPos);
+    const isWool = i < 7;
+    const obj = isWool ? makeWoolBit() : Math.random() < 0.65 ? makeCoin(0.9 + Math.random() * 0.3) : makeEnvelope(0.55 + Math.random() * 0.15);
+    if (!isWool) obj.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+    spawn(obj, dropPos, new THREE.Vector3((Math.random() - 0.5) * 4.4, 2.6 + Math.random() * 2.6, 0.6 + Math.random() * 1.4), {
+      spin: isWool ? undefined : new THREE.Vector3((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12),
+      life: isWool ? 1.2 + Math.random() * 0.5 : 2.6 + Math.random() * 0.8,
+      bounce: isWool ? 0.2 : 0.32,
+    });
+  }
+  setShear(false);
+  play('jump');
+}
+
+function startRegrow() {
+  if (shear.shaved === 0 || shear.regrowT >= 0) return;
+  shear.regrowT = 0;
+  shear.last = null;
+  syncButtons();
+}
+
+/** 每格：轉身、電剪的位置與震動、羊怕癢的反應、毛長回來 */
+function updateShear(time, dt) {
+  shear.w = clamp(shear.w + (shear.on ? dt : -dt) / SHEAR.turn, 0, 1);
+  if (shear.on && shear.w >= 1) userYaw = 0;               // 剃完離開時回到預設朝向，福字那一面還是對著鏡頭
+  shear.buzz = Math.max(0, shear.buzz - dt / 0.2);
+
+  const b = shear.buzz;
+  if (b > 0) {
+    pose.jiggle = Math.max(pose.jiggle, 0.25 * b);
+    const flutter = Math.sin(time * 34) * 0.5 * b;
+    pose.earL += flutter;
+    pose.earR -= flutter;
+    pose.tail += Math.sin(time * 28) * 0.6 * b;
+  }
+
+  if (shear.regrowT >= 0) {
+    // 洞從外圈往圓心收起來
+    shear.regrowT += dt;
+    const u = clamp(shear.regrowT / SHEAR.regrow, 0, 1);
+    const r = MASK_R * (1 - EASE.io(u));
+    mctx.fillStyle = '#000';
+    mctx.beginPath();
+    mctx.rect(0, 0, MASK_PX, MASK_PX);
+    if (r > 0.5) mctx.arc(MASK_PX / 2, MASK_PX / 2, r, 0, Math.PI * 2);
+    mctx.fill('evenodd');
+    maskTex.needsUpdate = true;
+    pose.jiggle = Math.max(pose.jiggle, Math.sin(u * Math.PI) * 0.6);
+    if (u >= 1) {
+      gridCut.fill(0);
+      shear.shaved = 0;
+      shear.debris = 0;
+      shear.regrowT = -1;
+      syncButtons();
+    }
+  }
+
+  shear.appear = clamp(shear.appear + (shear.on ? dt : -dt) / 0.22, 0, 1);
+  if (shear.appear > 0) {
+    // 沒有游標時停在可剃的那一塊上面，看得出要剃哪裡。順著視線投到電剪所在的深度，畫面上才會對在同一點
+    restPos.set(SHEAR.center.x + 0.1, SHEAR.center.y - 0.08, SHEAR.skinZ);
+    torso.localToWorld(restPos);
+    restRay.origin.copy(camera.position);
+    restRay.direction.copy(restPos).sub(camera.position).normalize();
+    restRay.intersectPlane(clipPlane, restPos);
+    const goal = shear.hover ? shearTarget : restPos;
+    if (!clipper.visible) clipper.position.copy(goal);
+    clipper.position.lerp(goal, 1 - Math.exp(-dt * (shear.hover ? 45 : 9)));
+    clipper.scale.setScalar(CLIPPER_SCALE * Math.max(EASE.back(shear.appear), 0.001));
+    clipperBody.position.set(Math.sin(time * 95) * 0.007 * b, Math.cos(time * 81) * 0.007 * b, 0);
+    clipperBody.rotation.z = CLIPPER_TILT + Math.sin(time * 70) * 0.025 * b;
+  }
+  clipper.visible = shear.appear > 0;
 }
 
 // ---------- 把姿勢套到模型上 ----------
@@ -688,7 +1081,7 @@ function applyPose(time, dt) {
   shadow.material.opacity = 1 - lift * 0.5;
 }
 
-// ---------- 互動：滑鼠看哪頭就轉哪、點羊隨機做動作、拖曳轉身 ----------
+// ---------- 互動：滑鼠看哪頭就轉哪、點羊隨機做動作、拖曳轉身；剃毛時游標改成電剪 ----------
 const pointer = new THREE.Vector2();
 const raycaster = new THREE.Raycaster();
 const lookPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -2.4);   // 羊前方 z = 2.4 的平面
@@ -706,11 +1099,21 @@ window.addEventListener('pointermove', (ev) => {
 document.documentElement.addEventListener('pointerleave', () => { hasPointer = false; });
 
 let drag = null;
+function capturePointer(ev) {
+  try { stageEl.setPointerCapture(ev.pointerId); } catch (e) { /* 指標已經放開：不用抓 */ }
+}
 stageEl.addEventListener('pointerdown', (ev) => {
+  if (shear.on) {
+    // 剃毛時不轉身。手指每次按下去是新的一刀，不要跟上一刀連起來
+    if (ev.pointerType !== 'mouse') { shear.last = null; capturePointer(ev); }
+    shearPointer(ev);
+    return;
+  }
   drag = { x: ev.clientX, startYaw: userYaw, moved: false, id: ev.pointerId };
-  stageEl.setPointerCapture(ev.pointerId);
+  capturePointer(ev);
 });
 stageEl.addEventListener('pointermove', (ev) => {
+  if (shear.on) { shearPointer(ev); return; }
   if (!drag) return;
   const dx = ev.clientX - drag.x;
   if (Math.abs(dx) > 6) drag.moved = true;
@@ -727,12 +1130,18 @@ function endDrag(ev) {
     play(pool[Math.floor(Math.random() * pool.length)]);
   }
 }
-stageEl.addEventListener('pointerup', endDrag);
-stageEl.addEventListener('pointercancel', () => { drag = null; });
+stageEl.addEventListener('pointerup', (ev) => {
+  if (shear.on && ev.pointerType !== 'mouse') shear.last = null;
+  endDrag(ev);
+});
+stageEl.addEventListener('pointercancel', () => { drag = null; shear.last = null; });
+stageEl.addEventListener('pointerleave', () => { shear.last = null; shear.hover = false; });   // 游標離開舞台：電剪回到羊身邊
 
 document.querySelectorAll('[data-action]').forEach((b) => {
   b.addEventListener('click', () => play(b.dataset.action));
 });
+shearBtn.addEventListener('click', () => setShear(!shear.on));
+regrowBtn.addEventListener('click', startRegrow);
 
 // ---------- 尺寸與主迴圈 ----------
 function resize() {
@@ -759,15 +1168,24 @@ function tick(dt) {
     if (current.t >= current.def.dur) {
       if (current.def.end) current.def.end();
       current = null;
-      if (queued) { const next = queued; queued = null; play(next); } else syncButtons();
+      if (queued) {
+        const next = queued;
+        queued = null;
+        if (next === 'shear') setShear(true); else play(next);
+      } else syncButtons();
     }
   }
+  updateShear(time, dt);
   applyPose(time, dt);
   updateParticles(dt);
 }
+function render() {
+  syncShearMatrix();     // 毛的著色器要用這一格的軀幹位置去查遮罩
+  renderer.render(scene, camera);
+}
 function frame() {
   tick(Math.min(clock.getDelta(), 0.05) * timeScale);
-  renderer.render(scene, camera);
+  render();
   requestAnimationFrame(frame);
 }
 frame();
@@ -786,10 +1204,17 @@ window.sheepDemo = {
   step(seconds) {
     timeScale = 0;
     for (let t = 0; t < seconds - 1e-9; t += STEP) tick(STEP);
-    place.updateMatrixWorld(true);
-    renderer.render(scene, camera);
+    render();
   },
   resume() { timeScale = 1; },
+  /** 進入／離開剃毛模式 */
+  shear(on = true) { setShear(on); },
+  /** 直接在可剃區域劃一刀。座標以區域半徑為 1、圓心為原點、往右往上為正 */
+  shearStroke(x0, y0, x1, y1) { shearCut(x0 * SHEAR.radius, y0 * SHEAR.radius, x1 * SHEAR.radius, y1 * SHEAR.radius); },
+  regrow: startRegrow,
+  get shearState() {
+    return { on: shear.on, turned: shear.w, coverage: shear.shaved / gridTotal, regrowing: shear.regrowT >= 0, hover: shear.hover };
+  },
   /** 強制頭轉到 yaw / pitch（弧度）；不帶參數＝恢復跟著游標 */
   look(yaw, pitch = 0) { lookOverride = yaw === undefined ? null : { yaw, pitch }; },
   get pose() { return { ...pose }; },
