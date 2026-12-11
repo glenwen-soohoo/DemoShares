@@ -41,7 +41,7 @@
   background:var(--paper); border:1px solid #f0d9b0; border-radius:8px;
 }
 .sheep-spot-shear.is-shearing{ cursor:none; touch-action:none; }   /* 游標換成電剪；手指在上面是剃毛，不是捲頁面 */
-.sheep-spot-shear[data-wall="turn"]{ cursor:grab; touch-action:pan-y; -webkit-user-select:none; user-select:none; }   /* 轉向：左右拖是轉羊，上下滑照樣捲頁面 */
+.sheep-spot-shear[data-wall="pose"]{ cursor:grab; touch-action:pan-y; -webkit-user-select:none; user-select:none; }   /* 擺 Pose：左右拖是轉羊，上下滑照樣捲頁面 */
 .sheep-spot-shear.is-turning{ cursor:grabbing; }
 
 /* 拍照牆底下的控制：三個大按鈕切模式，接著是該模式自己的那一塊，最後是拍照分享 */

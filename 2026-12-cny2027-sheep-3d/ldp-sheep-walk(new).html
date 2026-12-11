@@ -25,12 +25,13 @@
     綿羊的三段路：
       1. 一打開站在 hero 留給牠的位置，最大隻。點牠三下，牠帶著頁面捲到第一個區塊（自己往下捲也一樣會跟來）。
       2. 離開 hero 後縮小、貼在視窗下緣，頁面捲動時左右來回走；往回捲牠照原路走回去。
-      3. 最後一個區塊（拍照牆）進到畫面時，牠走進去站在牆前面。牆底下三個大按鈕切模式：
+      3. 最後一個區塊（拍照牆）進到畫面時，牠走進去站在牆前面。牆底下兩個大按鈕切模式：
          剃羊毛：牠一定轉回正側面，游標變成電剪，把側面中間的毛剃掉會露出一個字
                 （福、吉、喜、春、旺、安、好、棒隨機一個）；按「毛長回來」之後底下會換一個字。
-         擺 Pose：按一個姿勢，牠做到最有戲的那一刻定格（飛在半空的紅包也停住）；再按一次放下來。
-                 五個姿勢，沒有「頂元寶」：那個動作會自己轉成側面往前衝，定格時拖不動，手機的牆框也裝不下。
-         轉向：按住牆那一塊左右拖，牠跟著轉。切去剃羊毛再切回來，會轉回原本的角度。
+         擺 Pose：按一個姿勢，牠慢慢擺好並一直維持（照樣呼吸、眨眼、輕輕晃），頭轉過來看鏡頭；再按一次放下來。
+                 六個姿勢：坐起來（前腳抬在胸前，橘子從天上掉下來，一顆落在頭上，其他掉在地上）、叼紅包（從地上一疊紅包裡叼一個起來，橫著咬）、揚蹄春聯（後腳站起來踢，再展開春聯）、
+                 抖羊毛（甩三秒多，東西灑在地上，放下來才收掉）、趴下（先跳一下掉出滿地元寶紅包，再把腳全收進毛裡變一顆毛球）、伸懶腰。
+                 同一個模式裡按住牆那一塊左右拖，牠跟著轉。切去剃羊毛再切回來，會轉回原本的角度。
          「拍照分享」把牆那一格（背景圖加羊）合成一張圖，開彈窗給人下載或分享。
          彈窗裡「分享到 LINE」的按鈕先放著，還沒接功能。
          圖是用 blob 網址顯示的，上架前要確認活動頁系統的圖片來源規則允許 blob。
@@ -197,7 +198,7 @@
     </div>
   </section>
 
-  <!-- 新增：本次需求。最後一個區塊：拍照牆。綿羊走進來站在牆前面，三個模式（剃羊毛／擺 Pose／轉向）加拍照分享 -->
+  <!-- 新增：本次需求。最後一個區塊：拍照牆。綿羊走進來站在牆前面，兩個模式（剃羊毛／擺 Pose，擺 Pose 裡可以拖著轉向）加拍照分享 -->
   <section class="sec" id="shear">
     <h2 class="sec-title"><span>新春拍照牆</span> 跟小羊合照</h2>
     <p class="sec-lead">小羊站好了。幫牠剃毛、擺個 Pose、轉個方向，拍一張帶走。</p>
@@ -206,24 +207,21 @@
       <div class="wall-modes" role="group" aria-label="拍照牆模式">
         <button class="btn btn-line wall-mode" type="button" data-wall-mode="shear" aria-pressed="true">剃羊毛</button>
         <button class="btn btn-line wall-mode" type="button" data-wall-mode="pose" aria-pressed="false">擺 Pose</button>
-        <button class="btn btn-line wall-mode" type="button" data-wall-mode="turn" aria-pressed="false">轉向</button>
       </div>
       <div class="wall-panel" data-wall-panel="shear">
         <p class="wall-tip">在牠身上來回剃，看看毛底下藏了什麼字</p>
         <button class="btn btn-line" id="sheep-regrow" type="button" disabled>毛長回來</button>
       </div>
       <div class="wall-panel" data-wall-panel="pose" hidden>
-        <p class="wall-tip">選一個姿勢，牠會停住等你拍</p>
+        <p class="wall-tip">選一個姿勢；按住小羊左右拖，可以轉方向</p>
         <div class="wall-acts">
-          <button class="btn btn-line" type="button" data-pose="jump" aria-pressed="false">跳一下</button>
-          <button class="btn btn-line" type="button" data-pose="rear" aria-pressed="false">揚蹄</button>
-          <button class="btn btn-line" type="button" data-pose="spin" aria-pressed="false">轉一圈</button>
-          <button class="btn btn-line" type="button" data-pose="shake" aria-pressed="false">抖抖毛</button>
-          <button class="btn btn-line" type="button" data-pose="rain" aria-pressed="false">撒紅包</button>
+          <button class="btn btn-line" type="button" data-pose="sit" aria-pressed="false">坐起來</button>
+          <button class="btn btn-line" type="button" data-pose="envelope" aria-pressed="false">叼紅包</button>
+          <button class="btn btn-line" type="button" data-pose="rear" aria-pressed="false">揚蹄春聯</button>
+          <button class="btn btn-line" type="button" data-pose="shake" aria-pressed="false">抖羊毛</button>
+          <button class="btn btn-line" type="button" data-pose="lie" aria-pressed="false">趴下</button>
+          <button class="btn btn-line" type="button" data-pose="stretch" aria-pressed="false">伸懶腰</button>
         </div>
-      </div>
-      <div class="wall-panel" data-wall-panel="turn" hidden>
-        <p class="wall-tip">按住小羊左右拖，轉到你要的角度</p>
       </div>
       <button class="btn btn-gold wall-share" id="wall-share" type="button">拍照分享</button>
     </div>

@@ -5,7 +5,7 @@
 //               整頁捲完固定走 CROSSINGS 趟。捲得比牠走得快時，牠照自己的速度走、整趟整趟略過；
 //               捲動一停，剩下的路不補，直接走去該站的位置。
 //   3. 拍照牆 ：#sheep-shear 進到畫面時走進去站在牆前面。底下三個大按鈕切模式：
-//               剃羊毛（轉回正側面、拿出電剪）、擺 Pose（姿勢定格）、轉向（按住拖著轉）；另有「拍照分享」。
+//               剃羊毛（轉回正側面、拿出電剪）、擺 Pose（慢慢擺好一個姿勢維持著給人拍）、轉向（按住拖著轉）；另有「拍照分享」。
 // 三個位置之間用兩個比重銜接（離開 hero 多少、進拍照牆多少），羊的位置與大小是三者照比重混出來的，
 // 所以不管是慢慢捲、點導覽列跳過去、還是往回捲，羊都會自己走到該在的地方。
 // 羊多大在 css/sheep-walk.css 各處的 --sheep-size 改，這裡不用動。
@@ -14,7 +14,7 @@ const stage = document.querySelector('#sheep-stage');
 const heroSpot = document.querySelector('#sheep-hero');
 const shearSpot = document.querySelector('#sheep-shear');
 const regrowBtn = document.querySelector('#sheep-regrow');
-const wallModeBtns = [...document.querySelectorAll('[data-wall-mode]')];   // 拍照牆：切模式的三個大按鈕
+const wallModeBtns = [...document.querySelectorAll('[data-wall-mode]')];   // 拍照牆：切模式的兩個大按鈕
 const wallPanels = [...document.querySelectorAll('[data-wall-panel]')];   // 各模式自己的那一塊
 const wallPoseBtns = [...document.querySelectorAll('[data-pose]')];       // 擺 Pose：姿勢按鈕
 const wallShareBtn = document.querySelector('#wall-share');               // 拍照分享
@@ -108,12 +108,11 @@ if (sheep && sheep.walk && stage) {
   window.addEventListener('keydown', cancelLead);
 
   // ---------- 拍照牆 ----------
-  // 三個模式，一次只在一個裡面：
+  // 兩個模式，一次只在一個裡面：
   //   shear 剃羊毛：羊一定轉回正側面（只有那一面剃得到），有毛可剃就拿出電剪
-  //   pose  擺 Pose：按一個姿勢，牠做到最有戲的那一刻定格；再按一次放下來
-  //   turn  轉向：按住那一塊左右拖，羊跟著轉
-  // angle 是 pose、turn 共用的朝向（0 = 正側面頭朝右，正的往鏡頭轉，90 = 正面）。切到 shear 時角度留著，切回來牠會轉回去。
-  // 「頂元寶」沒有放進姿勢：那個動作會自己轉成側面往前衝（見 sheep.js 的 butt），定格時拖不動，手機的牆框也裝不下。
+  //   pose  擺 Pose：按一個姿勢，牠慢慢擺好並維持著（照樣呼吸、眨眼、輕輕晃），頭轉過來看鏡頭；再按一次放下來
+  //         同一個模式裡也可以按住那一塊左右拖，羊跟著轉（擺著姿勢也能轉）
+  // angle 是擺 Pose 模式的朝向（0 = 正側面頭朝右，正的往鏡頭轉，90 = 正面）。切到 shear 時角度留著，切回來牠會轉回去。
   const TURN_DEG_PER_PX = 0.69;   // 拖一個 px 轉幾度（跟模型那一頁拖曳的手感一樣）
   const wall = { mode: 'shear', angle: 0 };
   let turnDrag = null;            // 正在拖：{ id, x, angle }
@@ -135,24 +134,14 @@ if (sheep && sheep.walk && stage) {
     if (wall.mode === mode) return;
     wall.mode = mode;
     endTurn();
-    if (mode === 'shear') sheep.release(2);                       // 定格中的姿勢快轉收掉，牠才能站好給人剃
+    if (mode === 'shear') sheep.relax();                          // 姿勢放下來，牠才能站好給人剃
     else if (sheep.shearState.on) sheep.shear(false);             // 切到別的模式：放下電剪
     syncWall();
   };
   wallModeBtns.forEach((b) => b.addEventListener('click', () => setWallMode(b.dataset.wallMode)));
-  // 姿勢跳多高：桌機的牆框比較扁，照原本的高度跳，頭會頂出框外、拍出來被切掉。
-  // 框上方剩的空間（框高 − 腳離框底 − 羊站著的高度）裝不下最高的那一跳（連同伸展約 1.6 個單位）時，等比例跳低一點
-  const POSE_MARGIN = 16;         // 跳到最高時，頭頂離框上緣至少留這麼多 px
-  const POSE_REACH = 1.6;         // 最高的姿勢（跳一下）頭頂比站著高出幾個單位
-  const poseLift = () => {
-    const m = sheep.walk.metrics;
-    const room = shearSpot.getBoundingClientRect().height - cssNum(shearSpot, '--sheep-foot', 32) - m.heightPx - POSE_MARGIN;
-    return clamp(room / (POSE_REACH * m.pxPerUnit), 0.4, 1);
-  };
   wallPoseBtns.forEach((b) => b.addEventListener('click', () => {
-    const held = sheep.held;
-    if (held && held.name === b.dataset.pose) sheep.release();    // 再按一次：放下來
-    else sheep.hold(b.dataset.pose, poseLift());
+    if (sheep.striking === b.dataset.pose) sheep.relax();         // 再按一次：放下來
+    else sheep.strike(b.dataset.pose);                            // 換別的姿勢：直接從現在的姿勢換過去
   }));
   syncWall();
 
@@ -165,7 +154,7 @@ if (sheep && sheep.walk && stage) {
         sheep.shearInput('down', ev);
         return;
       }
-      if (wall.mode !== 'turn' || turnDrag) return;
+      if (wall.mode !== 'pose' || turnDrag) return;
       ev.preventDefault();                                        // 拖的時候不要順手把旁邊的字反白
       turnDrag = { id: ev.pointerId, x: ev.clientX, angle: wall.angle };
       try { shearSpot.setPointerCapture(ev.pointerId); } catch (e) { /* 指標已經放開 */ }
@@ -367,11 +356,10 @@ if (sheep && sheep.walk && stage) {
     const noWool = ss.coverage >= 1 || ss.regrowing;       // 剃光了、或毛正在長：沒有東西可以剃
     const wantClippers = wall.mode === 'shear' && !noWool;
     if (ss.on && (!inShear || !wantClippers)) sheep.shear(false);
-    else if (!ss.on && wantClippers && standing && Math.abs(state.yaw) < 0.04 && !sheep.current && !sheep.queued) sheep.shear(true);
-    // 姿勢：離開拍照牆就放掉（牠要走路了）；哪一個姿勢正定格著，按鈕跟著亮
-    if (sheep.held && !inShear) sheep.release(2);
-    const held = sheep.held;
-    const heldName = held ? held.name : null;
+    else if (!ss.on && wantClippers && standing && Math.abs(state.yaw) < 0.04 && !sheep.current && !sheep.queued && !sheep.posing) sheep.shear(true);
+    // 姿勢：離開拍照牆就放下來（牠要走路了）；正在擺哪一個，按鈕跟著亮
+    if (sheep.striking && !inShear) sheep.relax();
+    const heldName = sheep.striking;
     if (heldName !== poseShown) {
       poseShown = heldName;
       wallPoseBtns.forEach((b) => b.setAttribute('aria-pressed', b.dataset.pose === heldName ? 'true' : 'false'));

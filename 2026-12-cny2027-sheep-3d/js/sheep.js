@@ -4,8 +4,9 @@
 // 走路：舞台標 data-mode="walk" 時（活動頁用）舞台不接滑鼠、畫布蓋滿整個視窗；
 //       羊站在畫面上哪裡、多大隻、面朝哪、腳步多大，由 sheep-walk.js 每格給。
 //       剃毛的滑鼠事件也由那一頁的剃毛區塊轉進來（shearInput）。
-// 定格與拍照（活動頁的拍照牆用）：hold(動作) 播到最有戲的那一刻停住，release() 放下來；
+// 拍照（活動頁的拍照牆用）：strike(姿勢) 慢慢擺好一個拍照姿勢並維持（坐起來、叼紅包、揚蹄春聯、抖羊毛、趴下、伸懶腰），relax() 放下來；
 //       snapshot() 把畫面上某一塊重畫到另一張 canvas，拿去合成照片。
+//       hold(動作) 是舊的做法：動作播到一半整隻停住。拍照牆已經不用（看起來像畫面卡住），留給檢查用。
 import * as THREE from '../vendor/three.module.min.js';
 import { GLYPHS, GLYPH_COLS, GLYPH_CELL, GLYPH_EM, GLYPH_SHEET } from './sheep-glyphs.js';
 
@@ -511,6 +512,7 @@ function resetPose(time, dt) {
   pose.fl = 0; pose.fr = 0; pose.bl = 0; pose.br = 0;
   pose.earL = 0; pose.earR = 0; pose.tail = 0; pose.jiggle = 0; pose.flare = 0; pose.blink = 0;
   pose.lookWeight = 1;
+  pose.lookCam = 0;          // 頭轉向鏡頭的比重（拍照姿勢用）；其餘時候跟著游標
 
   // 待機的小動作：眨眼、甩耳朵、搖尾巴
   if (time > idle.blinkAt) { idle.blinkT = 0; idle.blinkAt = time + 2 + Math.random() * 3.5; }
@@ -723,6 +725,7 @@ let current = null;   // { name, def, t }
 let queued = null;
 function play(name) {
   if (!ACTIONS[name]) return;
+  relaxStill();                           // 擺著拍照姿勢時被要求做動作：先放下來
   if (shear.on) setShear(false);          // 剃到一半按別的動作：先放下電剪
   if (hold) releasePose(2);               // 定格中按別的動作：這個先收尾，下一個排在後面
   if (current) { queued = name; syncButtons(); return; }
@@ -738,6 +741,7 @@ let hold = null;   // { name, frozen }：frozen = 已經播到定格的那一刻
 // lift：離地高度打幾折（1 = 原本的高度）。畫面上方空間不夠時，外面傳小於 1 的值讓牠跳低一點；放下來之後同一個動作維持同樣的折數，不會突然彈高
 function holdPose(name, lift = 1) {
   if (!ACTIONS[name]) return;
+  relaxStill();
   if (shear.on) setShear(false);
   stopCurrent();
   hold = { name, frozen: false };
@@ -750,6 +754,331 @@ function releasePose(rate = 1) {
   if (!hold) return;
   hold = null;
   if (current) current.rate = rate;
+}
+
+// ---------- 拍照姿勢（活動頁拍照牆的「擺 Pose」）----------
+// 跟上面的動作不一樣：不是播一段就結束，而是花半秒多慢慢擺好，之後一直維持到放下來。
+// 維持的時候身上照樣呼吸、眨眼、甩耳朵、搖尾巴，身體再加一點輕輕的晃，看起來是活的羊站著給人拍，不是畫面卡住。
+// 沒有東西停在半空中：要嘛踩在地上，要嘛坐著、趴著，手上嘴上拿的東西都掛在身體上。擺好之後頭轉過來看鏡頭。
+// apply(w, t)：w = 擺到幾成（0～1），t = 擺了幾秒（做晃動用）。每個姿勢都是往上疊的量，
+// 所以從一個姿勢換到另一個時，舊的退、新的進同時發生，看起來是牠自己換姿勢，不會先彈回站姿。
+const STILL_IN = 0.8;     // 擺好要幾秒
+const STILL_OUT = 0.5;    // 放下來要幾秒
+// 座標備忘（模型單位，root 底下，乘 SHEEP_SCALE 才是場景單位）：後腿髖部在 (-0.42, 0.70)，軀幹以它為支點轉（pose.pitch 正的＝前面抬起來）；
+// 前腿掛在軀幹上，肩膀在軀幹座標 (0.84, -0.13)；腿長 0.57。腿的角度正的＝腳往前。
+const LEG_REACH = 0.52;   // 肩膀到蹄底的距離（算蹄子在哪用）
+const SIT = { pitch: 0.95, drop: 0.42 };   // 坐起來：上半身抬到快要直立、整隻往下沉到屁股坐地
+const LOAF = { drop: 0.44 };              // 趴下：沉到四隻腳都收進毛裡
+const BOW = { pitch: -0.35 };             // 伸懶腰：前半身壓低多少（後腿不動）
+const REAR = { pitch: 0.92, hold: 0.62 }; // 揚蹄：後腳站起來；拿春聯時前腳停在這個角度（對軀幹）
+
+// 叼紅包：地上先冒出一疊紅包，牠彎腰叼一個起來。紅包疊放在羊的前方地上（掛在 place，跟著羊轉向，不跟著身體動）
+const PILE = { x: 1.3, z: 0.18 };
+const pile = new THREE.Group();
+pile.visible = false;
+place.add(pile);
+const pileItems = [];
+[[0, 0, 0.2], [0.2, 0.1, -0.5], [-0.18, -0.06, 0.9], [0.1, -0.16, 1.6], [-0.08, 0.16, -1.1], [0.16, -0.02, 2.3], [-0.04, 0.04, 0.6], [0.04, -0.03, -0.3], [0.0, 0.02, 1.1]].forEach(([dx, dz, ry], i) => {
+  const holder = new THREE.Group();
+  holder.position.set(dx, 0.03 + Math.max(0, i - 4) * 0.05 + (i < 5 ? 0 : 0.02), dz);   // 底下一圈攤開，上面四個疊起來
+  holder.rotation.y = ry;
+  const env = makeEnvelope(0.75);
+  env.rotation.x = -Math.PI / 2 + (i % 2 ? 0.08 : -0.06);   // 躺平，稍微不平整才像一疊
+  holder.add(env);
+  pile.add(holder);
+  pileItems.push(holder);
+});
+const pileTop = pileItems[pileItems.length - 1];   // 被叼走的是最上面那一個
+// 嘴裡那個紅包：橫著咬（長邊左右，大面朝牠的正前方）。掛在頭上，跟著頭動
+const mouthEnvelope = makeEnvelope(0.62);
+mouthEnvelope.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+  new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)));
+mouthEnvelope.position.set(0.4, -0.13, 0);
+mouthEnvelope.visible = false;
+head.add(mouthEnvelope);
+
+// 春聯卷軸：直的一條紅紙，上下兩根金色卷軸，字是金色的。揚蹄時兩隻前蹄抓著上面那根，紙往下展開。
+// 紙面朝鏡頭（羊的 +Z 那一側），掛在軀幹上，每格把它轉回垂直，紙才會往地面垂。
+const SCROLL = { w: 0.3, h: 1.08, text: '羊年行大運' };
+const scroll = new THREE.Group();          // 原點＝上面那根卷軸，位置每格對到前蹄
+scroll.visible = false;
+torso.add(scroll);
+const scrollTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = Math.round(128 * SCROLL.h / SCROLL.w);
+  const g = c.getContext('2d');
+  const draw = () => {
+    g.fillStyle = '#d92a1c'; g.fillRect(0, 0, c.width, c.height);
+    g.strokeStyle = '#ffcc2c'; g.lineWidth = 6; g.strokeRect(10, 10, c.width - 20, c.height - 20);
+    g.fillStyle = '#ffcc2c'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const chars = [...SCROLL.text];
+    const step = (c.height - 40) / chars.length;
+    g.font = `700 ${Math.round(Math.min(step * 0.78, 88))}px "Noto Sans TC", sans-serif`;
+    chars.forEach((ch, i) => g.fillText(ch, c.width / 2, 20 + step * (i + 0.5)));
+    tex.needsUpdate = true;
+  };
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  draw();
+  if (document.fonts) document.fonts.ready.then(draw);   // 字型載好再畫一次，不然會是系統字
+  return tex;
+})();
+const scrollPaperGeo = new THREE.PlaneGeometry(SCROLL.w, SCROLL.h);
+scrollPaperGeo.translate(0, -SCROLL.h / 2, 0);              // 上緣對齊原點：往下展開時只要改高度
+const scrollPaper = new THREE.Mesh(scrollPaperGeo, new THREE.MeshBasicMaterial({ map: scrollTex, side: THREE.DoubleSide }));
+scrollPaper.position.z = 0.012;
+scroll.add(scrollPaper);
+const makeRod = () => {
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, SCROLL.w + 0.12, 14), MAT.gold);
+  rod.rotation.z = Math.PI / 2;
+  addOutline(rod, 0.03, (SCROLL.w + 0.12) / 2, 0.03, MAT.outlineDeep, 0.012);
+  scroll.add(rod);
+  return rod;
+};
+makeRod();
+const scrollBottom = makeRod();
+function setScrollOpen(u) {                                 // u：展開幾成
+  const k = Math.max(u, 0.02);
+  scrollPaper.scale.y = k;
+  scrollTex.repeat.set(1, k);
+  scrollTex.offset.set(0, 1 - k);                           // 只露出上面那一截，字不會被壓扁
+  scrollBottom.position.y = -SCROLL.h * k;
+}
+
+// 坐起來時頂在頭上的橘子：一顆橘色圓球加一片葉子，放在頭頂那撮毛上
+// 坐起來時從天上掉下來的橘子：一顆橘色圓球加一片葉子。一顆剛好落在頭頂那撮毛上停住，其他的掉到地上留著
+const ORANGE_MAT = toon(0xf7931e);
+const LEAF_MAT = toon(0x4f9a3a);
+function makeOrange(scale = 1) {
+  const g = new THREE.Group();
+  ellipsoid(g, ORANGE_MAT, 0, 0, 0, 0.19, 0.16, 0.19, MAT.outlineDeep);
+  ellipsoid(g, LEAF_MAT, 0.07, 0.16, 0, 0.09, 0.03, 0.05, null).rotation.z = 0.5;
+  g.scale.setScalar(scale);
+  g.userData = { shape: 'ellipsoid', half: new THREE.Vector3(0.21, 0.18, 0.21) };
+  return g;
+}
+const headOrange = makeOrange();
+const HEAD_ORANGE_AT = new THREE.Vector3(-0.04, 0.5, 0);   // 停在頭上的位置（頭的座標）
+const HEAD_ORANGE_FALL = { from: 0.45, land: 1.35, height: 2.4 };   // 幾秒開始掉、幾秒落到頭上、從多高掉下來（場景單位，往正上方）
+const orangeAt = new THREE.Vector3();
+const headQuat = new THREE.Quaternion();
+headOrange.visible = false;
+head.add(headOrange);
+const sway = (t, rate, phase = 0) => Math.sin(t * rate + phase);
+// 抖羊毛：甩出毛屑、錢幣、紅包，掉到地上一直留著，直到姿勢放下來
+// opts.wool：要不要甩毛屑；opts.kinds：掉出來的東西（coin / envelope / ingot）；opts.every：幾秒掉一個
+function shakeOut(st, t, env, opts = {}) {
+  const { wool = true, kinds = ['coin', 'coin', 'envelope', 'envelope', 'ingot'], every = 0.065 } = opts;
+  if (wool && env > 0.5 && t > st.nextBit) {
+    st.nextBit = t + 0.07;
+    const src = woolPuffs[Math.floor(Math.random() * woolPuffs.length)].mesh;
+    src.getWorldPosition(worldPos);
+    const dir = new THREE.Vector3(Math.random() - 0.5, 0.2 + Math.random() * 0.8, Math.random() - 0.5).normalize();
+    spawn(makeWoolBit(), worldPos, dir.multiplyScalar(2 + Math.random() * 2.5), { life: Infinity, bounce: 0.2 });
+  }
+  if (env > 0.5 && t > st.nextLoot) {
+    st.nextLoot = t + every;
+    bodyPuffs[Math.floor(Math.random() * bodyPuffs.length)].getWorldPosition(worldPos);
+    bodyCore.getWorldPosition(bodyCenter);
+    outDir.subVectors(worldPos, bodyCenter).setY(0);
+    if (outDir.lengthSq() < 1e-4) outDir.set(1, 0, 0);
+    outDir.normalize();
+    worldPos.addScaledVector(outDir, 0.3);
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    const loot = kind === 'coin' ? makeCoin(1.1 + Math.random() * 0.3) : kind === 'envelope' ? makeEnvelope(0.65 + Math.random() * 0.15) : makeIngot(0.85 + Math.random() * 0.3);
+    loot.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+    const out = 1.2 + Math.random() * 1.8;
+    spawn(loot, worldPos, new THREE.Vector3(outDir.x * out, 2 + Math.random() * 2, outDir.z * out * 0.7), {
+      spin: new THREE.Vector3((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12),
+      life: Infinity,
+      bounce: 0.32,
+    });
+  }
+}
+
+const STILLS = {
+  // 坐起來：屁股坐地，上半身挺直，兩隻前腳抬在胸前輕輕划；橘子從天上掉下來，一顆落在頭上
+  sit: (w, t, s) => {
+    pose.pitch += SIT.pitch * w;
+    pose.y -= SIT.drop * SHEEP_SCALE * w;
+    const paw = -0.3 + 0.18 * sway(t, 3.2);
+    pose.fl += paw * w;  pose.fr += (-0.3 + 0.18 * sway(t, 3.2, 1.6)) * w;
+    pose.bl += 1.25 * w; pose.br += 1.25 * w;                  // 後腿往前收，平貼地面
+    pose.headPitch += (-0.62 + 0.05 * sway(t, 1.3)) * w;       // 身體抬起來了，頭壓回來看前面
+    pose.headRoll += 0.1 * sway(t, 0.9) * w;
+    pose.earL += 0.3 * w; pose.earR += 0.3 * w;
+    pose.tail += 0.5 * sway(t, 6) * w;
+    // 頭上那顆：坐好之後從頭頂的正上方（畫面上的垂直方向，不是頭歪的方向）慢慢降下來，快到頭頂時放慢、輕輕停住，不要像被砸到。
+    // 頭是歪的（坐起來＋轉頭看鏡頭），所以落點先換成場景座標、往正上方抬，再換回頭的座標；橘子本身也保持正立
+    const f = HEAD_ORANGE_FALL;
+    headOrange.visible = t > f.from;
+    const u = clamp((t - f.from) / (f.land - f.from), 0, 1);
+    head.updateWorldMatrix(true, false);
+    orangeAt.copy(HEAD_ORANGE_AT);
+    head.localToWorld(orangeAt);
+    orangeAt.y += f.height * (1 - EASE.io(u)) + hop(t, f.land, 0.3, 0.05);
+    head.worldToLocal(orangeAt);
+    headOrange.position.copy(orangeAt);
+    head.getWorldQuaternion(headQuat);
+    headOrange.quaternion.copy(headQuat.invert());
+    headOrange.scale.setScalar(Math.max(w, 0.001));
+    // 其他的：從畫面上方陸續掉下來，彈一彈留在地上
+    if (s.on) {
+      if (!s.drops) s.drops = { next: 0.3, count: 0 };
+      if (t > s.drops.next && s.drops.count < 9) {
+        s.drops.next = t + 0.12 + Math.random() * 0.1;
+        s.drops.count++;
+        bodyCore.getWorldPosition(bodyCenter);
+        const side = s.drops.count % 2 ? 1 : -1;                              // 左右輪流，不要全掉在同一邊
+        const pos = new THREE.Vector3(bodyCenter.x + side * (0.5 + Math.random() * 1.4), 5.5 + Math.random() * 1.5, -0.6 + Math.random() * 1.0);
+        const o = makeOrange(0.9 + Math.random() * 0.25);
+        o.rotation.set(Math.random() * 0.6, Math.random() * 6, Math.random() * 0.6);
+        spawn(o, pos, new THREE.Vector3((Math.random() - 0.5) * 0.8, -1, 0), {
+          spin: new THREE.Vector3((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3),
+          life: Infinity,
+          bounce: 0.35,
+        });
+      }
+    }
+  },
+  // 叼紅包：地上冒出一疊紅包 → 前腳跪下、彎腰叼一個 → 抬頭咬著給你看
+  envelope: (w, t) => {
+    const bend = key(t, [[0.25, 0], [0.85, 1], [1.15, 1], [1.75, 0]]);   // 彎下去叼
+    const proud = key(t, [[1.2, 0], [1.8, 1]]);                          // 抬頭咬著
+    pose.pitch += (-0.45 * bend + 0.06 * proud) * w;
+    pose.fl += 1.15 * bend * w; pose.fr += 1.15 * bend * w;             // 前腳往前跪，頭才搆得到地
+    pose.headPitch += (-0.55 * bend + (0.22 + 0.04 * sway(t, 1.8)) * proud) * w;
+    pose.headRoll += 0.08 * sway(t, 0.8) * proud * w;
+    pose.tail += (0.3 + 0.5 * proud) * sway(t, 8) * w;
+    pose.lookWeight *= 1 - bend;                                         // 叼的時候看紅包，不看鏡頭
+    pose.lookCam *= 1 - bend;
+    const grabbed = t > 1.0;
+    pile.visible = true;
+    pile.scale.setScalar(Math.max(EASE.back(clamp(t / 0.35, 0, 1)) * w, 0.001));
+    pileTop.visible = !grabbed;
+    mouthEnvelope.visible = grabbed;
+    mouthEnvelope.scale.setScalar(0.62 * Math.max(w, 0.001));
+  },
+  // 趴下：先跳一下，落地時元寶紅包從毛裡掉滿地；接著四隻腳全收進肚子底下，整隻趴成一顆大毛球，下巴擱著
+  lie: (w, t, s) => {
+    const j = s.on ? 1 : w;                                    // 跳的那段不跟著擺姿勢的比重打折，不然會跳不起來
+    pose.sy *= key(t, [[0, 1], [0.22, 0.76, EASE.out], [0.36, 1.12, EASE.out], [0.8, 1.06], [0.9, 0.8, EASE.in], [1.08, 1.04, EASE.out], [1.25, 1]]) * j + (1 - j);
+    pose.sx *= 1 + (1 - pose.sy) * 0.6;
+    pose.y += hop(t, 0.3, 0.58, 1.2) * j;
+    const air = Math.sin(clamp((t - 0.3) / 0.58, 0, 1) * Math.PI) * j;
+    pose.fl += 0.85 * air; pose.fr += 0.85 * air;
+    pose.bl += -0.75 * air; pose.br += -0.75 * air;
+    pose.earL += 0.9 * air; pose.earR += 0.9 * air;
+    pose.jiggle = Math.max(pose.jiggle, air * 0.8);
+    if (s.on) {
+      if (!s.drops) s.drops = { nextBit: 0, nextLoot: 0.3 };
+      shakeOut(s.drops, t, t > 0.25 && t < 1.1 ? 1 : 0, { wool: false, kinds: ['ingot', 'envelope'], every: 0.028 });
+    }
+    // 落地之後趴下去
+    const d = key(t, [[1.15, 0], [1.9, 1]]) * w;
+    pose.y -= LOAF.drop * SHEEP_SCALE * d;
+    pose.fl += -1.5 * d; pose.fr += -1.5 * d;                  // 前腳往後收（揣手）
+    pose.bl += 1.5 * d;  pose.br += 1.5 * d;                   // 後腿往前收
+    pose.flare += 0.1 * d;                                      // 毛蓬起來，輪廓變圓
+    pose.sx *= 1 + 0.08 * d; pose.sy *= 1 - 0.06 * d;
+    pose.headPitch += (0.22 + 0.03 * sway(t, 1.2)) * d;
+    pose.headRoll += 0.08 * sway(t, 0.7) * d;
+    pose.earL += -0.4 * d; pose.earR += -0.4 * d;
+  },
+  // 揚蹄＋春聯：後腳站起來前腳踢一陣，接著兩隻前蹄抓住春聯，往下展開
+  rear: (w, t) => {
+    pose.pitch += REAR.pitch * w;
+    const kick = key(t, [[0.3, 0], [0.6, 1], [1.5, 1], [1.85, 0]]);
+    const hold = key(t, [[1.5, 0], [1.85, 1]]);
+    pose.fl += (kick * (0.55 + 0.55 * Math.sin(t * 14)) + hold * (REAR.hold + 0.04 * sway(t, 2))) * w;
+    pose.fr += (kick * (0.55 + 0.55 * Math.sin(t * 14 + Math.PI)) + hold * (REAR.hold + 0.04 * sway(t, 2))) * w;
+    pose.headPitch += (-REAR.pitch * 0.55 + 0.04 * sway(t, 1.5)) * w;
+    pose.earL += (-0.5 * kick + 0.3 * hold) * w; pose.earR += (-0.5 * kick + 0.3 * hold) * w;
+    pose.tail += 0.6 * sway(t, 18) * w;
+    pose.lookWeight *= 1 - kick * 0.8;
+    // 卷軸：抓在前蹄上，紙往下垂
+    const open = key(t, [[1.9, 0], [2.8, 1, EASE.out]]);
+    scroll.visible = hold > 0.02;
+    if (scroll.visible) {
+      const a = pose.fl;   // 前腳對軀幹的角度（這一格到這裡為止的值）
+      scroll.position.set(0.84 + LEG_REACH * Math.sin(a), -0.13 - LEG_REACH * Math.cos(a), LEG_Z + 0.1);
+      scroll.rotation.set(0, 0, -pose.pitch);               // 轉回垂直，紙往地面垂
+      scroll.scale.setScalar(Math.max(hold * w, 0.001));
+      setScrollOpen(open);
+    }
+  },
+  // 抖羊毛：用力甩一陣，毛屑、錢幣、紅包、元寶灑滿地，甩完站著得意
+  shake: (w, t, s) => {
+    const env = key(t, [[0, 0], [0.15, 1], [3.0, 1], [3.4, 0]]);   // 甩三秒多
+    const wv = Math.sin(t * 38);
+    pose.roll += wv * 0.16 * env * w;
+    pose.spin += Math.sin(t * 38 + 1.2) * 0.1 * env * w;
+    pose.headRoll += -wv * 0.35 * env * w;
+    pose.earL += Math.sin(t * 38 + 0.8) * 0.9 * env * w;
+    pose.earR -= Math.sin(t * 38 + 0.8) * 0.9 * env * w;
+    pose.tail += Math.sin(t * 38 + 2) * 0.9 * env * w;
+    pose.jiggle = Math.max(pose.jiggle, env * w);
+    if (env > 0.3) pose.blink = 1;
+    pose.lookWeight *= 1 - env;
+    // 甩完：抬頭挺胸，尾巴搖
+    const after = key(t, [[3.2, 0], [3.7, 1]]);
+    pose.headPitch += 0.18 * after * w;
+    pose.earL += 0.35 * after * w; pose.earR += 0.35 * after * w;
+    pose.tail += 0.5 * after * sway(t, 9) * w;
+    if (s.on) {
+      if (!s.drops) s.drops = { nextBit: 0.15, nextLoot: 0.2 };
+      shakeOut(s.drops, t, env, { every: 0.09 });
+    }
+  },
+  // 伸大懶腰：前腳往前伸、胸口壓低、屁股翹高，眼睛瞇著抖一抖；伸完張開眼睛維持著看你
+  stretch: (w, t) => {
+    pose.pitch += BOW.pitch * w;
+    pose.fl += 1.39 * w; pose.fr += 1.39 * w;                  // 前腳順著地面往前伸
+    const squeeze = key(t, [[0.4, 0], [0.8, 1], [2.4, 1], [2.8, 0]]);
+    pose.sx *= 1 + 0.06 * squeeze * w + 0.012 * squeeze * Math.sin(t * 30) * w;   // 用力伸、身體微微發抖
+    pose.headPitch += (0.3 - 0.1 * squeeze) * w;
+    pose.earL += -0.6 * squeeze * w; pose.earR += -0.6 * squeeze * w;
+    pose.tail += (0.6 * squeeze + 0.4 * sway(t, 7) * (1 - squeeze)) * w;
+    pose.blink = Math.max(pose.blink, squeeze * w);
+    pose.lookWeight *= 1 - squeeze;
+  },
+};
+const stills = [];        // 正在擺或正在收的姿勢：{ name, w, on, t }。換姿勢時舊的還在收、新的已經在擺，所以可能同時兩個
+let stillOn = null;       // 現在要擺的是哪個（null = 都放下來）
+/** 擺一個拍照姿勢並一直維持；name 傳 null 或 relaxStill() 放下來 */
+function strikeStill(name) {
+  if (name && !STILLS[name]) return;
+  if (name) {
+    if (shear.on) setShear(false);
+    stopCurrent();                    // 正在做的動作不等它做完，直接接過來擺姿勢
+  }
+  if (['shake', 'lie', 'sit'].includes(stillOn) && name !== stillOn) fadeDrops();   // 離開抖羊毛、趴下、坐起來：掉在地上的東西收掉
+  stillOn = name || null;
+  for (const s of stills) s.on = s.name === stillOn;
+  const again = stills.find((s) => s.name === stillOn);
+  if (again && again.w < 1) { again.t = 0; again.drops = null; }   // 還沒收完又按回來：從頭擺
+  if (stillOn && !again) stills.push({ name: stillOn, w: 0, on: true, t: 0 });
+}
+function relaxStill() { strikeStill(null); }
+function updateStills(dt) {
+  pile.visible = false;
+  mouthEnvelope.visible = false;
+  scroll.visible = false;
+  headOrange.visible = false;
+  for (let i = stills.length - 1; i >= 0; i--) {
+    const s = stills[i];
+    s.t += dt;
+    s.w = clamp(s.w + (s.on ? dt / STILL_IN : -dt / STILL_OUT), 0, 1);
+    if (!s.on && s.w <= 0) { stills.splice(i, 1); continue; }
+    const w = EASE.io(s.w);
+    pose.lookCam = Math.max(pose.lookCam, w);
+    pose.lookWeight = Math.max(pose.lookWeight, w);
+    STILLS[s.name](w, s.t, s);
+    // 每個姿勢都有的輕晃：身體慢慢左右擺一點、頭跟著帶一點，週期錯開，不會看起來像在打節拍
+    pose.roll += 0.025 * sway(s.t, 1.25) * w;
+    pose.headYaw += 0.08 * sway(s.t, 0.55, 1) * w;
+  }
+  pile.position.set(PILE.x + walk.offsetX, 0, PILE.z);
 }
 const shearBtn = document.querySelector('[data-shear]');
 const regrowBtn = document.querySelector('[data-regrow]');
@@ -966,6 +1295,7 @@ function setShear(on) {
   if (on) {
     // 動作做到一半：排在它後面。排隊中再按一次＝取消
     if (hold) releasePose(2);
+    relaxStill();
     if (current) { queued = queued === 'shear' ? null : 'shear'; syncButtons(); return; }
     if (shear.shaved >= gridTotal) startRegrow();          // 已經剃光了：毛先長回來才有得剃
     userYaw = wrapAngle(BASE_YAW + userYaw) - BASE_YAW;    // 轉身走近的那一邊
@@ -1216,8 +1546,10 @@ function applyPose(time, dt) {
   if (lookOverride) {
     look.targetYaw = lookOverride.yaw;
     look.targetPitch = lookOverride.pitch;
-  } else if (hasPointer) {
-    lookLocal.copy(lookPoint);
+  } else if (hasPointer || pose.lookCam > 0) {
+    // 看游標；擺拍照姿勢時改看鏡頭（照比重混）
+    lookLocal.copy(hasPointer ? lookPoint : camera.position);
+    if (hasPointer && pose.lookCam > 0) lookLocal.lerp(camera.position, pose.lookCam);
     torso.worldToLocal(lookLocal).sub(head.position);
     look.targetYaw = clamp(Math.atan2(-lookLocal.z, lookLocal.x), -LOOK_YAW_MAX, LOOK_YAW_MAX);
     look.targetPitch = clamp(Math.atan2(lookLocal.y, Math.hypot(lookLocal.x, lookLocal.z)), -LOOK_DOWN_MAX, LOOK_UP_MAX);
@@ -1363,6 +1695,7 @@ function tick(dt) {
       } else syncButtons();
     }
   }
+  updateStills(dt);
   updateWalk();
   updateShear(time, dt);
   applyPose(poseTime, poseDt);
@@ -1441,6 +1774,12 @@ window.sheepDemo = {
   hold: holdPose,
   release: releasePose,
   get held() { return hold ? { name: hold.name, frozen: hold.frozen } : null; },
+  /** 拍照姿勢：擺好之後一直維持（還是會呼吸、眨眼、輕輕晃）。strike(null) 或 relax() 放下來 */
+  strike: strikeStill,
+  relax: relaxStill,
+  /** 現在要擺的拍照姿勢（null = 沒有）；posing：還有姿勢沒收完（正在擺、維持中或正在收） */
+  get striking() { return stillOn; },
+  get posing() { return stills.length > 0; },
   /** 拍照：把視窗座標 rect 那一塊畫到另一張 canvas 的 ctx 上 */
   snapshot,
   fadeDrops,
