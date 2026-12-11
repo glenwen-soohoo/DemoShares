@@ -2,18 +2,24 @@
 <html lang="zh-Hant-TW">
 <head>
   <!--
-    DemoShares 交接對照 | 2027 羊年新春活動・活動頁試作＋跟著捲動走的立體綿羊
-    全新頁面：正式站無對應。活動頁本體是「羊年行大運 活動頁試作」原封不動搬進來的，這一頁只多了綿羊。
+    DemoShares 交接對照 | 2027 羊年新春活動・活動頁試作＋帶路的立體綿羊
+    全新頁面：正式站無對應。活動頁本體是「羊年行大運 活動頁試作」搬進來的，這一頁多了綿羊：
+    hero 多一塊給綿羊站的位置（#sheep-hero）、最後多一個剃毛區塊（#shear），其餘區塊沒有動。
     這頁由哪些檔組成：
-      ldp-sheep-walk(new).html      活動頁本體（跟試作的 index.html 一樣，只改了檔案路徑、加了綿羊）
+      ldp-sheep-walk(new).html      活動頁本體（試作的 index.html 改了檔案路徑，加了上面兩塊與綿羊的畫布）
       ldp/css/style.css、ldp/js/    活動頁試作的樣式與程式，沒有改過
-      css/sheep-walk.css            新增：綿羊那一條畫布的位置與大小（要改羊多大，改裡面的 sheep-size）
-      js/sheep-walk.js              新增：頁面捲到哪，羊就走到哪
+      css/sheep-walk.css            新增：綿羊的畫布、hero 與剃毛區塊留給羊的位置（羊多大，改各處的 sheep-size）
+      js/sheep-walk.js              新增：羊現在該站哪、多大、面朝哪；點三下帶路；剃毛區塊的滑鼠事件
       js/sheep.js                   立體綿羊本體（跟 sheep-3d(new).html 共用同一支）
+      js/sheep-glyphs.js            羊身上的字：八個字畫好存成一張圖，寫在這支 JS 裡（不用載字型、沒有圖片路徑）
       vendor/three.module.min.js    three.js 0.180.0（MIT），跟 three.core.min.js 成對
-    綿羊怎麼動：貼在視窗下緣。頁面往下捲牠往前走，走到邊掉頭；往回捲牠也走回去。
+    綿羊的三段路：
+      1. 一打開站在 hero 留給牠的位置，最大隻。點牠三下，牠帶著頁面捲到第一個區塊（自己往下捲也一樣會跟來）。
+      2. 離開 hero 後縮小、貼在視窗下緣，頁面捲動時左右來回走；往回捲牠照原路走回去。
+      3. 最後一個區塊進到畫面時，牠走進去側身站好，游標變成電剪，可以把側面中間的毛剃掉，
+         露出一個字（福、吉、喜、春、旺、安、好、棒隨機一個）；按「毛長回來」之後底下會換一個字。
     停下來會轉過來朝著畫面、頭跟著游標看；點牠會隨機做一個動作。
-    畫布不接滑鼠事件，不會擋到底下的按鈕。系統設定「減少動態效果」時羊待在左下角不走。
+    畫布蓋滿視窗但不接滑鼠事件，不會擋到底下的按鈕。系統設定「減少動態效果」時羊不來回走、帶路改成直接跳過去。
     綿羊的 JS 都是外部檔、沒有連到別的網站，符合活動頁系統「不能寫在頁面裡的 JS」的規定。
     /js/campaign-auth.js 是活動頁系統提供的登入檢查，demo 站沒有這支，載不到是正常的。
   -->
@@ -28,15 +34,15 @@
   <meta property="og:image" content="https://greenbox.tw/campaign/goat-year-2027/img/og.jpg">
   <meta property="og:type" content="website">
   <link rel="stylesheet" href="ldp/css/style.css">
-  <!-- 新增：本次需求。綿羊那一條畫布的樣式 -->
-  <link rel="stylesheet" href="css/sheep-walk.css">
+  <!-- 新增：本次需求。綿羊的畫布、hero 與剃毛區塊留給羊的位置 -->
+  <link rel="stylesheet" href="css/sheep-walk.css?v=20261211c">
   <script src="/js/campaign-auth.js" defer></script>
   <script src="ldp/js/data.js" defer></script>
   <script src="ldp/js/services.js" defer></script>
   <script src="ldp/js/main.js" defer></script>
-  <!-- 新增：本次需求。立體綿羊本體，以及「跟著捲動走」的控制 -->
-  <script type="module" src="js/sheep.js"></script>
-  <script type="module" src="js/sheep-walk.js"></script>
+  <!-- 新增：本次需求。立體綿羊本體，以及「站哪、多大、帶路、剃毛」的控制 -->
+  <script type="module" src="js/sheep.js?v=20261211c"></script>
+  <script type="module" src="js/sheep-walk.js?v=20261211c"></script>
 </head>
 <body>
 
@@ -49,6 +55,10 @@
     <p class="hero-sub">天天拉霸搶好康・每日求籤領紅利・下訂再抽 2027 點</p>
     <p class="hero-date">2027/1/2（六）～ 2/1（一）</p>
     <p class="hero-note">主視覺待設計</p>
+  </div>
+  <!-- 新增：本次需求。hero 留給綿羊站的位置；羊本身畫在最下面那張畫布裡，這裡只留空間與提示 -->
+  <div class="sheep-spot sheep-spot-hero" id="sheep-hero">
+    <p class="sheep-cue" id="sheep-cue">點我三下，帶你去拉霸<span class="sheep-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
   </div>
 </header>
 
@@ -151,6 +161,14 @@
     </div>
   </section>
 
+  <!-- 新增：本次需求。最後一個區塊：綿羊走進來側身站好，可以幫牠剃毛 -->
+  <section class="sec" id="shear">
+    <h2 class="sec-title"><span>剃毛見福</span> 幫小羊剃一剃</h2>
+    <p class="sec-lead">小羊站好了。在牠身上來回剃，看看毛底下藏了什麼。</p>
+    <div class="sheep-spot sheep-spot-shear" id="sheep-shear"></div>
+    <p class="sheep-shear-actions"><button class="btn btn-line" id="sheep-regrow" type="button" disabled>毛長回來</button></p>
+  </section>
+
 </main>
 
 <!-- 彈窗 -->
@@ -174,7 +192,7 @@
   <button type="button" data-demo="member">換一位會員</button>
 </div>
 
-<!-- 新增：本次需求。跟著捲動在視窗下緣走的立體綿羊（純裝飾，不擋底下的按鈕） -->
+<!-- 新增：本次需求。立體綿羊的畫布：蓋滿視窗、不接滑鼠事件（不擋底下的按鈕） -->
 <div class="sheep-walk" id="sheep-stage" data-mode="walk" aria-hidden="true"></div>
 
 </body>

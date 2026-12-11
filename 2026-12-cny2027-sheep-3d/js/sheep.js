@@ -1,9 +1,11 @@
 // cny2027 立體綿羊：模型與動作全部用程式產生，沒有外部模型檔。
 // 座標約定：羊面向 +X（跟主視覺一樣朝右），鏡頭在 +Z，地面是 y = 0。
-// 剃毛：身體側面（+Z 那一面）正中央一圈的毛可以用電剪剃掉，露出皮上的「福」。
-// 走路：舞台標 data-mode="walk" 時（活動頁用）舞台不接滑鼠、畫布可以跟視窗一樣寬；
-//       羊站在畫面上哪裡、面朝哪、腳步多大，由 sheep-walk.js 每格給。
+// 剃毛：身體側面（+Z 那一面）正中央一圈的毛可以用電剪剃掉，露出皮上的字（福、吉、喜…每次隨機一個，見 sheep-glyphs.js）。
+// 走路：舞台標 data-mode="walk" 時（活動頁用）舞台不接滑鼠、畫布蓋滿整個視窗；
+//       羊站在畫面上哪裡、多大隻、面朝哪、腳步多大，由 sheep-walk.js 每格給。
+//       剃毛的滑鼠事件也由那一頁的剃毛區塊轉進來（shearInput）。
 import * as THREE from '../vendor/three.module.min.js';
+import { GLYPHS, GLYPH_COLS, GLYPH_CELL, GLYPH_EM, GLYPH_SHEET } from './sheep-glyphs.js';
 
 // ---------- 顏色（取自主視覺：白、金、紅包紅、圓底深紅）----------
 const COLOR = {
@@ -58,7 +60,7 @@ const MAT = {
 // 做法：一張遮罩貼圖記錄身體側面哪裡剃過了（白＝剃掉）。身體的毛在畫每個點時，
 // 先換算回軀幹座標、去遮罩查那個位置，剃過就不畫，等於沿著側面往身體裡挖一個洞。
 // 洞是順著鏡頭的視線斜斜挖進去的（uShearTilt），所以從正側面看，洞口的形狀就是遮罩的形狀，不會被洞壁擋住一截。
-// 洞底是另一層比毛小一圈的皮（bodySkin），福字畫在皮上。
+// 洞底是另一層比毛小一圈的皮（bodySkin），字畫在皮上。
 // 遮罩跟著軀幹走，所以剃完之後羊照樣可以跳、轉圈、抖毛，洞不會跑掉。
 const shearUniforms = {
   uShearInv: { value: new THREE.Matrix4() },      // 世界座標 → 軀幹座標（每格更新）
@@ -66,7 +68,7 @@ const shearUniforms = {
   uShearRect: { value: new THREE.Vector3() },     // 可剃區域圓心 x、y，與遮罩涵蓋的寬度（軀幹座標）
   uShearZ: { value: 0 },                          // 只挖朝鏡頭這一側：軀幹座標 z 大於這個值的毛
   uShearTilt: { value: new THREE.Vector3() },     // 洞往鏡頭方向每前進 1，x、y 各偏多少；第三個值是皮所在的深度
-  uFuMap: { value: null },                        // 福字
+  uFuMap: { value: null },                        // 皮上的字
   uFuColor: { value: new THREE.Color(COLOR.envelope) },
   uRimColor: { value: new THREE.Color(COLOR.gold) },
   uRimWidth: { value: 0 },                        // 切口描邊的寬度（遮罩座標）
@@ -85,7 +87,7 @@ const SHEAR_GLSL = {
     'vec2 shearUv = (vShearPos.xy - (vShearPos.z - uShearTilt.z) * uShearTilt.xy - uShearRect.xy) / uShearRect.z + 0.5;',
     'diffuseColor.a *= 1.0 - texture2D(uShearMask, shearUv).r * step(uShearZ, vShearPos.z);',
   ].join('\n'),
-  // 皮：畫上福字，再疊一層旁邊的毛投下來的影子
+  // 皮：畫上字，再疊一層旁邊的毛投下來的影子
   skin: [
     'vec2 shearUv = (vShearPos.xy - (vShearPos.z - uShearTilt.z) * uShearTilt.xy - uShearRect.xy) / uShearRect.z + 0.5;',
     'float shearSide = step(0.0, vShearPos.z);',
@@ -462,6 +464,11 @@ function updateParticles(dt) {
   }
 }
 
+/** 地上的東西提早收掉（活動頁用：羊要換地方站了，不要讓掉在原地的東西跟著牠走） */
+function fadeDrops() {
+  for (const p of particles) p.life = Math.min(p.life, 0.4);
+}
+
 // ---------- 動作 ----------
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const EASE = {
@@ -728,7 +735,7 @@ function syncButtons() {
   regrowBtn.disabled = shear.shaved === 0 || shear.regrowT >= 0;   // 沒剃過、或正在長：沒有東西可以長回來
 }
 
-// ---------- 剃毛：羊轉成正側面，游標變成電剪，剃掉側面中間那一塊毛，露出皮上的「福」 ----------
+// ---------- 剃毛：羊轉成正側面，游標變成電剪，剃掉側面中間那一塊毛，露出皮上的字 ----------
 const SHEAR = {
   center: new THREE.Vector2(tx(BODY.x), ty(BODY.y)),   // 可剃區域的圓心：身體側面正中央（軀幹座標）
   radius: 0.36,     // 可剃區域的半徑。再大會碰到腿根
@@ -754,9 +761,8 @@ maskTex.generateMipmaps = false;
 maskTex.minFilter = THREE.LinearFilter;
 const maskPx = (v) => (v / (SHEAR.extent * 2) + 0.5) * MASK_PX;   // 區域座標（圓心為原點）→ 遮罩像素
 
-// 福字：用字型畫在貼圖上，字型還沒載完先用系統的楷體，載完再重畫一次
+// 皮上的字：從 sheep-glyphs.js 那張字圖裡取一格畫到貼圖上。不靠頁面載字型，所以每一頁、每台裝置看到的字都一樣
 const FU_PX = 512;
-const FU_FONT = "'Ma Shan Zheng','DFKai-SB','BiauKai','KaiTi',serif";
 const FU_EM = Math.round(((SHEAR.radius * 1.2) / (SHEAR.extent * 2)) * FU_PX);
 const fuCanvas = document.createElement('canvas');
 fuCanvas.width = fuCanvas.height = FU_PX;
@@ -764,33 +770,57 @@ const fctx = fuCanvas.getContext('2d');
 const fuTex = new THREE.CanvasTexture(fuCanvas);
 fuTex.generateMipmaps = false;
 fuTex.minFilter = THREE.LinearFilter;
-function drawFu() {
+let glyphSheet = null;                                              // 解開之後的字圖
+let glyphIndex = Math.floor(Math.random() * GLYPHS.length);         // 現在身上是第幾個字
+function drawGlyph() {
   fctx.fillStyle = '#000';
   fctx.fillRect(0, 0, FU_PX, FU_PX);
-  fctx.fillStyle = '#fff';
-  fctx.textAlign = 'center';
-  fctx.textBaseline = 'middle';
-  fctx.font = `${FU_EM}px ${FU_FONT}`;
-  // 用實際量到的筆畫範圍置中，不靠字型自己的基線
-  const m = fctx.measureText('福');
-  const dx = (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
-  const dy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-  fctx.fillText('福', FU_PX / 2 + dx, FU_PX / 2 + dy);
+  if (glyphSheet) {
+    const size = FU_EM / GLYPH_EM;                                  // 字圖的一格畫成這麼大，字級剛好是 FU_EM
+    const sx = (glyphIndex % GLYPH_COLS) * GLYPH_CELL;
+    const sy = Math.floor(glyphIndex / GLYPH_COLS) * GLYPH_CELL;
+    fctx.drawImage(glyphSheet, sx, sy, GLYPH_CELL, GLYPH_CELL, (FU_PX - size) / 2, (FU_PX - size) / 2, size, size);
+  }
   fuTex.needsUpdate = true;
 }
-drawFu();
-if (document.fonts && document.fonts.load) document.fonts.load(`${FU_EM}px 'Ma Shan Zheng'`, '福').then(drawFu, () => {});
+/** 換一個字。不指定就隨機挑一個跟現在不一樣的；可以傳字或第幾個（給檢查用） */
+function setGlyph(which) {
+  let i = typeof which === 'number' ? which : GLYPHS.indexOf(which);
+  if (i < 0 || i >= GLYPHS.length) {
+    i = Math.floor(Math.random() * (GLYPHS.length - 1));
+    if (i >= glyphIndex) i += 1;
+  }
+  glyphIndex = i;
+  drawGlyph();
+}
+drawGlyph();
+{
+  // 字圖是寫在 JS 裡的 PNG：解開之後畫上去。毛還蓋著的時候就解完了，使用者看不到空白的皮
+  const ready = (sheet) => { glyphSheet = sheet; drawGlyph(); };
+  const bytes = Uint8Array.from(atob(GLYPH_SHEET), (c) => c.charCodeAt(0));
+  if (window.createImageBitmap) {
+    createImageBitmap(new Blob([bytes], { type: 'image/png' })).then(ready, () => {});
+  } else {
+    const img = new Image();
+    img.onload = () => ready(img);
+    img.src = `data:image/png;base64,${GLYPH_SHEET}`;
+  }
+}
 
 shearUniforms.uShearMask.value = maskTex;
 shearUniforms.uFuMap.value = fuTex;
 shearUniforms.uShearRect.value.set(SHEAR.center.x, SHEAR.center.y, SHEAR.extent * 2);
 shearUniforms.uShearZ.value = SHEAR.zMin;
 // 鏡頭看向可剃區域的那條視線，在軀幹座標裡有多斜（羊站在正側面、沒有在動的時候）
+const SHEAR_TILT = new THREE.Vector2();
+function measureShearTilt() {
+  place.updateMatrixWorld(true);
+  const view = torso.worldToLocal(camera.position.clone()).sub(new THREE.Vector3(SHEAR.center.x, SHEAR.center.y, SHEAR.skinZ));
+  SHEAR_TILT.set(view.x / view.z, view.y / view.z);
+  shearUniforms.uShearTilt.value.set(SHEAR_TILT.x, SHEAR_TILT.y, SHEAR.skinZ);
+}
 root.scale.setScalar(SHEEP_SCALE);
-place.updateMatrixWorld(true);
-const shearView = torso.worldToLocal(camera.position.clone()).sub(new THREE.Vector3(SHEAR.center.x, SHEAR.center.y, SHEAR.skinZ));
-const SHEAR_TILT = new THREE.Vector2(shearView.x / shearView.z, shearView.y / shearView.z);
-shearUniforms.uShearTilt.value.set(SHEAR_TILT.x, SHEAR_TILT.y, SHEAR.skinZ);
+measureShearTilt();
 shearUniforms.uRimWidth.value = OUTLINE / (SHEAR.extent * 2);
 shearUniforms.uShadeOffset.value.set(-0.45, 0.89).multiplyScalar(0.085 / (SHEAR.extent * 2));   // 光從左上來，影子落在切口的左上內側
 
@@ -932,6 +962,16 @@ function shearPointer(ev) {
   shear.last = { x, y };
 }
 
+/** 活動頁用：舞台不接滑鼠，剃毛區塊把它收到的滑鼠事件轉進來。kind = down / move / up / leave */
+function shearInput(kind, ev) {
+  if (!shear.on) return;
+  if (kind === 'leave') { shear.last = null; shear.hover = false; return; }   // 游標離開：電剪回到羊身邊
+  const finger = ev.pointerType !== 'mouse';
+  if (kind === 'up') { if (finger) shear.last = null; return; }
+  if (kind === 'down' && finger) shear.last = null;                           // 手指每次按下去是新的一刀
+  shearPointer(ev);
+}
+
 function shearCut(ax, ay, bx, by) {
   if (shear.regrowT >= 0) return;                          // 毛正在長回來
   const fresh = cutSegment(ax, ay, bx, by);
@@ -948,7 +988,7 @@ function shearCut(ax, ay, bx, by) {
   if (shear.shaved >= gridTotal * SHEAR.doneAt) finishShear();
 }
 
-/** 剃完：剩下的碎毛清掉，羊開心跳一下，福字旁邊蹦出錢幣和紅包 */
+/** 剃完：剩下的碎毛清掉，羊開心跳一下，字的旁邊蹦出錢幣和紅包 */
 function finishShear() {
   mctx.fillStyle = '#fff';
   mctx.beginPath();
@@ -985,7 +1025,7 @@ function startRegrow() {
 /** 每格：轉身、電剪的位置與震動、羊怕癢的反應、毛長回來 */
 function updateShear(time, dt) {
   shear.w = clamp(shear.w + (shear.on ? dt : -dt) / SHEAR.turn, 0, 1);
-  if (shear.on && shear.w >= 1) userYaw = 0;               // 剃完離開時回到預設朝向，福字那一面還是對著鏡頭
+  if (shear.on && shear.w >= 1) userYaw = 0;               // 剃完離開時回到預設朝向，有字的那一面還是對著鏡頭
   shear.buzz = Math.max(0, shear.buzz - dt / 0.2);
 
   const b = shear.buzz;
@@ -1014,6 +1054,7 @@ function updateShear(time, dt) {
       shear.shaved = 0;
       shear.debris = 0;
       shear.regrowT = -1;
+      setGlyph();                                            // 毛整個蓋回去了：底下換一個字，下次剃開不一樣
       syncButtons();
     }
   }
@@ -1037,25 +1078,27 @@ function updateShear(time, dt) {
 }
 
 // ---------- 走路（活動頁用）----------
-// 羊在場景裡留在原點不動。「走到畫面上哪裡」是把鏡頭的取景框橫向平移（setViewOffset）：
-// 畫布可以跟視窗一樣寬，羊走到哪看起來都跟站在正中央一樣，不會因為靠近畫面邊緣被透視拉歪。
-// 這裡只負責把腳步擺出來；站在哪、面朝哪、腳步多大由外面每格給（sheep-walk.js）。
+// 羊在場景裡留在原點不動。畫布蓋滿整個視窗，「站在畫面上哪裡、多大隻」是把鏡頭的取景框平移、縮放（setViewOffset）：
+// 羊走到哪、放多大，看起來都跟站在正中央一樣，不會因為靠近畫面邊緣被透視拉歪。
+// 這裡只負責把腳步擺出來；站在哪、多大、面朝哪、腳步多大由外面每格給（sheep-walk.js）。
 const WALK_SWING = 0.5;          // 正常走路時，腿前後各擺多少（弧度）
 const WALK_CADENCE_MAX = 3.4;    // 一秒最多跨幾個來回；再快腿會糊成一片
 const walk = {
   on: WALK_MODE,
   placed: false,    // 外面給過位置了沒；還沒給之前先不畫在畫面裡
+  sized: false,     // 外面給過大小了沒
   x: 0,             // 羊的中心在畫布上的水平位置（CSS px，從畫布左緣算）
+  footY: 0,         // 腳底踩在畫布上多高的位置（CSS px，從畫布上緣算）
   yaw: BASE_YAW,    // 朝向：0 = 朝右的正側面，-π = 朝左；中間的 -π/2 是面向鏡頭
   gait: 0,          // 腳步大小：0 = 站著，1 = 正常走，再大是小跑
   phase: 0,
   heightPx: 112,    // 羊在畫面上多高（頭頂的毛到腳底）
-  groundPx: 16,     // 腳底離畫布下緣多遠
   offsetX: 0,       // 把轉身的軸心移到羊的正中間，掉頭時才不會整隻橫移
   top: 0,           // 頭頂的高度（世界座標）
   halfWidth: 0,     // 鼻尖到尾巴的一半（世界座標）
   w: 0, h: 0,       // 畫布大小（CSS px）
   refH: 1, groundY: 0, pxPerUnit: 1,
+  kHeight: 1, kGround: 0, kUnit: 1,   // 取景框的比例：羊的身高、地面的位置、橫向一個單位，各佔基準高度的多少
 };
 if (walk.on) {
   const bounds = new THREE.Box3().setFromObject(root);
@@ -1063,27 +1106,33 @@ if (walk.on) {
   walk.halfWidth = (bounds.max.x - bounds.min.x) / 2;
   walk.offsetX = place.position.x - (bounds.min.x + bounds.max.x) / 2;
   place.position.x = 0;
+  root.position.x = walk.offsetX;
+  measureShearTilt();              // 羊站的位置移過了，看向可剃區域的那條視線要重量
+  // 用沒有平移的鏡頭量一次：地面、頭頂各落在畫面多高，橫向一個單位多寬
+  const probe = camera.clone();
+  probe.aspect = 1;
+  probe.updateProjectionMatrix();
+  probe.updateMatrixWorld(true);
+  const point = new THREE.Vector3();
+  const groundNdc = point.set(0, 0, 0).project(probe).y;
+  const topNdc = point.set(0, walk.top, 0).project(probe).y;
+  walk.kHeight = (topNdc - groundNdc) / 2;
+  walk.kGround = (1 - groundNdc) / 2;
+  walk.kUnit = point.set(1, walk.top / 2, 0).project(probe).x / 2;
 }
-const walkProbe = camera.clone();
-const walkPoint = new THREE.Vector3();
-/** 依羊要多大，算出取景框的基準（畫布大小或羊的大小變了才需要重算） */
-function layoutWalk() {
-  // 先用沒有平移的鏡頭量：地面、頭頂各落在畫面多高，橫向一個單位是幾 px
-  walkProbe.clearViewOffset();
-  walkProbe.aspect = 1;
-  walkProbe.updateProjectionMatrix();
-  walkProbe.updateMatrixWorld(true);
-  const groundNdc = walkPoint.set(0, 0, 0).project(walkProbe).y;
-  const topNdc = walkPoint.set(0, walk.top, 0).project(walkProbe).y;
-  walk.refH = walk.heightPx / ((topNdc - groundNdc) / 2);
-  walk.groundY = ((1 - groundNdc) / 2) * walk.refH;
-  walk.pxPerUnit = (walkPoint.set(1, walk.top / 2, 0).project(walkProbe).x / 2) * walk.refH;
-  applyWalkView();
+/** 羊要多高（px）、腳底踩在畫布上哪個高度（px，從上緣算）。可以每格改，下一次 setWalk 生效 */
+function sizeWalk(heightPx, footY) {
+  walk.sized = true;
+  walk.heightPx = heightPx;
+  walk.footY = footY;
+  walk.refH = heightPx / walk.kHeight;
+  walk.groundY = walk.kGround * walk.refH;
+  walk.pxPerUnit = walk.kUnit * walk.refH;
 }
 function applyWalkView() {
   if (!walk.w || !walk.h) return;
   const x = walk.placed ? walk.x : -walk.refH;     // 還沒給位置：先放在畫面外
-  camera.setViewOffset(walk.refH, walk.refH, walk.refH / 2 - x, walk.groundY - (walk.h - walk.groundPx), walk.w, walk.h);
+  camera.setViewOffset(walk.refH, walk.refH, walk.refH / 2 - x, walk.groundY - walk.footY, walk.w, walk.h);
 }
 /** 外面每格給：站在畫布上哪裡（px）、面朝哪、腳步多大 */
 function setWalk(x, yaw, gait) {
@@ -1238,7 +1287,12 @@ function resize() {
   const r = stageEl.getBoundingClientRect();
   if (!r.width || !r.height) return;
   renderer.setSize(r.width, r.height, false);
-  if (walk.on) { walk.w = r.width; walk.h = r.height; layoutWalk(); return; }
+  if (walk.on) {
+    walk.w = r.width; walk.h = r.height;
+    if (!walk.sized) sizeWalk(walk.heightPx, r.height - 16);   // 外面還沒給大小：先站在畫布下緣
+    applyWalkView();
+    return;
+  }
   camera.aspect = r.width / r.height;
   camera.updateProjectionMatrix();
 }
@@ -1305,6 +1359,8 @@ window.sheepDemo = {
   shear(on = true) { setShear(on); },
   /** 直接在可剃區域劃一刀。座標以區域半徑為 1、圓心為原點、往右往上為正 */
   shearStroke(x0, y0, x1, y1) { shearCut(x0 * SHEAR.radius, y0 * SHEAR.radius, x1 * SHEAR.radius, y1 * SHEAR.radius); },
+  /** 剃毛模式下，把別的元素收到的滑鼠事件轉進來（活動頁的剃毛區塊用） */
+  shearInput,
   regrow: startRegrow,
   get shearState() {
     return { on: shear.on, turned: shear.w, coverage: shear.shaved / gridTotal, regrowing: shear.regrowT >= 0, hover: shear.hover };
@@ -1313,6 +1369,11 @@ window.sheepDemo = {
   look(yaw, pitch = 0) { lookOverride = yaw === undefined ? null : { yaw, pitch }; },
   /** 被點到時的反應（隨機一個動作） */
   poke,
+  fadeDrops,
+  /** 皮上現在是哪個字；setGlyph 可以指定（傳字或第幾個），不傳就隨機換一個。給檢查用 */
+  get glyph() { return GLYPHS[glyphIndex]; },
+  get glyphs() { return GLYPHS.slice(); },
+  setGlyph,
   /** 視窗座標上的這一點有沒有落在羊身上 */
   hitTest(clientX, clientY) {
     raycaster.setFromCamera(toNdc({ clientX, clientY }), camera);
@@ -1322,11 +1383,12 @@ window.sheepDemo = {
   onTick(fn) { tickHooks.push(fn); },
   /** 走路（舞台標了 data-mode="walk" 才有） */
   walk: WALK_MODE ? {
-    layout({ heightPx, groundPx }) { walk.heightPx = heightPx; walk.groundPx = groundPx; layoutWalk(); },
+    size: sizeWalk,
     set: setWalk,
     advance: advanceWalk,
-    get metrics() { return { halfWidthPx: walk.halfWidth * walk.pxPerUnit, heightPx: walk.heightPx, pxPerUnit: walk.pxPerUnit }; },
-    get state() { return { x: walk.x, yaw: walk.yaw, gait: walk.gait, phase: walk.phase }; },
+    /** halfWidthRatio：羊的半寬是身高的幾倍（算能走的範圍用） */
+    get metrics() { return { halfWidthRatio: (walk.halfWidth * walk.kUnit) / walk.kHeight, halfWidthPx: walk.halfWidth * walk.pxPerUnit, heightPx: walk.heightPx, pxPerUnit: walk.pxPerUnit }; },
+    get state() { return { x: walk.x, footY: walk.footY, heightPx: walk.heightPx, yaw: walk.yaw, gait: walk.gait, phase: walk.phase }; },
   } : null,
   get pose() { return { ...pose }; },
   get current() { return current ? current.name : null; },

@@ -7,10 +7,12 @@
     這頁由哪些檔組成：
       sheep-3d(new).html            舞台、六顆動作按鈕、剃羊毛與毛長回來兩顆按鈕
       js/sheep.js                   模型（用基本幾何體組出來，沒有外部模型檔）、全部動作、剃毛
+      js/sheep-glyphs.js            羊身上的字：八個字畫好存成一張圖，寫在這支 JS 裡（不用另外載字型）
       vendor/three.module.min.js    three.js 0.180.0（MIT），跟 three.core.min.js 成對
     舞台沒有背景圖，畫布是透明的，底下就是頁面的底色。
     剃羊毛：按下去羊轉成正側面，游標換成電剪（手機用手指劃），只有身體側面正中央那一圈剃得掉，
-    底下的皮上寫著「福」。剃到九成會自動收尾。福字用 Google Fonts 的毛筆楷書 Ma Shan Zheng，只載這一個字。
+    底下的皮上有一個字，福、吉、喜、春、旺、安、好、棒隨機一個；毛長回來之後會換一個。剃到九成會自動收尾。
+    字是毛筆楷書 Ma Shan Zheng（SIL Open Font License）畫的，已經存成圖，頁面不用再載這個字型。
     顏色全部取自主視覺：白 #FFFFFF、金 #FFCC2C、紅包紅 #F54231、圓底深紅 #650B0B。
   -->
   <meta charset="UTF-8">
@@ -18,7 +20,6 @@
   <title>羊年新春・立體綿羊 (demo)</title>
   <link rel="icon" href="data:,">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&text=%E7%A6%8F&display=swap" rel="stylesheet">
   <style>
     :root{
       --kv-deep-red:#650B0B;
@@ -87,6 +88,6 @@
       <button type="button" data-regrow disabled>毛長回來</button>
     </div>
   </main>
-  <script type="module" src="js/sheep.js"></script>
+  <script type="module" src="js/sheep.js?v=20261211c"></script>
 </body>
 </html>
