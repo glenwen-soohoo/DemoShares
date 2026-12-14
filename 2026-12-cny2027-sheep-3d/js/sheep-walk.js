@@ -224,13 +224,22 @@ if (sheep && sheep.walk && stage) {
     const css = getComputedStyle(document.documentElement);
     const color = (name, def) => (css.getPropertyValue(name).trim() || def);
     const y0 = photoCanvas.height;
-    ctx.fillStyle = color('--paper', '#fffdf7');
+    // 底色取照片最下面幾排的平均色（拍照牆的地板），資訊條看起來是地板延伸下來，不是另外貼一條白紙
+    const floor = (() => {
+      const h = Math.max(1, Math.round(photoCanvas.height * 0.02));
+      const d = ctx.getImageData(0, photoCanvas.height - h, W, h).data;
+      let r = 0, g = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+      const n = d.length / 4;
+      return `rgb(${Math.round(r / n)}, ${Math.round(g / n)}, ${Math.round(b / n)})`;
+    })();
+    ctx.fillStyle = floor;
     ctx.fillRect(0, y0, W, bandH);
     ctx.fillStyle = color('--gold-d', '#c9932b');
     ctx.fillRect(0, y0, W, Math.max(2, Math.round(W / 300)));       // 跟照片之間一條金線
 
-    // QR code：白底加四格留白，掃描才穩
-    const qr = QrCode.encodeText(link, Ecc.MEDIUM);
+    // QR code：白底加四格留白，掃描才穩。容錯用最低一級：照片是清楚的數位圖，不會有污損，格子能少一圈
+    const qr = QrCode.encodeText(link, Ecc.LOW);
     const qrBox = bandH - pad * 2;
     const cell = Math.floor(qrBox / (qr.size + 8));
     const qrPx = cell * (qr.size + 8);
@@ -256,7 +265,7 @@ if (sheep && sheep.walk && stage) {
       ctx.font = `900 ${Math.round(bandH * 0.26)}px ${font}`;
       ctx.fillText('無毒農', tx, y0 + bandH * 0.4);
     }
-    ctx.fillStyle = color('--ink', '#3a2a1a');
+    ctx.fillStyle = color('--red-d', '#8a0f1f');
     ctx.font = `700 ${Math.round(bandH * 0.13)}px ${font}`;
     ctx.fillText('羊年行大運｜天天拉霸搶折價券', tx, y0 + bandH * 0.64);
     ctx.fillStyle = color('--muted', '#7a6650');
@@ -298,7 +307,7 @@ if (sheep && sheep.walk && stage) {
         import('./vendor/qrcodegen.js'),
         loadImage(LOGO_URL, true).catch(() => null),
       ]);
-      const out = withBrandBand(canvas, guest() ? guest().shareLink() : location.origin + location.pathname, QrCode, Ecc, logo);
+      const out = withBrandBand(canvas, guest() ? guest().qrLink() : location.origin + location.pathname, QrCode, Ecc, logo);
       const blob = await new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', 0.92));
       if (!blob) return;
       photo.file = new File([blob], 'goat-year-photo.jpg', { type: 'image/jpeg' });

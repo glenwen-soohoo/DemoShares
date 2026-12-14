@@ -18,8 +18,10 @@ window.CNY_GUEST = (function () {
   function readJSON(store, k, def) { try { var v = store.getItem(k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } }
   function writeJSON(store, k, v) { try { if (v === null) store.removeItem(k); else store.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
-  /* 網址帶 ?invite= 進來：記在這個分頁裡，滑到別段、重新整理都還在 */
-  var q = new URLSearchParams(location.search).get('invite');
+  /* 網址帶 ?i= 進來（舊的 ?invite= 也認）：記在這個分頁裡，滑到別段、重新整理都還在。
+     參數名只用一個字母，是為了讓照片上的 QR code 短一點、格子少一點 */
+  var params = new URLSearchParams(location.search);
+  var q = params.get('i') || params.get('invite');
   if (/^\d{1,10}$/.test(q || '')) writeJSON(sessionStorage, KEY_INVITE, q);
 
   function member() {
@@ -42,9 +44,16 @@ window.CNY_GUEST = (function () {
     return loggedIn() ? '' : (readJSON(sessionStorage, KEY_INVITE, '') || '');
   }
   /* 分享出去的連結：活動頁本身，有邀請碼就帶上 */
-  function shareLink() {
+  function withInvite(base) {
     var code = inviteCode();
-    return location.origin + location.pathname + (code ? '?invite=' + code : '');
+    return base + (code ? '?i=' + code : '');
+  }
+  function shareLink() { return withInvite(location.origin + location.pathname); }
+  /* 照片上 QR code 用的連結：用活動頁的正式網址（<link rel="canonical">），不用目前這頁的網址。
+     正式網址最短，QR code 的格子就少，手機比較好掃。試作版放在 DemoShares 時，掃了會連到還沒上線的正式頁 */
+  function qrLink() {
+    var c = document.querySelector('link[rel="canonical"]');
+    return withInvite(c && c.href ? c.href : location.origin + location.pathname);
   }
 
   function login() {
@@ -81,5 +90,5 @@ window.CNY_GUEST = (function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
-  return { loggedIn: loggedIn, inviteCode: inviteCode, invitedBy: invitedBy, shareLink: shareLink, login: login, onChange: onChange, render: render, demo: demo };
+  return { loggedIn: loggedIn, inviteCode: inviteCode, invitedBy: invitedBy, shareLink: shareLink, qrLink: qrLink, login: login, onChange: onChange, render: render, demo: demo };
 })();
