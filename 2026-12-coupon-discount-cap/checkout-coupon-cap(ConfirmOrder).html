@@ -121,10 +121,15 @@
     .cpsum-free{ margin-top:8px; padding-top:8px; border-top:1px solid #dbdbdb; color:#33435a; font-size:13px; }
 
     /* ▼ 選項：幫我湊免運（下一個需求，開發面板切「顯示按鈕」才出現） */
-    /* 綠框白底，跟「不要贈品」「刪除」這類灰框按鈕分開 */
-    .cpfill-btn{ display:inline-block; padding:4px 12px; background:#fff; color:#4ba83b; border:1px solid #4ba83b; border-radius:4px; font-family:inherit; font-size:13px; line-height:1.5; cursor:pointer; white-space:nowrap; }
-    .cpfill-btn:hover{ background:#4ba83b; color:#fff; }
-    .cpfill-cart{ text-align:right; padding:0 0 12px; clear:both; }
+    /* 綠底白字實心，要在一堆紅字提示裡被看到 */
+    .cpfill-btn{ display:inline-block; padding:6px 16px; background:#4ba83b; color:#fff; border:1px solid #4ba83b; border-radius:4px; font-family:inherit; font-size:14px; line-height:1.5; cursor:pointer; white-space:nowrap; }
+    .cpfill-btn:hover{ opacity:.85; }
+    /* 真站這格桌機右側只留 1px，提示和按鈕會貼到卡片邊 */
+    #cpcapFreeNoteB{ padding-right:16px !important; }
+    /* 小計金額、免運提示、湊免運按鈕三者右緣對齊；真站小計金額置中、提示右邊多 15px 內距，疊在一起會參差 */
+    #cpcapSubtotal, #cpcapSubtotalB{ text-align:right !important; }
+    #cpcapFreeNoteB .noteFreeFreight{ padding-right:0 !important; }
+    .cpfill-cart{ text-align:right; padding:12px 0; clear:both; }
     .cpfill-msg{ margin:0; padding:0 0 12px; text-align:right; color:#4ba83b; font-size:13px; clear:both; }
     #cpsum .cpsum-free p.cpfill-row, #category-shipping-container p.cpfill-row{ padding:4px 0 8px; }
     /* 整組放入後的商品列（真站是一般商品列，這裡簡化成一行） */
@@ -134,9 +139,9 @@
     .cpfill-added .pr{ flex:none; }
     .cpfill-added a{ flex:none; color:#8a8a8a; }
     #cpfill-modal.in{ display:block; }
-    /* 真站 layout-min.css 把 .modal、.modal-dialog 定成置中的 absolute＋translate，這個視窗要自己蓋掉 */
+    /* 真站 layout-min.css 把 .modal、.modal-dialog 定成置中的 absolute＋translate，寬度也帶 !important，這個視窗要自己蓋掉 */
     #cpfill-modal{ top:0 !important; right:0; bottom:0; left:0; height:auto !important; margin:0 !important; overflow-y:auto; }
-    #cpfill-modal .modal-dialog{ position:relative !important; top:auto !important; left:auto !important; transform:none !important; width:640px; max-width:calc(100% - 32px); height:auto !important; margin:48px auto; }
+    #cpfill-modal .modal-dialog{ position:relative !important; top:auto !important; left:auto !important; transform:none !important; width:520px !important; max-width:calc(100% - 32px) !important; height:auto !important; margin:48px auto !important; }
     #cpfill-modal .modal-content{ top:auto !important; height:auto !important; }
     #cpfill-modal .modal-content{ border-radius:4px; }
     #cpfill-modal .modal-header{ position:relative; height:auto !important; line-height:1.5; padding:16px 48px 16px 24px !important; font-size:18px; font-weight:700; border-bottom:1px solid #dbdbdb; }
@@ -144,7 +149,7 @@
     #cpfill-modal .modal-body{ padding:16px 24px 24px; }
     .cpfill-sub{ margin:0 0 16px; color:#666; font-size:14px; line-height:1.6; }
     .cpfill-set{ border:1px solid #dbdbdb; border-radius:4px; padding:16px; margin-top:12px; }
-    .cpfill-items{ display:grid; grid-template-columns:repeat(3, minmax(0, 136px)); gap:16px; }
+    .cpfill-items{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; }
     .cpfill-item img{ display:block; width:100%; aspect-ratio:1; object-fit:cover; border-radius:4px; background:#f2f2f0; }
     .cpfill-item .nm{ margin:8px 0 0; font-size:13px; line-height:1.5; color:#333; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .cpfill-item .pr{ margin:4px 0 0; font-size:13px; color:#33435a; }
@@ -156,7 +161,7 @@
     .cpfill-add{ flex:none; padding:8px 16px; background:#4ba83b; color:#fff; border:0; border-radius:4px; font-family:inherit; font-size:14px; cursor:pointer; }
     /* 手機：視窗滿版，組合由上往下排，每組一列三張圖 */
     @media (max-width:941px){
-      #cpfill-modal .modal-dialog{ width:100% !important; max-width:none; margin:0 !important; }
+      #cpfill-modal .modal-dialog{ width:100% !important; max-width:none !important; margin:0 !important; }
       #cpfill-modal .modal-content{ min-height:100vh; border-radius:0; border:0; }
       #cpfill-modal .modal-body{ padding:16px; }
       .cpfill-items{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
@@ -317,37 +322,37 @@
     <div>情境
       <div class="devseg is-list" id="devPreset">
         <p class="devsub">好友券上限</p>
-        <button type="button" data-v="hit" class="on">撞到上限<small>文旦 2 盒 $3,160，88折應折 379</small></button>
-        <button type="button" data-v="under">沒撞到上限，再加紅利與購物金<small>文旦 1 盒折 190，紅利 10 點、購物金 5 元</small></button>
+        <button type="button" data-v="hit" class="on">撞到上限</button>
+        <button type="button" data-v="under">沒撞到上限，再加紅利與購物金</button>
         <p class="devsub">兩個產線的免運</p>
-        <button type="button" data-v="split">用券後才沒免運<small>粥寶寶 1,600 分到折扣 125，剩 1,475</small></button>
-        <button type="button" data-v="short">用券前就沒免運<small>粥寶寶常溫 800＋冷凍 300，提示合成一行</small></button>
-        <button type="button" data-v="ok">用券後仍免運<small>粥寶寶 2,400，折完還滿 1,500</small></button>
+        <button type="button" data-v="split">用券後才沒免運</button>
+        <button type="button" data-v="short">用券前就沒免運</button>
+        <button type="button" data-v="ok">用券後仍免運</button>
         <p class="devsub">其他優惠</p>
-        <button type="button" data-v="line0">限產線券：門檻看那條產線<small>產地直送滿 2,000 折 200；文旦改 1 盒就不能選</small></button>
-        <button type="button" data-v="line79">限兩條產線的券<small>只拿粥寶寶算；常溫 1,200＋冷凍 500 合計滿免運</small></button>
-        <button type="button" data-v="fixed">固定金額券<small>生日禮 $100，沒有上限</small></button>
-        <button type="button" data-v="code">用折扣碼<small>FARM88 打 88 折、沒有上限，折 382</small></button>
-        <button type="button" data-v="none">沒用券，只用紅利<small>紅利 20 點</small></button>
+        <button type="button" data-v="line0">限產線券：門檻看那條產線</button>
+        <button type="button" data-v="line79">限兩條產線的券</button>
+        <button type="button" data-v="fixed">固定金額券</button>
+        <button type="button" data-v="code">用折扣碼</button>
+        <button type="button" data-v="none">沒用券，只用紅利</button>
       </div>
     </div>
     <div>金額區方案
       <div class="devseg is-list" id="devLayout">
-        <button type="button" data-v="A">A 正式站現況<small>四種優惠排一排，金額區不改</small></button>
-        <button type="button" data-v="B">B 分左右兩半，舊版金額區加上限一行<small>總折扣下面多一行紅字</small></button>
-        <button type="button" data-v="C" class="on">C 分左右兩半，金額區一列一項<small>用券後每一格的免運狀態列在總金額下面</small></button>
+        <button type="button" data-v="A">A 正式站現況</button>
+        <button type="button" data-v="B">B 分左右兩半，舊版金額區加上限一行</button>
+        <button type="button" data-v="C" class="on">C 分左右兩半，金額區一列一項</button>
       </div>
     </div>
     <div>粥寶寶免運提示
       <div class="devseg is-list" id="devHint">
-        <button type="button" data-v="now">現況<small>每個溫層各寫一行，尚差帶小數</small></button>
-        <button type="button" data-v="fix" class="on">修正版<small>常溫＋冷凍合成一行，合計滿就不顯示</small></button>
+        <button type="button" data-v="now">現況</button>
+        <button type="button" data-v="fix" class="on">修正版</button>
       </div>
     </div>
     <div>幫我湊免運（下一個需求）
       <div class="devseg is-list" id="devFill">
-        <button type="button" data-v="off" class="on">不顯示<small>這次好友券上限的畫面</small></button>
-        <button type="button" data-v="on">顯示按鈕<small>粥寶寶沒免運時多一顆按鈕，搭「兩個產線的免運」看</small></button>
+        <button type="button" data-v="off" class="on">不顯示</button>
+        <button type="button" data-v="on">顯示按鈕</button>
       </div>
     </div>
     <p class="devnote">切完情境再按「使用優惠券」換一張，限產線券、生日禮都在選券視窗裡，選券後會有動畫。此面板僅供預覽，正式頁不會有。</p>
