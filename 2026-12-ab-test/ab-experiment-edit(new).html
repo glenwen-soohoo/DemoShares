@@ -13,8 +13,8 @@
   可以參考的既有寫法：
     [只參考] fruit_web HuashanCRM/Areas/GoX/Controllers/SearchHealthController.cs   沿用 fun_id 3036 不另建權限列的寫法
     [只參考] fruit_web GreenBox.Infrastructure/Constants/Constant.cs VipLevel         會員等級：一般會員／VIP／VVIP／SVIP
-  規格：D:\Obsidian\GreenBox\02_一般需求\202612_AB測試基礎建設\C_後台UI\A／B 後台畫面_規格.md
-             D:\Obsidian\GreenBox\02_一般需求\202612_AB測試基礎建設\A_基礎框架與使用需求\A／B 分群基礎建設_規格.md（規則）
+  規格：D:\Obsidian\GreenBox\02_一般需求\202612_AB測試基礎建設\A_基建開發（給工程、IT PM）\後台畫面規格.md
+             D:\Obsidian\GreenBox\02_一般需求\202612_AB測試基礎建設\A_基建開發（給工程、IT PM）\分群規則規格.md（規則）
 -->
 <meta charset="UTF-8">
 <title>A/B 實驗設定 — 後台 demo</title>
@@ -1030,8 +1030,8 @@ window.AB = (function () {
     { id: 'AB2612-04', status: 'draft', name: '產地直送商品頁改版', code: 'direct-product-page', param: 'c4n8', location: '商品頁',
       scope: { type: 'lines', lines: ['產地直送'], products: [] }, audience: 'all', match: 'all', conditions: [], traffic: 100, shareA: 50,
       strata: { field: '' }, nonParticipant: 'B', variantA: '舊版商品頁', variantB: '新版商品頁（重點區）',
-      owner: 'Jimmy', endDate: '2026-12-29', mutex: '',
-      notes: '主指標：加入購物車率、看過後 7 天內購買率，都以「人＋商品」計。\n護欄：客訴率，結束三個月後回看。\n至少跑滿兩週，涵蓋平日與假日。',
+      owner: 'Jimmy', endDate: null, mutex: '',
+      notes: '主指標：加入購物車率（看過商品頁的人裡，有幾成加了購物車）、購買率（第一次看到後 7 天內，有幾成買了產地直送商品），都以人計。\n護欄：客訴率，結束三個月後回看。\n至少跑滿四週，涵蓋平日與假日各四輪。',
       log: [] },
     { id: 'AB2612-05', status: 'draft', name: '商品頁資訊排序 第二輪', code: 'product-info-order', param: 'n3w6', location: '商品頁',
       scope: { type: 'all', lines: [], products: [] }, audience: 'filter', match: 'all',

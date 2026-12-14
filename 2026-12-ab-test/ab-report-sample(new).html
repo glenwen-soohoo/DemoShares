@@ -6,8 +6,10 @@
   全新頁面：正式站無對應（新建）。報告由數據負責人用報表 SQL 產出，後台沒有報告頁。
   這次要動的檔（改既有 0 支 ／ 新建 1 項）：
     [新建]   報表 SQL（輸入：實驗代號、資料截止時間）    產出本頁各區的數字  ⚠ 放哪個 repo 待工程定案
-  報告骨架與算法：Obsidian GreenBox/02_一般需求/202612_AB測試基礎建設/D_埋碼與報表/A／B 埋碼與報表_規格.md 第三、四、六節
-  建議答案（跑多久、怎樣算新版贏）：同資料夾 討論紀錄/營運會議_建議答案清單.md
+  報告骨架與算法：Obsidian GreenBox/02_一般需求/202612_AB測試基礎建設/A_基建開發（給工程、IT PM）/埋碼與報表規格.md 第三、四、六節（第一階段：GA4 探索報表＋資料庫）
+  兩個主指標的定義：同專案 C_案例_產地直送商品頁改版/案例需求.md「主指標」
+  建議答案（跑多久、怎樣算新版贏）：同專案 0_團隊報告/營運會議_建議答案清單.md
+  數字來源：加入購物車率與手機／電腦拆分來自 GA4 探索報表；購買率、分組人數、首購／回購與水果／水產拆分來自資料庫（表五＋訂單）
 -->
 <meta charset="UTF-8">
 <title>A/B 實驗報告範例 — demo</title>
@@ -128,26 +130,32 @@
 </div>
 
 <script>
-/* 舊版 A 組在四種結果都一樣，只換新版 B 組的數字 */
+/* 舊版 A 組在四種結果都一樣，只換新版 B 組的數字
+   people：分組紀錄（表五）的計入會員；gaPeople：GA 上看過商品頁的人（加入購物車率分母）
+   cart：在商品頁上把產地直送商品加入購物車的人；buy：首次曝光後 7 天內買了產地直送商品的人
+   Late：拿掉前兩週（加入購物車率看第 3、4 週；購買率看第 3 週以後才第一次進來的人） */
 var A = {
-  people: 9126, records: 21340, recordsLate: 10418,
-  cart: 768, cartLate: 371,
-  buyPaid: 258, buyNet: 249, buyLate: 124,
-  seg: { first:[112,4120], repeat:[656,17220], fruit:[590,15870], sea:[178,5470], mobile:[545,15210], desktop:[223,6130] }
+  people: 9126, gaPeople: 8560, gaLate: 4980, peopleLate: 4310,
+  cart: 1540, cartLate: 905,
+  buyPaid: 1005, buyNet: 972, buyLate: 478,
+  segBuy: { first:[150,1820], repeat:[855,7306], fruit:[760,9126], sea:[290,9126] },
+  segCart: { mobile:[1100,6110], desktop:[440,2450] }
 };
-var B_BASE = { people: 9073, records: 21288, recordsLate: 10371 };
+var B_BASE = { people: 9073, gaPeople: 8483, gaLate: 4930, peopleLate: 4290 };
 var SCEN = {
-  win:  { cart: 894, cartLate: 446, buyPaid: 283, buyNet: 271, buyLate: 141,
-          seg: { first:[141,4093], repeat:[753,17195], fruit:[688,15832], sea:[206,5456], mobile:[649,15164], desktop:[245,6124] } },
-  flat: { cart: 781, cartLate: 380, buyPaid: 262, buyNet: 252, buyLate: 127,
-          seg: { first:[120,4093], repeat:[661,17195], fruit:[602,15832], sea:[179,5456], mobile:[560,15164], desktop:[221,6124] } },
-  lose: { cart: 662, cartLate: 318, buyPaid: 219, buyNet: 208, buyLate: 104,
-          seg: { first:[98,4093],  repeat:[564,17195], fruit:[497,15832], sea:[165,5456], mobile:[470,15164], desktop:[192,6124] } },
-  fail: { people: 8640, records: 20212 }
+  win:  { cart: 1720, cartLate: 1010, buyPaid: 1100, buyNet: 1062, buyLate: 525,
+          segBuy: { first:[180,1800], repeat:[920,7273], fruit:[840,9073], sea:[300,9073] },
+          segCart: { mobile:[1260,6050], desktop:[460,2433] } },
+  flat: { cart: 1555, cartLate: 913, buyPaid: 1015, buyNet: 982, buyLate: 482,
+          segBuy: { first:[155,1800], repeat:[860,7273], fruit:[770,9073], sea:[292,9073] },
+          segCart: { mobile:[1115,6050], desktop:[440,2433] } },
+  lose: { cart: 1390, cartLate: 812, buyPaid: 930, buyNet: 899, buyLate: 440,
+          segBuy: { first:[128,1800], repeat:[802,7273], fruit:[700,9073], sea:[270,9073] },
+          segCart: { mobile:[985,6050], desktop:[405,2433] } },
+  fail: { people: 8640, gaPeople: 8080 }
 };
-var GA_MISS = { a: 6.2, b: 6.5 };
-var GA_MATCH = 99.96;
 
+function missPct(g){ return ((1 - g.gaPeople/g.people)*100).toFixed(1); }
 function fmtInt(n){ return n.toLocaleString('en-US'); }
 function pct(x, d){ return (x*100).toFixed(d == null ? 2 : d) + '%'; }
 function signed(x, d){ var s = x.toFixed(d); return (x > 0 ? '+' : (x < 0 ? '' : '')) + s; }
@@ -182,14 +190,14 @@ function render(s){
     '<tr><th>檢查</th><th>結果</th><th></th></tr>' +
     '<tr><td class="wrap">兩組人數合不合設定的比例</td><td class="wrap">設定各一半；舊版 ' + fmtInt(A.people) + ' 人、新版 ' + fmtInt(B.people) + ' 人' +
       (balanceOk ? '' : '，差距超出正常範圍') + '</td><td><span class="tag ' + (balanceOk ? 'pass">通過' : 'fail">沒過') + '</span></td></tr>' +
-    '<tr><td class="wrap">兩組被 GA 漏掉的人一不一樣多</td><td class="wrap">舊版漏 ' + GA_MISS.a + '%、新版漏 ' + GA_MISS.b + '%</td><td><span class="tag pass">通過</span></td></tr>' +
-    '<tr><td class="wrap">GA 記的組別跟我們的分組紀錄對不對得上</td><td class="wrap">' + GA_MATCH + '% 對得上</td><td><span class="tag pass">通過</span></td></tr>';
+    '<tr><td class="wrap">兩組被 GA 漏掉的人一不一樣多</td><td class="wrap">舊版漏 ' + missPct(A) + '%、新版漏 ' + missPct(B) + '%</td><td><span class="tag pass">通過</span></td></tr>' +
+    '<tr><td class="wrap">GA 記的組別跟我們的分組紀錄對不對得上</td><td class="wrap">兩組 GA 的人數都沒超過分組紀錄；同時被記成兩組的 0 人；沒登入卻帶組別的紀錄 0 筆</td><td><span class="tag pass">通過</span></td></tr>';
 
   document.getElementById('sample').innerHTML =
     '<tr><th></th><th class="num">舊版 A</th><th class="num">新版 B</th></tr>' +
-    '<tr><td>計入的會員</td><td class="num">' + fmtInt(A.people) + ' 人</td><td class="num">' + fmtInt(B.people) + ' 人</td></tr>' +
-    '<tr><td class="wrap">看商品的筆數（同一人看同一商品算一筆）</td><td class="num">' + fmtInt(A.records) + '</td><td class="num">' + fmtInt(B.records) + '</td></tr>' +
-    '<tr><td class="wrap">觀察期沒走完而拿掉的筆數</td><td class="num">0</td><td class="num">0</td></tr>';
+    '<tr><td class="wrap">計入的會員（分組紀錄，購買率的分母）</td><td class="num">' + fmtInt(A.people) + ' 人</td><td class="num">' + fmtInt(B.people) + ' 人</td></tr>' +
+    '<tr><td class="wrap">GA 上看過商品頁的人（加入購物車率的分母）</td><td class="num">' + fmtInt(A.gaPeople) + ' 人</td><td class="num">' + fmtInt(B.gaPeople) + ' 人</td></tr>' +
+    '<tr><td class="wrap">7 天還沒走完而拿掉的人</td><td class="num">0</td><td class="num">0</td></tr>';
 
   var v = document.getElementById('verdict');
   var res = document.getElementById('results');
@@ -207,11 +215,11 @@ function render(s){
     return;
   }
 
-  var cart = compare(A.cart, A.records, B.cart, B.records);
-  var cartLate = compare(A.cartLate, A.recordsLate, B.cartLate, B.recordsLate);
-  var buy = compare(A.buyPaid, A.records, B.buyPaid, B.records);
-  var buyNet = compare(A.buyNet, A.records, B.buyNet, B.records);
-  var buyLate = compare(A.buyLate, A.recordsLate, B.buyLate, B.recordsLate);
+  var cart = compare(A.cart, A.gaPeople, B.cart, B.gaPeople);
+  var cartLate = compare(A.cartLate, A.gaLate, B.cartLate, B.gaLate);
+  var buy = compare(A.buyPaid, A.people, B.buyPaid, B.people);
+  var buyNet = compare(A.buyNet, A.people, B.buyNet, B.people);
+  var buyLate = compare(A.buyLate, A.peopleLate, B.buyLate, B.peopleLate);
 
   var main = [['加入購物車率', cart], ['購買率', buy]];
   var ups = main.filter(function(m){ return m[1].v === 'up'; }).map(function(m){ return m[0]; });
@@ -238,29 +246,36 @@ function render(s){
     '<dl><dt>下一步</dt><dd>' + next + '</dd>' +
     '<dt>適用範圍</dt><dd>只代表登入後到過產地直送商品頁的會員，沒登入的訪客不在裡面。</dd></dl>';
 
-  var segRows = [['首購', 'first'], ['回購', 'repeat'], ['水果', 'fruit'], ['水產', 'sea'], ['手機', 'mobile'], ['電腦', 'desktop']]
-    .map(function(r){
-      var a = A.seg[r[1]], b = B.seg[r[1]];
-      var pa = a[0]/a[1], pb = b[0]/b[1];
-      return '<tr><td>' + r[0] + '</td><td class="num">' + pct(pa) + '</td><td class="num">' + pct(pb) + '</td><td class="num">' + signed((pb-pa)*100, 2) + ' 個百分點</td></tr>';
-    }).join('');
+  function segTable(rows, key){
+    return '<div class="tbl-wrap"><table><tr><th></th><th class="num">舊版 A</th><th class="num">新版 B</th><th class="num">差距</th></tr>' +
+      rows.map(function(r){
+        var a = A[key][r[1]], b = B[key][r[1]];
+        var pa = a[0]/a[1], pb = b[0]/b[1];
+        return '<tr><td>' + r[0] + '</td><td class="num">' + pct(pa) + '</td><td class="num">' + pct(pb) + '</td><td class="num">' + signed((pb-pa)*100, 2) + ' 個百分點</td></tr>';
+      }).join('') + '</table></div>';
+  }
 
   res.innerHTML =
     '<h2>主要數字</h2>' +
-    '<div class="metric"><h3>加入購物車率</h3><div class="def">看過某個商品的人裡，把它加入購物車的比例</div>' +
+    '<div class="metric"><h3>加入購物車率</h3><div class="def">看過產地直送商品頁的會員裡，在商品頁上把產地直送商品加入購物車的人的比例。一個人不管加了幾次都算一次</div>' +
       '<div class="tbl-wrap"><table>' + METRIC_HEAD + metricRow('全期間', cart) + metricRow('拿掉前兩週', cartLate, true) + '</table></div></div>' +
-    '<div class="metric"><h3>購買率</h3><div class="def">看過某個商品後 7 天內，買了同一個商品的比例。付過款就算，之後退款的也算</div>' +
+    '<div class="metric"><h3>購買率</h3><div class="def">會員第一次看到產地直送商品頁後 7 天內，買了任一產地直送商品的人的比例。付過款就算，之後退款的也算</div>' +
       '<div class="tbl-wrap"><table>' + METRIC_HEAD + metricRow('全期間', buy) + metricRow('全期間，扣掉退款', buyNet, true) + metricRow('拿掉前兩週', buyLate, true) + '</table></div></div>' +
     '<p class="muted">差距範圍：有 95% 的把握，真正的差距落在這一段裡。整段都在 0 以上才算確定比較高，整段在 0 以下才算確定比較低。</p>' +
     '<h2>會不會弄壞別的事<span class="hint">客訴率</span></h2>' +
     '<p>客訴大多在出貨後兩三個月才進來，2027-05-03 補看一次。那時新版的客訴率如果明顯比較高，上面的結論要重看。</p>' +
+    '<h2>拆開看<span class="hint">購買率</span></h2>' +
+    segTable([['首購', 'first'], ['回購', 'repeat'], ['買了水果', 'fruit'], ['買了水產', 'sea']], 'segBuy') +
     '<h2>拆開看<span class="hint">加入購物車率</span></h2>' +
-    '<div class="tbl-wrap"><table><tr><th></th><th class="num">舊版 A</th><th class="num">新版 B</th><th class="num">差距</th></tr>' + segRows + '</table></div>' +
+    segTable([['手機', 'mobile'], ['電腦', 'desktop']], 'segCart') +
     '<p class="muted">拆開後每一群的人數變少，只當找原因的線索，不拿來下結論。首購、回購以分到組別當下為準。</p>';
 
   document.getElementById('limits').innerHTML =
     '<li>前兩週舊版組剛從新版被切回舊版，客人還在適應。結論用全期間，另附「拿掉前兩週」對照</li>' +
     '<li>新版的產季與大小資料還在補：第 1 週補齊 38% 的商品，第 4 週 71%。結論代表的是補到這個程度的新版</li>' +
+    '<li>加入購物車率只算在產地直送商品頁上加入的，看過之後從列表頁或側邊購物車加入的不算</li>' +
+    '<li>兩個比例的分母不一樣（一個是 GA 的人數，一個是分組紀錄的人數），不能拿來相乘推算「加入購物車之後有幾成買了」</li>' +
+    '<li>同事與測試帳號：購買率已排除；加入購物車率在 GA 那邊排不掉，人數少，影響不大</li>' +
     '<li>期間沒有碰到大檔期</li>' +
     '<li>實驗期間沒有暫停，比例全程各一半</li>';
   document.getElementById('changes').textContent = '無';

@@ -1,0 +1,663 @@
+<!--
+  DemoShares 交接對照 | A/B 實驗設定（新增／編輯）
+  全新頁面：正式站無對應（新建）。GoX 網頁管理 > A/B 實驗 > 編輯，權限沿用網頁管理 fun_id 3036
+  這次要動的檔（改既有 0 支 ／ 新建 5 項）：
+    [新建] GoX A/B 實驗編輯頁（路由、view）                                  ⚠ 待工程定案：Razor 殼＋react-component-export 島，或純 Razor
+    [新建] 實驗設定的讀寫 API：基本資料、測試位置與版本、參加條件與互斥群組、分層、比例、狀態操作（開始／暫停／恢復／結束／複製）   ⚠ 待工程定案
+    [新建] 分配試算 API：近 30 天登入會員套參加條件、參與比例、分層、A/B 比例回傳人數         ⚠ 待工程定案
+    [新建] 匯出會員分組 API：讀分群結果表（規格表五）輸出 CSV                           ⚠ 待工程定案
+    [新建] 規格表一～表四、表七（實驗登錄、組別、參加條件、分層設定、設定異動紀錄）            ⚠ 表名待工程定案
+  可以參考的既有寫法：
+    [只參考] fruit_web HuashanCRM/Areas/GoX/Controllers/SearchHealthController.cs   沿用 fun_id 3036 不另建權限列的寫法
+    [只參考] fruit_web GreenBox.Infrastructure/Constants/Constant.cs VipLevel         會員等級：一般會員／VIP／VVIP／SVIP
+  規格：D:\Obsidian\GreenBox\02_一般需求\202612_AB測試基礎建設\A_基建開發（給工程、IT PM）\後台畫面規格.md
+             D:\Obsidian\GreenBox\02_一般需求\202612_AB測試基礎建設\A_基建開發（給工程、IT PM）\分群規則規格.md（規則）
+-->
+<style>
+  .ab-title-row { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; flex-wrap:wrap; }
+  .ab-title { display:flex; align-items:center; gap:8px; }
+  .ab-title h2 { margin:0; font-size:18px; }
+  .ab-id { color:var(--gox-text-muted); font-variant-numeric:tabular-nums; }
+  .ab-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .ab-alert { margin-bottom:16px; }
+  .ab-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px 24px; max-width:960px; }
+  .ab-field { display:grid; gap:4px; align-content:start; min-width:0; }
+  .ab-field.is-full { grid-column:1 / -1; }
+  @media (max-width:767px) { .ab-grid { grid-template-columns:minmax(0, 1fr); } }
+  .ab-label { font-weight:500; }
+  .ab-note { font-size:12px; color:var(--gox-text-muted); }
+  .ab-static { min-height:32px; display:flex; align-items:center; padding:0 12px; background:#fafafa; border:1px solid var(--gox-card-border); border-radius:var(--gox-radius); color:var(--gox-text-sub); }
+  .ab-stack { display:grid; gap:8px; }
+  .ab-inline { display:flex; align-items:center; gap:8px; min-width:0; }
+  .ab-inline > .ant-select { flex:1; min-width:0; }
+  .ab-inline.ab-wrap { flex-wrap:wrap; row-gap:8px; column-gap:16px; }
+
+  /* 分配流程：左邊節點、右邊設定 */
+  .ab-flow { padding:16px 20px 24px; }
+  .ab-flow-caption { margin:0 0 12px; font-size:13px; color:var(--gox-text-muted); }
+  .ab-row { display:grid; grid-template-columns:248px minmax(0, 1fr); column-gap:24px; position:relative; }
+  .ab-row.is-result { grid-template-columns:minmax(0, 520px) minmax(0, 1fr); }
+  .ab-row + .ab-row { margin-top:28px; }
+  .ab-stage { position:relative; display:flex; flex-direction:column; min-width:0; }
+  .ab-node { flex:1; display:grid; align-content:start; gap:8px; padding:12px; border:1px solid var(--gox-card-border); border-radius:var(--gox-radius); background:#fff; }
+  .ab-node-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .ab-node h3 { margin:0; font-size:14px; font-weight:600; }
+  .ab-count { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .ab-count strong { font-size:20px; line-height:1.2; }
+  .ab-node .ant-slider { margin:4px 4px 0; }
+  .ab-arrow { position:absolute; left:124px; top:100%; height:22px; border-left:1px solid #999; }
+  .ab-arrow::after { content:''; position:absolute; left:-5px; bottom:-6px; border:4px solid transparent; border-top-color:#999; }
+  .ab-settings { display:grid; align-content:start; gap:8px; min-width:0; max-width:720px; }
+  .ab-settings h4 { margin:0; font-size:14px; font-weight:600; }
+  .ab-settings h4.ab-sub-head { margin-top:12px; }
+  .ab-settings-head { display:flex; align-items:center; justify-content:space-between; gap:8px 12px; flex-wrap:wrap; }
+
+  .ab-cond-list { display:grid; gap:8px; }
+  .ab-cond { display:grid; grid-template-columns:176px 136px minmax(0, 1fr) auto; gap:8px; align-items:start; }
+  .ab-op-static { min-height:32px; display:flex; align-items:center; padding:0 4px; color:var(--gox-text-sub); }
+  .ab-history-btn { width:100%; display:flex; justify-content:space-between; text-align:left; overflow:hidden; }
+  .ab-history-btn span:first-child { overflow:hidden; text-overflow:ellipsis; }
+
+  .ab-donut-wrap { display:grid; grid-template-columns:48px minmax(0, 1fr); gap:8px; align-items:center; }
+  .ab-donut { width:48px; height:48px; border-radius:9999px; position:relative; }
+  .ab-donut::after { content:''; position:absolute; inset:12px; border-radius:9999px; background:#fff; }
+  .ab-legend { list-style:none; margin:0; padding:0; display:grid; gap:4px; font-size:13px; font-variant-numeric:tabular-nums; }
+  .ab-legend li { display:grid; grid-template-columns:8px minmax(0, 1fr) auto; gap:4px; align-items:center; line-height:1.3; }
+  .ab-key { width:8px; height:8px; border-radius:2px; }
+
+  .ab-layers { display:grid; gap:8px; }
+  .ab-layer { display:grid; grid-template-columns:152px minmax(0, 1fr) 128px 48px; gap:8px; align-items:center; }
+  .ab-layer-head { font-size:13px; color:var(--gox-text-sub); }
+  .ab-layer.is-other .ab-static { background:transparent; border-style:dashed; }
+  .ab-error { color:var(--gox-danger); font-size:13px; }
+
+  .ab-mirror { position:relative; font-variant-numeric:tabular-nums; }
+  .ab-mirror-head, .ab-mirror-row { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)) 96px; }
+  .ab-mirror-frame { position:absolute; inset:0 96px 0 0; border:1px solid var(--gox-card-border); border-radius:var(--gox-radius); pointer-events:none; }
+  .ab-group { padding:8px 12px; background:var(--gox-content-bg); border-bottom:1px solid var(--gox-card-border); min-width:0; }
+  .ab-group + .ab-group { border-left:1px solid var(--gox-card-border); }
+  .ab-group-title { display:flex; justify-content:space-between; align-items:baseline; gap:4px; }
+  .ab-group h5 { margin:0; font-size:13px; font-weight:600; }
+  .ab-group .ab-count { color:var(--gox-green-hover); }
+  .ab-group .ab-count strong { font-size:18px; }
+  .ab-group p { margin:0; font-size:12px; color:var(--gox-text-muted); overflow-wrap:anywhere; }
+  .ab-mirror-row + .ab-mirror-row .ab-arm { border-top:1px solid var(--gox-card-border); }
+  .ab-arm { display:grid; grid-template-columns:72px minmax(0, 1fr); align-items:center; min-height:32px; }
+  .ab-arm.is-b { grid-template-columns:minmax(0, 1fr) 72px; border-left:1px solid var(--gox-card-border); }
+  .ab-arm-num { text-align:center; font-size:13px; white-space:nowrap; }
+  .ab-track { display:flex; }
+  .ab-arm.is-a .ab-track { justify-content:flex-end; }
+  .ab-bar { height:12px; border-radius:2px 0 0 2px; }
+  .ab-arm.is-b .ab-bar { border-radius:0 2px 2px 0; }
+  .ab-layer-label { padding:4px 0 4px 12px; align-self:center; font-size:13px; color:var(--gox-text-sub); overflow-wrap:anywhere; line-height:1.35; }
+  .ab-ratio { display:flex; align-items:center; gap:12px; }
+
+  .ab-dev { position:fixed; left:16px; bottom:16px; z-index:1000; display:flex; align-items:center; gap:8px; padding:8px 12px; background:#32323a; color:#fff; border-radius:var(--gox-radius-lg); font-size:12px; }
+  .ab-dev button { border:1px solid #666; background:transparent; color:#fff; border-radius:var(--gox-radius); padding:2px 8px; cursor:pointer; font-family:inherit; font-size:12px; }
+</style>
+
+<div class="gox-toolbox is-wide"><div id="gox-app"></div></div>
+<div class="ab-dev">示範資料 <button type="button" onclick="AB.reset(); location.href='ab-experiment-list(new).html'">重設</button></div>
+
+<script type="text/babel">
+const { ConfigProvider, App: AntApp, Button, Input, InputNumber, Select, DatePicker, Radio, Segmented, Slider, Modal, Tag, Table, Checkbox, AutoComplete, Alert, Dropdown, Empty } = antd;
+const theme = {
+  token: { colorPrimary: '#4ba83b', colorError: '#dc4e43', colorInfo: '#2c98f0', colorSuccess: '#52c41a', colorWarning: '#fbbf24',
+    borderRadius: 4, fontFamily: "'Noto Sans TC', 'Microsoft JhengHei', '微軟正黑體', sans-serif", fontSize: 14 }
+};
+const TK = antd.theme.getDesignToken(theme);
+const BAR_A = TK.colorPrimaryActive, BAR_B = TK.colorPrimary;
+const LAYER_COLORS = ['color-mix(in srgb, var(--gox-info) 62%, var(--gox-text))', 'var(--gox-info)',
+  'color-mix(in srgb, var(--gox-info) 60%, white)', 'color-mix(in srgb, var(--gox-info) 34%, white)'];
+const OTHER_COLOR = 'color-mix(in srgb, var(--gox-text-muted) 45%, white)';
+const fmt = AB.fmt;
+const opt = (arr) => arr.map((x) => ({ value: x, label: x }));
+
+// 進行中與已暫停還能改的欄位；已結束只剩筆記
+const LIVE_EDIT = ['name', 'variantA', 'variantB', 'owner', 'endDate', 'notes', 'traffic', 'shareA', 'layerShare'];
+const canEdit = (exp, key) => exp.status === 'draft' || (exp.status === 'ended' ? key === 'notes' : LIVE_EDIT.includes(key));
+const LOCKED_ON_START = ['程式代號', '測試位置與商品範圍', '參加條件', '分層欄位與層別範圍', '未參與者看哪一版', '同一次造訪', '互斥群組'];
+const groupName = (exp, g) => g + ' 組・' + ((g === 'A' ? exp.variantA : exp.variantB) || (g === 'A' ? '對照版' : '測試版'));
+const plusMonths = (date, n) => { const d = new Date(date + 'T00:00:00'); d.setMonth(d.getMonth() + n); return AB.ymd(d); };
+const md = (s) => (s ? Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10)) : '');
+
+function defaultCondition(field) {
+  switch (field) {
+    case 'purchased': return { field, op: '等於', value: '買過' };
+    case 'tenure': return { field, op: '小於等於', value: 30 };
+    case 'firstOrder': return { field, op: '小於等於', value: 30 };
+    case 'lineBought': return { field, op: '買過', days: 90, lines: ['產地直送'] };
+    case 'tier': return { field, op: '為任一項', value: ['一般會員'] };
+    case 'history': return { field, op: '排除 A、B 兩組', exps: [] };
+  }
+}
+
+function F({ label, children, full, note }) {
+  return (
+    <div className={'ab-field' + (full ? ' is-full' : '')}>
+      <div className="ab-label">{label}</div>
+      {children}
+      {note ? <div className="ab-note">{note}</div> : null}
+    </div>
+  );
+}
+function Count({ n, unit }) { return <span className="ab-count"><strong>{fmt(n)}</strong> {unit || '人'}</span>; }
+
+function ConditionRow({ c, onChange, onRemove, disabled, list, onPick }) {
+  const f = AB.FIELDS[c.field];
+  const set = (patch) => onChange({ ...c, ...patch });
+  let value = null;
+  if (f.kind === 'number') {
+    value = (
+      <div className="ab-inline">
+        <InputNumber min={0} value={c.value} onChange={(v) => set({ value: v })} disabled={disabled} addonAfter="天" style={{ width: '100%' }} />
+        {c.op === '介於' ? <>到<InputNumber min={0} value={c.value2} onChange={(v) => set({ value2: v })} disabled={disabled} addonAfter="天" style={{ width: '100%' }} /></> : null}
+      </div>
+    );
+  } else if (f.kind === 'enum') {
+    value = <Select value={c.value} options={opt(f.options)} onChange={(v) => set({ value: v })} disabled={disabled} />;
+  } else if (f.kind === 'multi') {
+    value = <Select mode="multiple" value={c.value || []} options={opt(f.options)} onChange={(v) => set({ value: v })} disabled={disabled} placeholder="選擇會員等級" maxTagCount="responsive" />;
+  } else if (f.kind === 'line') {
+    value = (
+      <div className="ab-inline">
+        <InputNumber min={1} value={c.days} onChange={(v) => set({ days: v })} disabled={disabled} addonBefore="近" addonAfter="天" style={{ width: 144, flex: 'none' }} />
+        <Select mode="multiple" value={c.lines || []} options={opt(AB.LINES)} onChange={(v) => set({ lines: v })} disabled={disabled} placeholder="選擇產線" maxTagCount="responsive" />
+      </div>
+    );
+  } else if (f.kind === 'history') {
+    const names = (c.exps || []).map((id) => (list.find((e) => e.id === id) || { name: id }).name);
+    value = (
+      <Button className="ab-history-btn" onClick={onPick} disabled={disabled}>
+        <span>{names[0] || '選擇歷史實驗'}</span>{names.length > 1 ? <span>等 {names.length} 筆</span> : null}
+      </Button>
+    );
+  }
+  return (
+    <div className="ab-cond">
+      <Select value={c.field} options={Object.keys(AB.FIELDS).map((k) => ({ value: k, label: AB.FIELDS[k].label }))}
+        onChange={(k) => onChange(defaultCondition(k))} disabled={disabled} popupMatchSelectWidth={false} />
+      {f.ops.length > 1
+        ? <Select value={c.op} options={opt(f.ops)} onChange={(v) => set({ op: v })} disabled={disabled} popupMatchSelectWidth={false} />
+        : <div className="ab-op-static">{f.ops[0]}</div>}
+      {value}
+      {disabled ? <span /> : <Button onClick={onRemove}>移除</Button>}
+    </div>
+  );
+}
+
+function HistoryPicker({ open, list, selfId, selected, onClose, onApply }) {
+  const [picked, setPicked] = React.useState(selected || []);
+  React.useEffect(() => { if (open) setPicked(selected || []); }, [open]);
+  const options = list.filter((e) => e.status !== 'draft' && e.id !== selfId);
+  return (
+    <Modal title="選擇歷史實驗" open={open} onCancel={onClose} onOk={() => onApply(picked)} okText="套用" cancelText="取消" width={520}>
+      <Checkbox.Group value={picked} onChange={setPicked} style={{ display: 'grid', gap: 12, padding: '8px 0' }}>
+        {options.map((e) => (
+          <Checkbox key={e.id} value={e.id}>
+            {e.name} <span className="ab-note">{e.id}・{AB.STATUS[e.status].text}・{md(e.startedAt)}{e.endedAt ? '–' + md(e.endedAt) : ' 起'}</span>
+          </Checkbox>
+        ))}
+      </Checkbox.Group>
+    </Modal>
+  );
+}
+
+function StrataEditor({ exp, set, lockRange, lockShare }) {
+  const s = exp.strata || { field: '' };
+  const def = s.field ? AB.STRATA[s.field] : null;
+  const setS = (patch) => set({ strata: { ...s, ...patch } });
+  const setLayer = (i, patch) => setS({ layers: s.layers.map((L, j) => (j === i ? { ...L, ...patch } : L)) });
+  const pickField = (field) => {
+    if (!field) return set({ strata: { field: '' } });
+    const st = AB.STRATA[field];
+    set({ strata: { field, layers: AB.clone(st.templates[0].layers), otherShareA: null, ...(field === 'lineBought' ? { days: 90, lines: ['產地直送'] } : {}) } });
+  };
+  const errors = AB.strataErrors(s);
+  const shareInput = (value, onChange) => (
+    <InputNumber min={1} max={99} precision={0} value={value} onChange={onChange} disabled={lockShare} placeholder={'沿用 ' + exp.shareA} addonAfter="%" style={{ width: '100%' }} />
+  );
+  return (
+    <div className="ab-stack">
+      <div className="ab-settings-head">
+        <h4>分層欄位</h4>
+        {def && !lockRange
+          ? <Dropdown menu={{ items: def.templates.map((t, i) => ({ key: String(i), label: t.name })), onClick: ({ key }) => setS({ layers: AB.clone(def.templates[Number(key)].layers) }) }}>
+              <Button type="link" size="small">套用範本</Button>
+            </Dropdown>
+          : null}
+      </div>
+      <Select value={s.field} onChange={pickField} disabled={lockRange} style={{ maxWidth: 352 }}
+        options={[{ value: '', label: '不分層，全部一起分' }].concat(Object.keys(AB.STRATA).map((k) => ({ value: k, label: AB.STRATA[k].label })))} />
+      {s.field === 'lineBought' ? (
+        <div className="ab-inline" style={{ maxWidth: 520 }}>
+          <InputNumber min={1} value={s.days} onChange={(v) => setS({ days: v })} disabled={lockRange} addonBefore="近" addonAfter="天" style={{ width: 144, flex: 'none' }} />
+          <Select mode="multiple" value={s.lines || []} options={opt(AB.LINES)} onChange={(v) => setS({ lines: v })} disabled={lockRange} placeholder="選擇產線" maxTagCount="responsive" />
+        </div>
+      ) : null}
+      {def ? (
+        <div className="ab-layers">
+          <div className="ab-layer ab-layer-head"><span>層別名稱</span><span>範圍</span><span>A 比例</span><span /></div>
+          {s.layers.map((L, i) => (
+            <div className="ab-layer" key={i}>
+              <Input value={L.name} onChange={(e) => setLayer(i, { name: e.target.value })} disabled={lockRange} />
+              {def.kind === 'number' ? (
+                <div className="ab-inline">
+                  <InputNumber min={0} value={L.from} onChange={(v) => setLayer(i, { from: v })} disabled={lockRange} addonAfter="天" style={{ width: '100%' }} />
+                  到
+                  <InputNumber min={0} value={L.to} onChange={(v) => setLayer(i, { to: v })} disabled={lockRange} placeholder="不限" addonAfter="天" style={{ width: '100%' }} />
+                </div>
+              ) : (
+                <Select mode="multiple" value={L.values || []} options={opt(def.options)} onChange={(v) => setLayer(i, { values: v })} disabled={lockRange} maxTagCount="responsive" />
+              )}
+              {shareInput(L.shareA, (v) => setLayer(i, { shareA: v }))}
+              {lockRange || s.layers.length < 2 ? <span /> : <Button type="text" onClick={() => setS({ layers: s.layers.filter((_, j) => j !== i) })}>移除</Button>}
+            </div>
+          ))}
+          <div className="ab-layer is-other">
+            <div className="ab-static">其他</div>
+            <div className="ab-static">範圍外與資料不足的會員</div>
+            {shareInput(s.otherShareA, (v) => setS({ otherShareA: v }))}
+            <span />
+          </div>
+          {lockRange ? null : (
+            <div><Button type="link" size="small" style={{ paddingInline: 0 }}
+              onClick={() => setS({ layers: s.layers.concat([def.kind === 'number' ? { name: '', from: null, to: null } : { name: '', values: [] }]) })}>＋ 新增層別</Button></div>
+          )}
+          {errors.map((e) => <div className="ab-error" key={e}>{e}</div>)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Mirror({ exp, data }) {
+  const strat = exp.strata && exp.strata.field;
+  const total = data.rows.reduce((t, r) => ({ a: t.a + r.a, b: t.b + r.b }), { a: 0, b: 0 });
+  const rows = strat ? data.rows : [{ label: '全部參與者', a: total.a, b: total.b }];
+  const max = Math.max(1, ...rows.flatMap((r) => [r.a, r.b]));
+  return (
+    <div className="ab-mirror">
+      <div className="ab-mirror-frame" />
+      <div className="ab-mirror-head">
+        {['A', 'B'].map((g) => (
+          <div className="ab-group" key={g}>
+            <div className="ab-group-title"><h5>{g} 組・{g === 'A' ? '對照版' : '測試版'}</h5><Count n={g === 'A' ? total.a : total.b} /></div>
+            <p>{(g === 'A' ? exp.variantA : exp.variantB) || '未命名版本'}</p>
+          </div>
+        ))}
+      </div>
+      {rows.map((r) => (
+        <div className="ab-mirror-row" key={r.label}>
+          {['a', 'b'].map((g) => {
+            const bar = <div className="ab-track"><span className="ab-bar" style={{ width: (r[g] / max * 100) + '%', background: g === 'a' ? BAR_A : BAR_B }} /></div>;
+            const num = <span className="ab-arm-num">{fmt(r[g])} 人</span>;
+            return <div className={'ab-arm is-' + g} key={g}>{g === 'a' ? <>{num}{bar}</> : <>{bar}{num}</>}</div>;
+          })}
+          <div className="ab-layer-label">{r.label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StrataNode({ exp, data }) {
+  const s = exp.strata;
+  if (!s || !s.field) return <div className="ab-node"><h3>不分層</h3></div>;
+  const sums = data.rows.map((r) => r.a + r.b), total = sums.reduce((a, b) => a + b, 0);
+  const colors = data.rows.map((r, i) => (i === data.rows.length - 1 ? OTHER_COLOR : LAYER_COLORS[i % LAYER_COLORS.length]));
+  let acc = 0;
+  const stops = total ? sums.map((n, i) => { const from = acc; acc += n / total * 100; return colors[i] + ' ' + from + '% ' + acc + '%'; }).join(', ') : 'var(--gox-card-border) 0 100%';
+  return (
+    <div className="ab-node">
+      <h3>依{AB.STRATA[s.field].label}分層</h3>
+      <div className="ab-donut-wrap">
+        <div className="ab-donut" style={{ background: 'conic-gradient(' + stops + ')' }} />
+        <ul className="ab-legend">
+          {data.rows.map((r, i) => (
+            <li key={r.label}><span className="ab-key" style={{ background: colors[i] }} /><span>{r.label}</span>
+              <strong>{total ? (sums[i] / total * 100).toLocaleString('zh-TW', { maximumFractionDigits: 1 }) + '%' : '—'}</strong></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function Page() {
+  const { message, modal } = AntApp.useApp();
+  const query = new URLSearchParams(location.search);
+  const [list, setList] = React.useState(AB.list());
+  const first = React.useMemo(() => (query.get('id') ? AB.get(query.get('id')) : AB.blank()), []);
+  const [exp, setExp] = React.useState(first);
+  const [saved, setSaved] = React.useState(first ? JSON.stringify(first) : '');
+  const [picker, setPicker] = React.useState(null);
+  const [endChoice, setEndChoice] = React.useState(null);
+
+  if (!exp) return <div className="gox-card"><div className="gox-card-body"><Empty description="找不到這個實驗" /></div></div>;
+
+  const set = (patch) => setExp((e) => ({ ...e, ...patch }));
+  const can = (k) => canEdit(exp, k);
+  const draft = exp.status === 'draft';
+  const live = exp.status === 'running' || exp.status === 'paused';
+  const dirty = JSON.stringify(exp) !== saved;
+  const data = draft ? AB.preview(exp, list) : AB.actual(exp);
+  const nonPartName = groupName(exp, exp.nonParticipant);
+
+  const persist = (next, msg) => {
+    const clean = { ...next };
+    delete clean.isNew;
+    AB.save(clean);
+    setList(AB.list());
+    setExp(clean);
+    setSaved(JSON.stringify(clean));
+    if (next.isNew) history.replaceState(null, '', location.pathname + '?id=' + clean.id);
+    if (msg) message.success(msg);
+  };
+
+  const problems = (forStart) => {
+    const p = [];
+    if (!exp.name.trim()) p.push('請填實驗名稱');
+    if (!forStart) return p;
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(exp.code || '')) p.push('程式代號只能用小寫英文、數字和連字號，例：direct-product-page');
+    const clash = list.find((e) => e.id !== exp.id && e.code === exp.code && (e.status === 'running' || e.status === 'paused'));
+    if (clash) p.push('程式代號 ' + exp.code + ' 正被「' + clash.name + '」使用（' + AB.STATUS[clash.status].text + '），要等它結束才能開始');
+    if (!exp.variantA.trim() || !exp.variantB.trim()) p.push('請填 A、B 兩組的版本名稱');
+    if (exp.location === '商品頁' && exp.scope.type === 'lines' && !exp.scope.lines.length) p.push('請選擇要測的產線');
+    if (exp.location === '商品頁' && exp.scope.type === 'products' && !exp.scope.products.length) p.push('請選擇要測的商品');
+    if (exp.audience === 'filter') {
+      if (!exp.conditions.length) p.push('請新增至少一項參加條件，或改選所有會員');
+      exp.conditions.forEach((c, i) => {
+        const empty = c.field === 'history' ? !(c.exps || []).length
+          : c.field === 'lineBought' ? !(c.lines || []).length || !c.days
+          : c.field === 'tier' ? !(c.value || []).length
+          : c.value == null || c.value === '' || (c.op === '介於' && (c.value2 == null || c.value2 === ''));
+        if (empty) p.push('第 ' + (i + 1) + ' 項參加條件還沒填完');
+        else if (c.op === '介於' && Number(c.value2) < Number(c.value)) p.push('第 ' + (i + 1) + ' 項參加條件的上限小於下限');
+      });
+    }
+    AB.strataErrors(exp.strata).forEach((e) => p.push(e));
+    if (exp.endDate && exp.endDate < AB.TODAY) p.push('預計結束日不能早於今天');
+    return p;
+  };
+  const guard = (forStart) => { const p = problems(forStart); if (p.length) { message.error(p[0]); return false; } return true; };
+
+  const saveDraft = () => { if (guard(false)) persist(exp, '草稿已儲存'); };
+  const start = () => {
+    if (!guard(true)) return;
+    modal.confirm({
+      title: '開始實驗', okText: '確認開始', cancelText: '取消', width: 480,
+      content: (
+        <div className="ab-stack">
+          <div>會員到達「{AB.scopeText(exp)}」時開始分組。開始後這些設定不能再改，要改請複製成新實驗：</div>
+          <div>{LOCKED_ON_START.join('、')}</div>
+        </div>
+      ),
+      onOk: () => {
+        const at = AB.now();
+        const rows = AB.layerNames(exp.strata).map((label) => ({ label, a: 0, b: 0 }));
+        persist({ ...exp, status: 'running', startedAt: AB.TODAY, reach: 0, ratioHistory: [{ from: AB.TODAY, shareA: exp.shareA, traffic: exp.traffic }],
+          actual: { unselected: 0, rows }, log: [{ at, who: 'Glen Wen', what: '開始實驗（A／B 比例 ' + exp.shareA + '／' + (100 - exp.shareA) + '）' }] }, '實驗已開始');
+      }
+    });
+  };
+  const saveLive = () => {
+    if (!guard(false)) return;
+    const before = JSON.parse(saved), at = AB.now(), log = [];
+    const labels = { name: '實驗名稱', variantA: 'A 組版本名稱', variantB: 'B 組版本名稱', owner: '需求提出人', endDate: '預計結束日' };
+    Object.keys(labels).forEach((k) => { if ((before[k] || '') !== (exp[k] || '')) log.push(labels[k] + ' ' + (before[k] || '未填') + ' 改為 ' + (exp[k] || '未填')); });
+    if (before.traffic !== exp.traffic) log.push('參與比例 ' + before.traffic + '% 改為 ' + exp.traffic + '%');
+    if (before.shareA !== exp.shareA) log.push('A／B 比例 ' + before.shareA + '／' + (100 - before.shareA) + ' 改為 ' + exp.shareA + '／' + (100 - exp.shareA));
+    if (JSON.stringify(before.strata) !== JSON.stringify(exp.strata)) log.push('調整各層 A 比例');
+    if ((before.notes || '') !== (exp.notes || '')) log.push('修改實驗筆記');
+    const ratioHistory = before.shareA !== exp.shareA || before.traffic !== exp.traffic
+      ? (exp.ratioHistory || []).concat([{ from: AB.TODAY, shareA: exp.shareA, traffic: exp.traffic }]) : exp.ratioHistory;
+    persist({ ...exp, ratioHistory, log: (exp.log || []).concat(log.map((what) => ({ at, who: 'Glen Wen', what }))) }, '已儲存');
+  };
+  const pause = () => modal.confirm({
+    title: '暫停實驗', okText: '確認暫停', cancelText: '取消',
+    content: '暫停後停止分組新會員，所有會員（包含已分組的）都看「' + nonPartName + '」，暫停期間的行為不計入結果。',
+    onOk: () => persist({ ...exp, status: 'paused', pausedAt: AB.TODAY,
+      log: exp.log.concat([{ at: AB.now(), who: 'Glen Wen', what: '暫停實驗。暫停期間所有會員看 ' + nonPartName }]) }, '實驗已暫停')
+  });
+  const resume = () => modal.confirm({
+    title: '恢復實驗', okText: '確認恢復', cancelText: '取消',
+    content: '已分組的會員回到原本的組別，新會員繼續分組。',
+    onOk: () => { const next = { ...exp, status: 'running', log: exp.log.concat([{ at: AB.now(), who: 'Glen Wen', what: '恢復實驗' }]) }; delete next.pausedAt; persist(next, '實驗已恢復'); }
+  });
+  const finish = () => {
+    if (!endChoice) return;
+    const v = endChoice.variant;
+    persist({ ...exp, status: 'ended', endedAt: AB.TODAY, endVariant: v,
+      log: exp.log.concat([{ at: AB.now(), who: 'Glen Wen', what: '結束實驗。結束後所有會員看 ' + groupName(exp, v) }]) }, '實驗已結束');
+    setEndChoice(null);
+  };
+  const copy = () => { const c = AB.copyOf(exp); AB.save({ ...c, isNew: undefined }); location.href = 'ab-experiment-edit(new).html?id=' + c.id; };
+  const removeDraft = () => modal.confirm({
+    title: '刪除草稿', okText: '刪除', okButtonProps: { danger: true }, cancelText: '取消', content: '刪除「' + (exp.name || exp.id) + '」這份草稿，刪除後無法復原。',
+    onOk: () => { AB.remove(exp.id); location.href = 'ab-experiment-list(new).html'; }
+  });
+  const exportCsv = () => {
+    const esc = (v) => { const t = String(v); return '"' + (/^[=+@-]/.test(t) ? "'" + t : t).replace(/"/g, '""') + '"'; };
+    const csv = '\uFEFF' + AB.exportRows(exp).map((r) => r.map(esc).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = exp.id + '-會員分組.csv';
+    document.body.append(a); a.click(); a.remove();
+  };
+
+  const setCondition = (i, c) => set({ conditions: exp.conditions.map((x, j) => (j === i ? c : x)) });
+  const mutexOptions = [...new Set(list.map((e) => e.mutex).filter(Boolean))].map((m) => ({ value: m }));
+  const caption = draft ? '依近 30 天登入的 ' + fmt(data.pool) + ' 位會員試算'
+    : '實際分組人數，統計到 ' + md(exp.endedAt || exp.pausedAt || AB.TODAY) + (exp.status === 'ended' ? ' 結束時' : exp.status === 'paused' ? ' 暫停時' : '');
+  const liveNote = live ? '只影響之後第一次進來的人，已分組的會員不會換組' : null;
+
+  const actions = {
+    draft: [<Button key="del" danger onClick={removeDraft}>刪除草稿</Button>,
+      <Button key="save" onClick={saveDraft}>儲存草稿</Button>,
+      <Button key="start" type="primary" onClick={start}>開始實驗</Button>],
+    running: [<Button key="exp" onClick={exportCsv}>匯出會員分組</Button>,
+      <Button key="copy" onClick={copy}>複製成新實驗</Button>,
+      <Button key="pause" onClick={pause}>暫停</Button>,
+      <Button key="end" danger onClick={() => setEndChoice({ variant: exp.nonParticipant })}>結束實驗</Button>,
+      <Button key="save" type="primary" disabled={!dirty} onClick={saveLive}>儲存變更</Button>],
+    paused: [<Button key="exp" onClick={exportCsv}>匯出會員分組</Button>,
+      <Button key="copy" onClick={copy}>複製成新實驗</Button>,
+      <Button key="end" danger onClick={() => setEndChoice({ variant: exp.nonParticipant })}>結束實驗</Button>,
+      <Button key="save" disabled={!dirty} onClick={saveLive}>儲存變更</Button>,
+      <Button key="resume" type="primary" onClick={resume}>恢復實驗</Button>],
+    ended: [<Button key="exp" onClick={exportCsv}>匯出會員分組</Button>,
+      <Button key="copy" onClick={copy}>複製成新實驗</Button>,
+      <Button key="save" type="primary" disabled={!dirty} onClick={saveLive}>儲存筆記</Button>]
+  }[exp.status];
+
+  return (
+    <>
+      <div className="ab-title-row">
+        <div className="ab-title">
+          <h2>{exp.isNew ? '新增 A/B 實驗' : '編輯 A/B 實驗'}</h2>
+          <Tag color={AB.STATUS[exp.status].color}>{AB.STATUS[exp.status].text}</Tag>
+          <span className="ab-id">{exp.id}</span>
+        </div>
+        <div className="ab-actions">{actions}</div>
+      </div>
+
+      {exp.status === 'paused'
+        ? <Alert className="ab-alert" type="warning" showIcon message={md(exp.pausedAt) + ' 暫停。所有會員目前看「' + nonPartName + '」，暫停期間的行為不計入結果。'} />
+        : null}
+      {exp.status === 'ended'
+        ? <Alert className="ab-alert" type="info" showIcon message={md(exp.endedAt) + ' 結束。所有會員目前看「' + groupName(exp, exp.endVariant) + '」，分組紀錄保留到 ' + plusMonths(exp.endedAt, 6) + '。'} />
+        : null}
+
+      <section className="gox-card">
+        <h3 className="gox-card-title">基本資料</h3>
+        <div className="gox-card-body">
+          <div className="ab-grid">
+            <F label="實驗名稱"><Input value={exp.name} onChange={(e) => set({ name: e.target.value })} disabled={!can('name')} placeholder="例：產地直送商品頁改版" /></F>
+            <F label="程式代號">
+              <Input value={exp.code} onChange={(e) => set({ code: e.target.value.trim() })} disabled={!can('code')} placeholder="工程提供，例：direct-product-page" />
+            </F>
+            <F label="需求提出人">
+              <AutoComplete value={exp.owner} options={AB.OWNERS.map((o) => ({ value: o }))} onChange={(v) => set({ owner: v })} disabled={!can('owner')} placeholder="誰要看這個結果" />
+            </F>
+            <F label="預計結束日" note={draft ? '到這天 23:59 自動結束，結束後所有會員看未參與者的版本' : null}>
+              <DatePicker value={exp.endDate ? dayjs(exp.endDate) : null} onChange={(d) => set({ endDate: d ? d.format('YYYY-MM-DD') : null })}
+                disabled={!can('endDate')} placeholder="未定" style={{ width: '100%' }} />
+            </F>
+            <F label="實驗筆記" full>
+              <Input.TextArea rows={4} value={exp.notes} onChange={(e) => set({ notes: e.target.value })} disabled={!can('notes')}
+                placeholder="想驗證的問題、主要指標、觀察期；結束後記下結論與決定" />
+            </F>
+          </div>
+        </div>
+      </section>
+
+      <section className="gox-card">
+        <h3 className="gox-card-title">測試位置與版本</h3>
+        <div className="gox-card-body">
+          <div className="ab-grid">
+            <F label="測試位置" full>
+              <div className="ab-inline ab-wrap">
+                <Select value={exp.location} options={opt(AB.LOCATIONS)} onChange={(v) => set({ location: v })} disabled={!can('location')} style={{ width: 160, flex: 'none' }} />
+                {exp.location === '商品頁'
+                  ? <Radio.Group value={exp.scope.type} onChange={(e) => set({ scope: { ...exp.scope, type: e.target.value } })} disabled={!can('scope')}
+                      options={[{ value: 'all', label: '全部商品' }, { value: 'lines', label: '指定產線' }, { value: 'products', label: '指定商品' }]} />
+                  : null}
+              </div>
+              {exp.location === '商品頁' && exp.scope.type === 'lines'
+                ? <Select mode="multiple" value={exp.scope.lines} options={opt(AB.LINES)} onChange={(v) => set({ scope: { ...exp.scope, lines: v } })} disabled={!can('scope')} placeholder="選擇產線" />
+                : null}
+              {exp.location === '商品頁' && exp.scope.type === 'products'
+                ? <Select mode="multiple" showSearch optionFilterProp="label" value={exp.scope.products} onChange={(v) => set({ scope: { ...exp.scope, products: v } })} disabled={!can('scope')}
+                    placeholder="搜尋商品名稱或編號" options={AB.PRODUCTS.map((p) => ({ value: String(p[0]), label: p[1] + '（' + p[0] + '）' }))} maxTagCount="responsive" />
+                : null}
+            </F>
+            <F label="A 組・對照版"><Input value={exp.variantA} onChange={(e) => set({ variantA: e.target.value })} disabled={!can('variantA')} placeholder="版本名稱，例：舊版商品頁" /></F>
+            <F label="B 組・測試版"><Input value={exp.variantB} onChange={(e) => set({ variantB: e.target.value })} disabled={!can('variantB')} placeholder="版本名稱，例：新版商品頁" /></F>
+            <F label="未參與者看哪一版" full note="未登入、不符參加條件、沒抽中的會員看這一版，行為不計入結果">
+              <Radio.Group value={exp.nonParticipant} onChange={(e) => set({ nonParticipant: e.target.value })} disabled={!can('nonParticipant')}
+                options={['A', 'B'].map((g) => ({ value: g, label: groupName(exp, g) }))} />
+            </F>
+            <F label="同一次造訪" full note={'一次造訪是從進站到連續 30 分鐘沒有動作為止。' + (exp.visitKeep
+                ? '進站時沒登入、中途才登入的會員，這次造訪都看「' + nonPartName + '」，下次造訪才分組'
+                : '中途登入的會員，下一次到達測試位置就分組，可能從「' + nonPartName + '」換成另一版')}>
+              <Radio.Group value={exp.visitKeep ? 'keep' : 'switch'} onChange={(ev) => set({ visitKeep: ev.target.value === 'keep' })} disabled={!can('visitKeep')}
+                options={[{ value: 'switch', label: '中途登入就分組' }, { value: 'keep', label: '整次造訪維持同一版' }]} />
+            </F>
+          </div>
+        </div>
+      </section>
+
+      <section className="gox-card">
+        <h3 className="gox-card-title">A/B 分配</h3>
+        <div className="ab-flow">
+          <p className="ab-flow-caption">{caption}</p>
+
+          <div className="ab-row">
+            <div className="ab-stage">
+              <div className="ab-node"><div className="ab-node-head"><h3>符合參加條件</h3><Count n={data.eligible} /></div></div>
+              <span className="ab-arrow" />
+            </div>
+            <div className="ab-settings">
+              <div className="ab-settings-head">
+                <h4>參加條件</h4>
+                {exp.audience === 'filter' && can('conditions')
+                  ? <Button type="link" size="small" onClick={() => set({ conditions: exp.conditions.concat([defaultCondition('tenure')]) })}>＋ 新增條件</Button>
+                  : null}
+              </div>
+              <div className="ab-inline" style={{ flexWrap: 'wrap' }}>
+                <Radio.Group value={exp.audience} onChange={(e) => set({ audience: e.target.value })} disabled={!can('conditions')}
+                  options={[{ value: 'all', label: '所有會員' }, { value: 'filter', label: '依條件篩選' }]} />
+                {exp.audience === 'filter'
+                  ? <Segmented size="small" value={exp.match} onChange={(v) => set({ match: v })} disabled={!can('conditions')}
+                      options={[{ value: 'all', label: '全部符合' }, { value: 'any', label: '任一符合' }]} />
+                  : null}
+              </div>
+              {exp.audience === 'filter' ? (
+                <div className="ab-cond-list">
+                  {exp.conditions.map((c, i) => (
+                    <ConditionRow key={i} c={c} list={list} disabled={!can('conditions')}
+                      onChange={(n) => setCondition(i, n)} onRemove={() => set({ conditions: exp.conditions.filter((_, j) => j !== i) })}
+                      onPick={() => setPicker(i)} />
+                  ))}
+                  {exp.conditions.some((c) => c.field === 'history')
+                    ? <div className="ab-note">曾在所選實驗看到指定組別的會員一律排除，再套用其他條件</div> : null}
+                </div>
+              ) : null}
+              <h4 className="ab-sub-head">互斥群組</h4>
+              <AutoComplete value={exp.mutex} options={mutexOptions} onChange={(v) => set({ mutex: v })} disabled={!can('mutex')} placeholder="不設" style={{ maxWidth: 352 }} />
+              <div className="ab-note">同一群組的實驗，一位會員只會分到其中一個</div>
+            </div>
+          </div>
+
+          <div className="ab-row">
+            <div className="ab-stage">
+              <div className="ab-node">
+                <div className="ab-node-head"><h3>抽出參與會員</h3><Count n={data.enrolled} /></div>
+                <Slider min={1} max={100} value={exp.traffic} onChange={(v) => set({ traffic: v })} disabled={!can('traffic')} tooltip={{ open: false }} />
+                {data.unselected ? <div className="ab-note">未抽中 {fmt(data.unselected)} 人，看未參與者的版本</div> : null}
+              </div>
+              <span className="ab-arrow" />
+            </div>
+            <div className="ab-settings">
+              <h4>參與比例</h4>
+              <InputNumber min={1} max={100} precision={0} value={exp.traffic} onChange={(v) => set({ traffic: v || 1 })} disabled={!can('traffic')} addonAfter="%" style={{ width: 128 }} />
+              {liveNote ? <div className="ab-note">{liveNote}</div> : null}
+            </div>
+          </div>
+
+          <div className="ab-row">
+            <div className="ab-stage">
+              <StrataNode exp={exp} data={data} />
+              <span className="ab-arrow" />
+            </div>
+            <div className="ab-settings">
+              <StrataEditor exp={exp} set={set} lockRange={!can('strata')} lockShare={!can('layerShare')} />
+            </div>
+          </div>
+
+          <div className="ab-row is-result">
+            <div className="ab-stage"><Mirror exp={exp} data={data} /></div>
+            <div className="ab-settings">
+              <h4>A/B 比例</h4>
+              <div className="ab-ratio">
+                <span>A</span><InputNumber min={1} max={99} precision={0} value={exp.shareA} onChange={(v) => set({ shareA: v || 1 })} disabled={!can('shareA')} addonAfter="%" style={{ width: 112 }} />
+                <span>B {100 - exp.shareA} %</span>
+              </div>
+              {liveNote ? <div className="ab-note">{liveNote}</div> : null}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {!draft ? (
+        <section className="gox-card">
+          <h3 className="gox-card-title">設定異動紀錄</h3>
+          <Table size="small" rowKey={(r, i) => r.at + i} pagination={false} dataSource={[...(exp.log || [])].reverse()}
+            columns={[{ title: '時間', dataIndex: 'at', width: 160 }, { title: '操作人', dataIndex: 'who', width: 120 }, { title: '內容', dataIndex: 'what' }]} />
+        </section>
+      ) : null}
+
+      <HistoryPicker open={picker != null} list={list} selfId={exp.id}
+        selected={picker != null && exp.conditions[picker] ? exp.conditions[picker].exps : []}
+        onClose={() => setPicker(null)}
+        onApply={(ids) => { setCondition(picker, { ...exp.conditions[picker], exps: ids }); setPicker(null); }} />
+
+      <Modal title="結束實驗" open={!!endChoice} onCancel={() => setEndChoice(null)} onOk={finish} okText="確認結束" okButtonProps={{ danger: true }} cancelText="取消">
+        {endChoice ? (
+          <div className="ab-stack">
+            <div>結束後停止分組新會員，不能恢復。所有會員改看：</div>
+            <Radio.Group value={endChoice.variant} onChange={(e) => setEndChoice({ variant: e.target.value })}
+              options={['A', 'B'].map((g) => ({ value: g, label: groupName(exp, g) }))} style={{ display: 'grid', gap: 8 }} />
+            <div className="ab-note">分組紀錄保留到 {plusMonths(AB.TODAY, 6)}，觀察期內的指標照常計算</div>
+          </div>
+        ) : null}
+      </Modal>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('gox-app')).render(
+  <ConfigProvider theme={theme} button={{ autoInsertSpace: false }}><AntApp><Page /></AntApp></ConfigProvider>
+);
+</script>

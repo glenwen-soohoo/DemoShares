@@ -1,0 +1,126 @@
+<!--
+  DemoShares 交接對照 | A/B 實驗列表
+  全新頁面：正式站無對應（新建）。入口掛在 GoX 網頁管理（/GoX/Setting/Index），權限沿用網頁管理 fun_id 3036
+  這次要動的檔（改既有 1 支 ／ 新建 2 項）：
+    [改既有] fruit_web HuashanCRM/Areas/GoX/Views/Setting/Index.cshtml   「營運工具」欄加一個「A/B 實驗」連結                 ⚠ 放哪一欄待定
+    [新建]   GoX A/B 實驗列表頁（路由、view）                               ⚠ 待工程定案：Razor 殼＋react-component-export 島，或純 Razor
+    [新建]   列表查詢 API：實驗登錄（規格表一）＋各組人數從分群結果表（表五）彙總   ⚠ 待工程定案
+  可以參考的既有寫法：
+    [只參考] fruit_web HuashanCRM/Areas/GoX/Controllers/SearchHealthController.cs   沿用 fun_id 3036 不另建權限列的寫法
+  規格：D:\Obsidian\GreenBox\02_一般需求\202612_AB測試基礎建設\A_基建開發（給工程、IT PM）\後台畫面規格.md
+             D:\Obsidian\GreenBox\02_一般需求\202612_AB測試基礎建設\A_基建開發（給工程、IT PM）\分群規則規格.md（規則）
+-->
+<style>
+  .ab-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+  .ab-head h2 { margin:0; font-size:18px; }
+  .ab-head .ab-actions { display:flex; gap:8px; }
+  .ab-filters { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .ab-cell { display:grid; gap:2px; }
+  .ab-sub { font-size:12px; color:var(--gox-text-muted); }
+  .ab-mutex-warn { font-size:12px; color:#ad6800; }
+  .ab-num { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .ab-dev { position:fixed; left:16px; bottom:16px; z-index:1000; display:flex; align-items:center; gap:8px; padding:8px 12px; background:#32323a; color:#fff; border-radius:var(--gox-radius-lg); font-size:12px; }
+  .ab-dev button { border:1px solid #666; background:transparent; color:#fff; border-radius:var(--gox-radius); padding:2px 8px; cursor:pointer; font-family:inherit; font-size:12px; }
+</style>
+
+<div id="gox-app"></div>
+<div class="ab-dev">示範資料 <button type="button" onclick="AB.reset(); location.reload()">重設</button></div>
+
+<script type="text/babel">
+const { ConfigProvider, App: AntApp, Table, Button, Input, Select, Tag } = antd;
+const theme = {
+  token: { colorPrimary: '#4ba83b', colorError: '#dc4e43', colorInfo: '#2c98f0', colorSuccess: '#52c41a', colorWarning: '#fbbf24',
+    borderRadius: 4, fontFamily: "'Noto Sans TC', 'Microsoft JhengHei', '微軟正黑體', sans-serif", fontSize: 14 }
+};
+const ORDER = { running: 0, paused: 1, draft: 2, ended: 3 };
+const md = (s) => (s ? Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10)) : '');
+const editUrl = (id) => 'ab-experiment-edit(new).html?id=' + id;
+
+function period(e) {
+  if (e.status === 'draft') return e.endDate ? '預計 ' + md(e.endDate) + ' 結束' : '未開始';
+  if (e.status === 'ended') return md(e.startedAt) + '–' + md(e.endedAt);
+  if (e.status === 'paused') return md(e.startedAt) + ' 起，' + md(e.pausedAt) + ' 暫停';
+  return md(e.startedAt) + ' 起' + (e.endDate ? '，預計 ' + md(e.endDate) + ' 結束' : '');
+}
+
+function Page() {
+  const list = AB.list();
+  const [status, setStatus] = React.useState('');
+  const [owner, setOwner] = React.useState('');
+  const [keyword, setKeyword] = React.useState('');
+  const owners = [...new Set(list.map((e) => e.owner).filter(Boolean))];
+
+  // 同一互斥群組裡同時在跑的實驗
+  const liveByGroup = {};
+  list.filter((e) => e.mutex && (e.status === 'running' || e.status === 'paused')).forEach((e) => { (liveByGroup[e.mutex] = liveByGroup[e.mutex] || []).push(e); });
+
+  const rows = list
+    .filter((e) => !status || e.status === status)
+    .filter((e) => !owner || e.owner === owner)
+    .filter((e) => !keyword || (e.name + e.id).toLowerCase().includes(keyword.toLowerCase()))
+    .sort((a, b) => ORDER[a.status] - ORDER[b.status] || b.id.localeCompare(a.id));
+
+  const columns = [
+    { title: '狀態', key: 'status', width: 168, render: (_, e) => (
+      <div className="ab-cell"><span><Tag color={AB.STATUS[e.status].color}>{AB.STATUS[e.status].text}</Tag></span><span className="ab-sub">{period(e)}</span></div>
+    ) },
+    { title: '實驗', key: 'name', width: 220, render: (_, e) => (
+      <div className="ab-cell"><span>{e.name || '（未命名）'}</span><span className="ab-sub">{e.id}・{e.owner || '未填提出人'}</span></div>
+    ) },
+    { title: '測試位置', key: 'loc', width: 136, render: (_, e) => AB.scopeText(e) },
+    { title: '參加條件', key: 'aud', render: (_, e) => AB.audienceText(e, list) },
+    { title: '分配', key: 'alloc', width: 176, render: (_, e) => AB.allocationText(e) },
+    { title: '互斥群組', key: 'mutex', width: 144, render: (_, e) => {
+      if (!e.mutex) return <span className="ab-sub">不設</span>;
+      const others = (liveByGroup[e.mutex] || []).filter((x) => x.id !== e.id);
+      const live = e.status === 'running' || e.status === 'paused';
+      return (
+        <div className="ab-cell">
+          <span><Tag>{e.mutex}</Tag></span>
+          {live && others.length ? <span className="ab-mutex-warn">與 {others.map((x) => x.id).join('、')} 互斥</span> : null}
+        </div>
+      );
+    } },
+    { title: '各組人數', key: 'count', width: 136, render: (_, e) => {
+      if (e.status === 'draft' || !e.actual) return <span className="ab-sub">未開始</span>;
+      const a = AB.actual(e), A = a.rows.reduce((s, r) => s + r.a, 0), B = a.rows.reduce((s, r) => s + r.b, 0);
+      return (
+        <div className="ab-cell ab-num">
+          <span>A {AB.fmt(A)}・B {AB.fmt(B)}</span>
+          {a.unselected ? <span className="ab-sub">未抽中 {AB.fmt(a.unselected)}</span> : null}
+        </div>
+      );
+    } },
+    { title: '操作', key: 'edit', width: 80, fixed: 'right', render: (_, e) => <Button size="small" href={editUrl(e.id)}>編輯</Button> }
+  ];
+
+  return (
+    <>
+      <div className="ab-head">
+        <h2>A/B 實驗</h2>
+        <div className="ab-actions">
+          <Button href="ab-member-lookup(new).html">會員查詢</Button>
+          <Button type="primary" href="ab-experiment-edit(new).html">新增實驗</Button>
+        </div>
+      </div>
+      <div className="gox-card">
+        <div className="gox-card-body">
+          <div className="ab-filters">
+            <Select value={status} onChange={setStatus} style={{ width: 128 }}
+              options={[{ value: '', label: '全部狀態' }].concat(Object.keys(AB.STATUS).map((k) => ({ value: k, label: AB.STATUS[k].text })))} />
+            <Select value={owner} onChange={setOwner} style={{ width: 144 }}
+              options={[{ value: '', label: '全部提出人' }].concat(owners.map((o) => ({ value: o, label: o })))} />
+            <Input.Search allowClear placeholder="搜尋實驗名稱或代號" onSearch={setKeyword} onChange={(e) => !e.target.value && setKeyword('')} style={{ width: 240 }} />
+          </div>
+          <Table rowKey="id" size="middle" columns={columns} dataSource={rows} pagination={false} scroll={{ x: 1260 }}
+            locale={{ emptyText: '沒有符合的實驗' }} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('gox-app')).render(
+  <ConfigProvider theme={theme} button={{ autoInsertSpace: false }}><AntApp><Page /></AntApp></ConfigProvider>
+);
+</script>
