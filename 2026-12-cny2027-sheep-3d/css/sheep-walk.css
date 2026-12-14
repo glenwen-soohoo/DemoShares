@@ -146,8 +146,9 @@ html:not(.sheep-ready) .sheep-cue{ opacity:0; }
 
 /* ── 新增：本次需求。頁尾 ── */
 .site-foot{ padding:32px 16px 40px; background:var(--red-d); color:#fff; text-align:center; }
-.foot-logo{ display:inline-block; padding:8px 16px; border-radius:9999px; background:var(--paper); }
-.foot-logo img{ display:block; width:auto; height:32px; }
+.foot-logo{ display:inline-flex; align-items:center; gap:8px; }
+.foot-logo img{ display:block; width:auto; height:40px; }
+.foot-logo img + img{ height:37px; }          /* 字比圖案矮一點，跟官網 logo 的比例一樣 */
 .foot-links{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px 24px; margin:16px 0 0; }
 .foot-links a{ color:#fff; font-weight:700; text-decoration:none; }
 .foot-links a:hover{ text-decoration:underline; }
