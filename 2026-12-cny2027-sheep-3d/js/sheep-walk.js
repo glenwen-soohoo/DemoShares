@@ -23,7 +23,7 @@ const photoModal = document.querySelector('#photo-modal');                // 拍
 const photoImg = document.querySelector('#photo-img');
 const photoShare = document.querySelector('#photo-share');               // 唯一的分享按鈕：怎麼分享依裝置決定
 const photoPerk = document.querySelector('#photo-perk');                 // 登入的人才看得到的那句好處
-const photoDone = document.querySelector('#photo-done');                 // 複製好照片之後的那一句
+const photoDone = document.querySelector('#photo-done');                 // 下載好照片之後的那一句
 
 if (sheep && sheep.walk && stage) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -181,26 +181,20 @@ if (sheep && sheep.walk && stage) {
   const photo = { url: null, file: null, busy: false, how: 'save' };
   const guest = () => window.CNY_GUEST;                          // 登入狀態與邀請碼（js/ldp-guest.js）
 
-  // 分享按鈕只有一個，做法依裝置決定，客人不用自己先存圖再轉：
-  //   share：能分享檔案（多數手機）就叫出分享選單，LINE、IG、FB 都在裡面，照片和文字一起送
+  // 照片下面只有一顆按鈕，做法依裝置決定：
+  //   save ：電腦（滑鼠操作的裝置）一律直接下載。電腦上的分享選單、複製到剪貼簿都不直覺，下載最好懂
+  //   share：手機能分享檔案就叫出分享選單，LINE、IG、FB 都在裡面，照片和文字一起送
   //   line ：在 LINE 裡打開、又不能分享檔案，就開 LINE 的分享（只能帶文字與連結，照片上的 QR code 不會跟著去）
-  //   copy ：電腦。把照片複製起來，到 LINE、FB 的聊天室貼上就送出
-  //   save ：上面都不行（少數舊瀏覽器）才下載
-  const SHARE_LABEL = { share: '分享給朋友', line: '分享到 LINE', copy: '複製照片去分享', save: '下載圖片' };
+  //   都不行的手機（少數舊瀏覽器）也是下載
+  // 下載的照片下方印著 QR code，登入的人那個 QR code 帶自己的邀請碼，所以下載後自己轉傳一樣算邀請
+  const SHARE_LABEL = { share: '分享給朋友', line: '分享到 LINE', save: '下載圖片' };
+  const isDesktop = window.matchMedia('(hover: hover) and (pointer: fine)');
   const shareHow = (file) => {
+    if (isDesktop.matches) return 'save';
     if (navigator.canShare && navigator.canShare({ files: [file] })) return 'share';
     if (/\bLine\//i.test(navigator.userAgent)) return 'line';
-    if (navigator.clipboard && window.ClipboardItem && window.isSecureContext) return 'copy';
     return 'save';
   };
-  // 剪貼簿只收 PNG：照片是 JPEG，複製前轉一次
-  const toPng = (url) => loadImage(url).then((im) => {
-    const c = document.createElement('canvas');
-    c.width = im.naturalWidth;
-    c.height = im.naturalHeight;
-    c.getContext('2d').drawImage(im, 0, 0);
-    return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
-  });
   const saveFile = () => {
     const a = document.createElement('a');
     a.href = photo.url;
@@ -208,6 +202,7 @@ if (sheep && sheep.walk && stage) {
     document.body.appendChild(a);
     a.click();
     a.remove();
+    if (photoDone) { photoDone.textContent = '照片存好了，傳給朋友，掃照片上的 QR code 就能來玩'; photoDone.hidden = false; }
   };
   // 分享出去的文字：有登入（連結帶邀請碼）就多講一句註冊各拿券
   const shareText = (link) => (guest() && guest().loggedIn()
@@ -331,15 +326,6 @@ if (sheep && sheep.walk && stage) {
         navigator.share({ files: [photo.file], text, title: '羊年行大運' }).catch(() => { /* 使用者取消分享 */ });
       } else if (photo.how === 'line') {
         location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text);   // LINE 的分享只能帶文字：照片的 QR code 在圖上，連結在文字裡
-      } else if (photo.how === 'copy') {
-        // ClipboardItem 直接收 Promise：Safari 要求在點擊當下就呼叫 write，不能等轉檔完才呼叫
-        navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(photo.url) })]).then(() => {
-          if (photoDone) { photoDone.textContent = '照片複製好了，到 LINE 或 FB 聊天室貼上就能分享'; photoDone.hidden = false; }
-        }, () => {
-          photo.how = 'save';                                     // 瀏覽器不讓複製：改成下載，按鈕字跟著換
-          photoShare.textContent = SHARE_LABEL.save;
-          saveFile();
-        });
       } else {
         saveFile();
       }

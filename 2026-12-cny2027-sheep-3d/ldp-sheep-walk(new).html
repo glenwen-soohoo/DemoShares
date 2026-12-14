@@ -67,7 +67,7 @@
   <script src="js/ldp-extra.js?v=20261211u" defer></script>
   <!-- 新增：本次需求。立體綿羊本體，以及「站哪、多大、帶路、剃毛」的控制。
        不直接放 sheep.js：先等主視覺底圖載完再載羊，主視覺才不會被羊拖慢（js/sheep-boot.js） -->
-  <script type="module" src="js/sheep-boot.js?v=20261214g"></script>
+  <script type="module" src="js/sheep-boot.js?v=20261214h"></script>
 </head>
 <body>
 
@@ -262,7 +262,7 @@
     <button class="modal-x" id="photo-x" type="button" aria-label="關閉">×</button>
     <h3 class="photo-title" id="photo-title">拍好了</h3>
     <img class="photo-img" id="photo-img" alt="小羊站在新春拍照牆前面">
-    <!-- 只有一個按鈕，依裝置決定怎麼分享：能分享檔案就叫出分享選單、LINE 裡面開 LINE 分享、其他（電腦）把照片複製起來，到聊天室貼上就送出（js/sheep-walk.js） -->
+    <!-- 只有一個按鈕，依裝置決定怎麼分享：能分享檔案就叫出分享選單、LINE 裡面開 LINE 分享、電腦一律直接下載（js/sheep-walk.js） -->
     <p class="photo-perk" id="photo-perk" hidden>分享出去，朋友註冊<b>你們各得一張折價券</b></p>
     <div class="photo-acts">
       <button class="btn btn-gold" id="photo-share" type="button">分享給朋友</button>
