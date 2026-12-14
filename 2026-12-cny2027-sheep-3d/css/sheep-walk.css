@@ -11,6 +11,10 @@
   pointer-events:none;
 }
 .sheep-walk canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+/* 羊第一次站好位置才淡入：沒站好之前不露出來，不會先閃一下再跳到該站的地方（js/sheep-walk.js 加 is-ready） */
+.sheep-walk{ opacity:0; transition:opacity .4s ease-out; }
+.sheep-walk.is-ready{ opacity:1; }
+@media (prefers-reduced-motion: reduce){ .sheep-walk{ transition:none; } }
 
 .sheep-spot{ position:relative; margin:0 auto; }
 
@@ -64,7 +68,7 @@
 .photo-acts{ display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-top:16px; }
 .photo-acts .btn{ padding:12px 24px; font-size:16px; }
 .photo-acts [hidden]{ display:none; }
-.photo-acts .photo-line{ background:#06c755; color:#fff; }   /* LINE 的品牌綠。按鈕先放著，還沒接功能 */
+.photo-perk{ margin:12px 0 0; color:var(--red-d); font-size:14px; font-weight:700; }   /* 只有登入的人看得到 */
 
 /* 標題在上、羊在下的排法：視窗夠高時頭上多留一點，hero 高一些 */
 @media (min-width:601px) and (max-width:1039px) and (min-height:900px){
@@ -103,3 +107,45 @@
   .wall-ctrl .wall-mode{ font-size:17px; letter-spacing:0; }
   .wall-panel{ min-height:136px; }   /* 手機上姿勢排成兩排 */
 }
+
+/* ── 新增：本次需求。熟客、新客同一頁（js/ldp-guest.js） ──
+   第一次來的人最容易漏看的幾句，做成看得見的形狀：品牌是一塊白底標籤、邀請是一張像券的卡、拉霸的重點一句放大、註冊是一顆按鈕。 */
+.hero-brand{
+  display:inline-flex; align-items:center; gap:12px; margin:0 0 8px; padding:4px 20px 4px 12px; border-radius:9999px;
+  background:var(--paper); color:var(--red-d); font-weight:700; font-size:clamp(13px, 3.4vw, 16px);
+}
+.hero-brand img{ display:block; width:auto; height:clamp(32px, 8vw, 40px); }
+.hero-brand span{ padding-left:12px; border-left:2px solid var(--gold); white-space:nowrap; }
+@media (max-width:400px){ .hero-brand{ gap:8px; padding:4px 16px 4px 8px; } .hero-brand span{ padding-left:8px; } }
+.hero-invite{
+  display:flex; flex-direction:column; align-items:center; gap:4px; margin:16px auto 0; padding:12px 24px; width:max-content; max-width:100%;
+  border:2px dashed var(--red); border-radius:8px; background:var(--paper); box-shadow:0 0 0 4px var(--gold);
+  color:var(--red-d); font-weight:900; font-size:clamp(16px, 4.4vw, 20px);
+}
+.hero-invite span{ font-size:.75em; font-weight:700; color:var(--red); }
+.hero-invite[hidden], .slot-guest[hidden], .photo-perk[hidden], .photo-done[hidden]{ display:none; }
+.photo-done{ margin:12px 0 0; color:var(--red-d); font-size:15px; font-weight:700; }
+.sec-lead .lead-key{ display:block; margin-bottom:4px; color:var(--red-d); font-size:clamp(18px, 4.8vw, 22px); }
+.slot-guest-wrap{ margin:12px 0 0; }
+.slot-guest{
+  padding:8px 20px; border:2px solid var(--red); border-radius:9999px; background:var(--red); color:#fff;
+  font-size:15px; font-weight:700; cursor:pointer;
+}
+.slot-guest::after{ content:" ›"; }
+.photo-perk{
+  margin:12px auto 0; padding:8px 16px; width:max-content; max-width:100%;
+  border:2px dashed var(--red); border-radius:8px; background:#fdebd0; color:var(--red-d); font-size:15px;
+}
+.photo-perk b{ margin-left:4px; color:var(--red); }
+
+/* ── 新增：本次需求。羊還沒出場前，hero 的「點我三下」先不出現，不然會指著空位 ── */
+html:not(.sheep-ready) .sheep-cue{ opacity:0; }
+
+/* ── 新增：本次需求。頁尾 ── */
+.site-foot{ padding:32px 16px 40px; background:var(--red-d); color:#fff; text-align:center; }
+.foot-logo{ display:inline-block; padding:8px 16px; border-radius:9999px; background:var(--paper); }
+.foot-logo img{ display:block; width:auto; height:32px; }
+.foot-links{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px 24px; margin:16px 0 0; }
+.foot-links a{ color:#fff; font-weight:700; text-decoration:none; }
+.foot-links a:hover{ text-decoration:underline; }
+.foot-copy{ margin:16px 0 0; font-size:13px; opacity:.8; }

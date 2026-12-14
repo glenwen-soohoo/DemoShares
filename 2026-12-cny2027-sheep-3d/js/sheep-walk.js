@@ -4,8 +4,9 @@
 //   2. 走道   ：離開 hero 後貼在視窗下緣，頁面捲動時左右來回走；往回捲照原路走回去。
 //               整頁捲完固定走 CROSSINGS 趟。捲得比牠走得快時，牠照自己的速度走、整趟整趟略過；
 //               捲動一停，剩下的路不補，直接走去該站的位置。
-//   3. 拍照牆 ：#sheep-shear 進到畫面時走進去站在牆前面。底下三個大按鈕切模式：
-//               剃羊毛（轉回正側面、拿出電剪）、擺 Pose（慢慢擺好一個姿勢維持著給人拍）、轉向（按住拖著轉）；另有「拍照分享」。
+//   3. 拍照牆 ：#sheep-shear 進到畫面時走進去站在牆前面。底下兩個大按鈕切模式：
+//               剃羊毛（轉回正側面、拿出電剪）、擺 Pose（慢慢擺好一個姿勢維持著給人拍，按住小羊左右拖可以轉方向）；
+//               另有「拍照分享」：照片下面接一條無毒農資訊與 QR code，彈窗只有一個分享按鈕。
 // 三個位置之間用兩個比重銜接（離開 hero 多少、進拍照牆多少），羊的位置與大小是三者照比重混出來的，
 // 所以不管是慢慢捲、點導覽列跳過去、還是往回捲，羊都會自己走到該在的地方。
 // 羊多大在 css/sheep-walk.css 各處的 --sheep-size 改，這裡不用動。
@@ -20,11 +21,15 @@ const wallPoseBtns = [...document.querySelectorAll('[data-pose]')];       // 擺
 const wallShareBtn = document.querySelector('#wall-share');               // 拍照分享
 const photoModal = document.querySelector('#photo-modal');                // 拍好的照片（彈窗）
 const photoImg = document.querySelector('#photo-img');
-const photoSave = document.querySelector('#photo-save');
-const photoShare = document.querySelector('#photo-share');
+const photoShare = document.querySelector('#photo-share');               // 唯一的分享按鈕：怎麼分享依裝置決定
+const photoPerk = document.querySelector('#photo-perk');                 // 登入的人才看得到的那句好處
+const photoDone = document.querySelector('#photo-done');                 // 複製好照片之後的那一句
 
 if (sheep && sheep.walk && stage) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // 羊出場：畫布淡入，hero 的「點我三下」也這時才出現
+  const showSheep = () => { stage.classList.add('is-ready'); document.documentElement.classList.add('sheep-ready'); };
+  setTimeout(showSheep, 3000);                                  // 保險：不管什麼原因三秒內沒站好，也要讓羊露出來
 
   const EDGE = 8;              // 走道上，羊離視窗左右邊緣最少留多少（px）
   const CROSSINGS = 3;         // 從 hero 捲到拍照牆露出來為止，羊在左右兩邊之間走幾趟（單程）。掉頭次數就是這個數字
@@ -170,12 +175,103 @@ if (sheep && sheep.walk && stage) {
   }
   if (regrowBtn) regrowBtn.addEventListener('click', () => sheep.regrow());
 
-  // ---------- 拍照分享：把拍照牆那一格（背景圖加羊）合成一張圖，開彈窗給人下載或分享 ----------
+  // ---------- 拍照分享：把拍照牆那一格（背景圖加羊）合成一張圖，下面接無毒農資訊，開彈窗給人分享 ----------
   // 背景圖用寫死的完整路徑載：活動頁系統會把圖搬到 CDN，路徑不能用程式拼。
   const narrowWall = window.matchMedia('(max-width:600px)');     // 跟 css/ldp-art.css 換手機版背景的寬度一致
-  const photo = { url: null, file: null, busy: false };
-  const loadImage = (src) => new Promise((resolve, reject) => {
+  const photo = { url: null, file: null, busy: false, how: 'save' };
+  const guest = () => window.CNY_GUEST;                          // 登入狀態與邀請碼（js/ldp-guest.js）
+
+  // 分享按鈕只有一個，做法依裝置決定，客人不用自己先存圖再轉：
+  //   share：能分享檔案（多數手機）就叫出分享選單，LINE、IG、FB 都在裡面，照片和文字一起送
+  //   line ：在 LINE 裡打開、又不能分享檔案，就開 LINE 的分享（只能帶文字與連結，照片上的 QR code 不會跟著去）
+  //   copy ：電腦。把照片複製起來，到 LINE、FB 的聊天室貼上就送出
+  //   save ：上面都不行（少數舊瀏覽器）才下載
+  const SHARE_LABEL = { share: '分享給朋友', line: '分享到 LINE', copy: '複製照片去分享', save: '下載圖片' };
+  const shareHow = (file) => {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) return 'share';
+    if (/\bLine\//i.test(navigator.userAgent)) return 'line';
+    if (navigator.clipboard && window.ClipboardItem && window.isSecureContext) return 'copy';
+    return 'save';
+  };
+  // 剪貼簿只收 PNG：照片是 JPEG，複製前轉一次
+  const toPng = (url) => loadImage(url).then((im) => {
+    const c = document.createElement('canvas');
+    c.width = im.naturalWidth;
+    c.height = im.naturalHeight;
+    c.getContext('2d').drawImage(im, 0, 0);
+    return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
+  });
+  const saveFile = () => {
+    const a = document.createElement('a');
+    a.href = photo.url;
+    a.download = '羊年行大運-拍照牆.jpg';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+  // 分享出去的文字：有登入（連結帶邀請碼）就多講一句註冊各拿券
+  const shareText = (link) => (guest() && guest().loggedIn()
+    ? '我跟小羊拍了一張新年照，你也來玩！用我的連結註冊，我們各拿一張折價券 '
+    : '我跟小羊拍了一張新年照，你也來玩！無毒農羊年活動，天天拉霸搶折價券 ') + link;
+
+  // 照片下面接一條無毒農的資訊：照片被轉傳、文字掉了，看到圖的人還找得到我們。
+  // 左邊品牌與活動，右邊 QR code（連到活動頁，有登入就帶邀請碼）
+  const LOGO_URL = 'https://fruitbox.blob.core.windows.net/pagematerials/shared/2022_logo.svg';   // 跟主視覺同一個 logo
+  const withBrandBand = (photoCanvas, link, QrCode, Ecc, logo) => {
+    const W = photoCanvas.width;
+    const bandH = Math.round(W * 0.2);
+    const pad = Math.round(bandH * 0.14);
+    const out = document.createElement('canvas');
+    out.width = W;
+    out.height = photoCanvas.height + bandH;
+    const ctx = out.getContext('2d');
+    ctx.drawImage(photoCanvas, 0, 0);
+    const css = getComputedStyle(document.documentElement);
+    const color = (name, def) => (css.getPropertyValue(name).trim() || def);
+    const y0 = photoCanvas.height;
+    ctx.fillStyle = color('--paper', '#fffdf7');
+    ctx.fillRect(0, y0, W, bandH);
+    ctx.fillStyle = color('--gold-d', '#c9932b');
+    ctx.fillRect(0, y0, W, Math.max(2, Math.round(W / 300)));       // 跟照片之間一條金線
+
+    // QR code：白底加四格留白，掃描才穩
+    const qr = QrCode.encodeText(link, Ecc.MEDIUM);
+    const qrBox = bandH - pad * 2;
+    const cell = Math.floor(qrBox / (qr.size + 8));
+    const qrPx = cell * (qr.size + 8);
+    const qx = W - pad - qrPx;
+    const qy = y0 + Math.round((bandH - qrPx) / 2);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(qx, qy, qrPx, qrPx);
+    ctx.fillStyle = '#000';
+    for (let y = 0; y < qr.size; y++) {
+      for (let x = 0; x < qr.size; x++) {
+        if (qr.getModule(x, y)) ctx.fillRect(qx + (x + 4) * cell, qy + (y + 4) * cell, cell, cell);
+      }
+    }
+
+    const font = getComputedStyle(document.body).fontFamily;
+    const tx = pad * 1.5;
+    ctx.textBaseline = 'alphabetic';
+    if (logo) {
+      const lh = bandH * 0.36;
+      ctx.drawImage(logo, tx, y0 + bandH * 0.1, lh * (logo.naturalWidth || 248) / (logo.naturalHeight || 80), lh);
+    } else {                                                      // logo 載不到：用字頂著
+      ctx.fillStyle = color('--red', '#c8102e');
+      ctx.font = `900 ${Math.round(bandH * 0.26)}px ${font}`;
+      ctx.fillText('無毒農', tx, y0 + bandH * 0.4);
+    }
+    ctx.fillStyle = color('--ink', '#3a2a1a');
+    ctx.font = `700 ${Math.round(bandH * 0.13)}px ${font}`;
+    ctx.fillText('羊年行大運｜天天拉霸搶折價券', tx, y0 + bandH * 0.64);
+    ctx.fillStyle = color('--muted', '#7a6650');
+    ctx.font = `500 ${Math.round(bandH * 0.11)}px ${font}`;
+    ctx.fillText('產地直送蔬果・生鮮年菜　掃碼也來拍一張', tx, y0 + bandH * 0.84);
+    return out;
+  };
+  const loadImage = (src, cors = false) => new Promise((resolve, reject) => {
     const im = new Image();
+    if (cors) im.crossOrigin = 'anonymous';                      // 外站的圖要用 CORS 載，畫進畫布後才能存成照片
     im.onload = () => resolve(im);
     im.onerror = reject;
     im.src = src;
@@ -203,14 +299,22 @@ if (sheep && sheep.walk && stage) {
       const k = Math.max(canvas.width / bg.naturalWidth, canvas.height / bg.naturalHeight);   // 跟畫面上一樣置中鋪滿
       ctx.drawImage(bg, (canvas.width - bg.naturalWidth * k) / 2, (canvas.height - bg.naturalHeight * k) / 2, bg.naturalWidth * k, bg.naturalHeight * k);
       sheep.snapshot(ctx, r, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+      // QR code 的程式與 logo 到要拍照才載，不擋羊第一次出場
+      const [{ QrCode, Ecc }, logo] = await Promise.all([
+        import('./vendor/qrcodegen.js'),
+        loadImage(LOGO_URL, true).catch(() => null),
+      ]);
+      const out = withBrandBand(canvas, guest() ? guest().shareLink() : location.origin + location.pathname, QrCode, Ecc, logo);
+      const blob = await new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', 0.92));
       if (!blob) return;
       if (photo.url) URL.revokeObjectURL(photo.url);
       photo.file = new File([blob], 'goat-year-photo.jpg', { type: 'image/jpeg' });
       photo.url = URL.createObjectURL(blob);
       photoImg.src = photo.url;
-      photoSave.href = photo.url;
-      photoShare.hidden = !(navigator.canShare && navigator.canShare({ files: [photo.file] }));   // 裝置不能分享檔案：只留下載
+      photo.how = shareHow(photo.file);
+      photoShare.textContent = SHARE_LABEL[photo.how];
+      if (photoDone) photoDone.hidden = true;
+      if (photoPerk) photoPerk.hidden = !(guest() && guest().loggedIn());
       photoModal.hidden = false;
       photoModal.querySelector('.modal-x').focus();
     } finally {
@@ -221,7 +325,25 @@ if (sheep && sheep.walk && stage) {
   if (wallShareBtn) wallShareBtn.addEventListener('click', takePhoto);
   if (photoShare) {
     photoShare.addEventListener('click', () => {
-      if (photo.file) navigator.share({ files: [photo.file], title: '羊年行大運' }).catch(() => { /* 使用者取消分享 */ });
+      if (!photo.file) return;
+      const link = guest() ? guest().shareLink() : location.origin + location.pathname;
+      const text = shareText(link);
+      if (photo.how === 'share') {
+        navigator.share({ files: [photo.file], text, title: '羊年行大運' }).catch(() => { /* 使用者取消分享 */ });
+      } else if (photo.how === 'line') {
+        location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text);   // LINE 的分享只能帶文字：照片的 QR code 在圖上，連結在文字裡
+      } else if (photo.how === 'copy') {
+        // ClipboardItem 直接收 Promise：Safari 要求在點擊當下就呼叫 write，不能等轉檔完才呼叫
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(photo.url) })]).then(() => {
+          if (photoDone) { photoDone.textContent = '照片複製好了，到 LINE 或 FB 聊天室貼上就能分享'; photoDone.hidden = false; }
+        }, () => {
+          photo.how = 'save';                                     // 瀏覽器不讓複製：改成下載，按鈕字跟著換
+          photoShare.textContent = SHARE_LABEL.save;
+          saveFile();
+        });
+      } else {
+        saveFile();
+      }
     });
   }
   if (photoModal) {
@@ -239,6 +361,7 @@ if (sheep && sheep.walk && stage) {
     const lane = d.lane;
     const scrollY = Math.max(window.scrollY, 0);
     const first = state.x === null;
+    if (first) requestAnimationFrame(showSheep);   // 站好位置的下一格才淡入
 
     // hero 與拍照牆的位置跟著頁面走，每格量一次
     let hero = null;

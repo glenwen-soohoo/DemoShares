@@ -1,6 +1,6 @@
 /* 羊年行大運 畫面邏輯：拉霸動畫、今日運勢、彈窗 */
 (function () {
-  var D = window.CNY_DATA, S = window.CNY_API;
+  var D = window.CNY_DATA, S = window.CNY_API, G = window.CNY_GUEST;   // G：新增，本次需求（js/ldp-guest.js）
   var $ = function (id) { return document.getElementById(id); };
   var SYM_KEYS = Object.keys(D.SYMBOLS);
 
@@ -123,7 +123,7 @@
     else if (ph === 'after') { btn.textContent = '活動已結束'; off = true; }
     else if (st.used) { btn.textContent = '今天拉過了！點我看優惠'; btn.classList.add('is-done'); }
     else if (st.soldOut) { btn.textContent = '今天搶完了，明天 12 點再來'; off = true; }
-    else btn.textContent = '拉一把！';
+    else btn.textContent = G && !G.loggedIn() ? '登入拉一把' : '拉一把！';   // 新增：本次需求。沒登入時直接寫在按鈕上
     if (off) btn.classList.add('is-off');
     lever.disabled = off || st.used;
     hint.textContent = ph === 'after' ? '活動已結束，謝謝參加！' : '每天中午 12 點開搶！每人每天 1 次';
@@ -131,6 +131,7 @@
 
   function pull() {
     if (spinning) return;
+    if (G && !G.loggedIn() && S.phase() === 'open') { G.login(); return; }   // 新增：本次需求。沒登入先去登入
     var st = S.slotState();
     if (st.used && st.prize) { prizeModal(st.prize, true); return; }
     if (S.phase() !== 'open') { failModal(S.phase() === 'before' ? 'NOT_STARTED' : 'ENDED'); return; }
@@ -255,6 +256,7 @@
         if (a === 'd6') S.demo.setDays(6);
         if (a === 'd27') S.demo.setDays(27);
         if (a === 'member') S.demo.newMember();
+        if (G && G.demo[a]) G.demo[a]();   // 新增：本次需求。登入狀態
         if (a === 'before') S.demo.setDate('2026-12-31');
         if (a === 'open') S.demo.setDate('2027-01-05');
         if (a === 'after') S.demo.setDate('2027-02-02');
@@ -271,5 +273,6 @@
     });
   }
   refreshAll();
+  if (G) G.onChange(renderSlotBtn);   // 新增：本次需求。登入狀態變了，按鈕字跟著換
   window.addEventListener('resize', function () { if (!spinning) { var st = S.slotState(); setIdle(st.used && st.prize ? st.prize.sym : 'goat'); } });
 })();

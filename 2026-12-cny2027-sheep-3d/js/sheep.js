@@ -1653,10 +1653,13 @@ function resize() {
     walk.w = r.width; walk.h = r.height;
     if (!walk.sized) sizeWalk(walk.heightPx, r.height - 16);   // 外面還沒給大小：先站在畫布下緣
     applyWalkView();
-    return;
+  } else {
+    camera.aspect = r.width / r.height;
+    camera.updateProjectionMatrix();
   }
-  camera.aspect = r.width / r.height;
-  camera.updateProjectionMatrix();
+  // 改尺寸會把畫布清空，而這一格的畫已經畫過了：不馬上重畫，這一格就是空的，羊會閃一下。
+  // 手機捲動時網址列伸縮、載入時出現捲軸，都會觸發這裡
+  render();
 }
 new ResizeObserver(resize).observe(stageEl);
 resize();

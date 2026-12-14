@@ -52,31 +52,37 @@
   <meta property="og:type" content="website">
   <link rel="stylesheet" href="ldp/css/style.css">
   <!-- 新增：本次需求。綿羊的畫布、hero 與拍照牆留給羊的位置 -->
-  <link rel="stylesheet" href="css/sheep-walk.css?v=20261212a">
+  <link rel="stylesheet" href="css/sheep-walk.css?v=20261214f">
   <!-- 新增：本次需求。各區塊換成剪紙風的圖（hero、拉霸機、票卡、求籤、區塊裝飾、拍照牆） -->
-  <link rel="stylesheet" href="css/ldp-art.css?v=20261212b">
+  <link rel="stylesheet" href="css/ldp-art.css?v=20261214a">
   <script src="/js/campaign-auth.js" defer></script>
-  <script src="ldp/js/data.js" defer></script>
+  <script src="ldp/js/data.js?v=20261214c" defer></script>
   <!-- 新增：本次需求。拉霸轉輪的圖案換成圖片，要排在 data.js 後面、main.js 前面 -->
   <script src="js/ldp-art.js?v=20261211m" defer></script>
   <script src="ldp/js/services.js" defer></script>
-  <script src="ldp/js/main.js" defer></script>
+  <!-- 新增：本次需求。熟客、新客同一頁：依登入、是不是朋友邀請進來，換掉主視覺與拉霸的幾行字。要排在 services.js 後面、main.js 前面 -->
+  <script src="js/ldp-guest.js?v=20261214b" defer></script>
+  <script src="ldp/js/main.js?v=20261214a" defer></script>
   <!-- 新增：本次需求。點籤筒與拉霸機、求籤動畫的狀態、累積天數的蔬果與竹籃。要排在 main.js 後面 -->
   <script src="js/ldp-extra.js?v=20261211u" defer></script>
-  <!-- 新增：本次需求。立體綿羊本體，以及「站哪、多大、帶路、剃毛」的控制 -->
-  <script type="module" src="js/sheep.js?v=20261212a"></script>
-  <script type="module" src="js/sheep-walk.js?v=20261212a"></script>
+  <!-- 新增：本次需求。立體綿羊本體，以及「站哪、多大、帶路、剃毛」的控制。
+       不直接放 sheep.js：先等主視覺底圖載完再載羊，主視覺才不會被羊拖慢（js/sheep-boot.js） -->
+  <script type="module" src="js/sheep-boot.js?v=20261214f"></script>
 </head>
 <body>
 
-<div class="proto-bar" id="proto-bar" hidden>試作版：前端模擬，不會真的發券或發點數；圖案與解籤都是替代內容，右下角面板可切換狀態</div>
+<div class="proto-bar" id="proto-bar" hidden>試作版：前端模擬，不會真的發券或發點數；圖案是替代內容，右下角面板可切換狀態</div>
 
 <header class="hero">
   <div class="hero-in">
-    <p class="hero-tag">2027 丁未羊年</p>
+    <!-- 新增：本次需求。第一次來的人要先知道這是誰、賣什麼 -->
+    <!-- logo 用主站 header 同一個檔（官網 _PartialLayoutHeader 的 logoImageUrl） -->
+    <p class="hero-brand"><img src="https://fruitbox.blob.core.windows.net/pagematerials/shared/2022_logo.svg" alt="無毒農" width="124" height="40"><span>產地直送蔬果生鮮・線上買</span></p>
     <h1 class="hero-title">羊年行大運</h1>
     <p class="hero-sub">天天拉霸搶好康・每日求籤領紅利・下訂再抽 2027 點</p>
     <p class="hero-date">2027/1/2（六）～ 2/1（一）</p>
+    <!-- 新增：本次需求。只有從朋友的邀請連結進來、還沒登入的人看得到（js/ldp-guest.js） -->
+    <p class="hero-invite" id="hero-invite" hidden>朋友送你一張折價券<span>註冊就能領</span></p>
     <p class="hero-note">主視覺待設計</p>
   </div>
   <!-- 新增：本次需求。hero 留給綿羊站的位置；羊本身畫在最下面那張畫布裡，這裡只留空間與提示 -->
@@ -97,7 +103,7 @@
   <!-- ① 拉霸 -->
   <section class="sec" id="slot">
     <h2 class="sec-title"><span>三羊開泰</span> 天天拉霸</h2>
-    <p class="sec-lead">每天中午 12 點開搶，每人每天拉 1 次，每拉必中折價券！<br>券限產地直送、冷凍超市使用，2/1 前用完。</p>
+    <p class="sec-lead"><strong class="lead-key">登入就能拉，每拉必中折價券</strong>水果、蔬菜、年菜海鮮都能折，2/1 前記得用掉</p>
 
     <div class="machine" id="machine">
       <div class="m-top">
@@ -120,6 +126,8 @@
       </div>
     </div>
     <p class="hint" id="slot-hint">每天中午 12 點開搶！每人每天 1 次</p>
+    <!-- 新增：本次需求。沒登入時才出現（js/ldp-guest.js） -->
+    <p class="slot-guest-wrap"><button class="slot-guest" id="slot-guest" type="button" hidden></button></p>
 
     <ul class="paytable" id="paytable"></ul>
   </section>
@@ -127,7 +135,7 @@
   <!-- ② 今日運勢 -->
   <section class="sec sec-soft" id="fortune">
     <h2 class="sec-title"><span>今日運勢</span> 每日求籤</h2>
-    <p class="sec-lead" id="checkin-lead">每天登入求一支籤，看看今天的好運，<br>天天都送紅利點數，累積越多天加碼越多！</p>
+    <p class="sec-lead" id="checkin-lead">每天來求一支籤，看看今天的運氣。<br>求籤就送 1 點紅利，每累積 7 天再多送 5 點。</p>
 
     <div class="omikuji">
       <!-- 新增：本次需求。籤筒外面多包一層，放求籤的背景圖 -->
@@ -163,10 +171,10 @@
       <div class="draw-big"><b>10</b> 名 × <b>2,027</b> 點紅利</div>
       <!-- 新增：本次需求。兩張產品照，各連到一個館 -->
       <div class="market-links">
-        <a href="https://greenbox.tw/Products/ItemNew" target="_blank" rel="noopener"><img src="img/market/fruit.webp" alt="剝開的橘子" width="800" height="600" loading="lazy"><strong>拜年送好果</strong><span>逛產地直送</span></a>
+        <a href="https://greenbox.tw/Products/ItemNew?IsTransform=true" target="_blank" rel="noopener"><img src="img/market/fruit.webp" alt="剝開的橘子" width="800" height="600" loading="lazy"><strong>拜年送好果</strong><span>逛產地直送</span></a>
         <a href="https://greenbox.tw/Products/FrozenFood" target="_blank" rel="noopener"><img src="img/market/meal.webp" alt="筷子夾起煎干貝" width="800" height="600" loading="lazy"><strong>圍爐添好料</strong><span>逛冷凍超市</span></a>
       </div>
-      <p>活動期間在 <a href="https://greenbox.tw/Products/ItemNew" target="_blank" rel="noopener">產地直送</a>、<a href="https://greenbox.tw/Products/FrozenFood" target="_blank" rel="noopener">冷凍超市</a> 下單並完成付款，<br class="br-d">每一筆訂單都是一次抽獎機會，買越多筆，機會越大！</p>
+      <p>活動期間在 <a href="https://greenbox.tw/Products/ItemNew?IsTransform=true" target="_blank" rel="noopener">產地直送</a>、<a href="https://greenbox.tw/Products/FrozenFood" target="_blank" rel="noopener">冷凍超市</a> 下單並完成付款，<br class="br-d">每一筆訂單都是一次抽獎機會，買越多筆，機會越大！</p>
       <ul class="draw-list">
         <li>每人限中一次</li>
         <li>2027/2/16（二）公布得獎名單，點數當天入帳</li>
@@ -181,7 +189,7 @@
     <div class="rules">
       <h3>三羊開泰 天天拉霸</h3>
       <ul>
-        <li>活動期間 2027/1/2～2/1，每天中午 12:00 開放，每位會員每天可拉 1 次，全站每日限量 60 張，發完為止。</li>
+        <li>活動期間 2027/1/2～2/1，每天中午 12:00 開放，每位會員每天可拉 1 次，全站每日限量 40 張，發完為止。</li>
         <li>折價券限產地直送、冷凍超市使用，使用期限至 2027/2/1 23:59。</li>
       </ul>
       <h3>今日運勢 每日求籤</h3>
@@ -229,6 +237,17 @@
 
 </main>
 
+<!-- 新增：本次需求。簡單的頁尾：logo、回官網的三個連結、版權（文字照官網頁尾） -->
+<footer class="site-foot">
+  <a class="foot-logo" href="https://greenbox.tw/" target="_blank" rel="noopener"><img src="https://fruitbox.blob.core.windows.net/pagematerials/shared/2022_logo.svg" alt="無毒農" width="124" height="40" loading="lazy"></a>
+  <nav class="foot-links" aria-label="無毒農">
+    <a href="https://greenbox.tw/" target="_blank" rel="noopener">無毒農首頁</a>
+    <a href="https://greenbox.tw/Products/ItemNew?IsTransform=true" target="_blank" rel="noopener">產地直送</a>
+    <a href="https://greenbox.tw/Products/FrozenFood" target="_blank" rel="noopener">冷凍超市</a>
+  </nav>
+  <p class="foot-copy">Copyright © 2015 無毒農</p>
+</footer>
+
 <!-- 彈窗 -->
 <div class="modal" id="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true">
@@ -243,12 +262,12 @@
     <button class="modal-x" id="photo-x" type="button" aria-label="關閉">×</button>
     <h3 class="photo-title" id="photo-title">拍好了</h3>
     <img class="photo-img" id="photo-img" alt="小羊站在新春拍照牆前面">
+    <!-- 只有一個按鈕，依裝置決定怎麼分享：能分享檔案就叫出分享選單、LINE 裡面開 LINE 分享、其他（電腦）把照片複製起來，到聊天室貼上就送出（js/sheep-walk.js） -->
+    <p class="photo-perk" id="photo-perk" hidden>分享出去，朋友註冊<b>你們各得一張折價券</b></p>
     <div class="photo-acts">
-      <button class="btn btn-gold" id="photo-share" type="button" hidden>分享</button>
-      <!-- 分享到 LINE：先放按鈕，還沒接功能 -->
-      <button class="btn photo-line" id="photo-line" type="button">分享到 LINE</button>
-      <a class="btn btn-line" id="photo-save" download="羊年行大運-拍照牆.jpg">下載圖片</a>
+      <button class="btn btn-gold" id="photo-share" type="button">分享給朋友</button>
     </div>
+    <p class="photo-done" id="photo-done" role="status" hidden></p>
   </div>
 </div>
 
@@ -261,6 +280,11 @@
   <button type="button" data-demo="reset">重置今天</button>
   <button type="button" data-demo="sold">模擬搶完</button>
   <button type="button" data-demo="member">換一位會員</button>
+  <!-- 新增：本次需求。登入狀態與「朋友邀請進來」（js/ldp-guest.js） -->
+  <b>登入</b>
+  <button type="button" data-demo="logout">未登入</button>
+  <button type="button" data-demo="login">已登入</button>
+  <button type="button" data-demo="invited">朋友邀請進來</button>
   <!-- 新增：本次需求。累積天數直接指定（js/ldp-extra.js）。指定後今天還沒求籤，求一次就多一天 -->
   <b>累積天數</b>
   <button type="button" data-demo="days" data-days="0">0</button>
