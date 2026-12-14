@@ -211,7 +211,9 @@ if (sheep && sheep.walk && stage) {
 
   // 照片下面接一條無毒農的資訊：照片被轉傳、文字掉了，看到圖的人還找得到我們。
   // 左邊品牌與活動，右邊 QR code（連到活動頁，有登入就帶邀請碼）
-  const LOGO_URL = 'https://fruitbox.blob.core.windows.net/pagematerials/shared/2022_logo.svg';   // 跟主視覺同一個 logo
+  // 單色白 logo 分兩張：圖案是官方單色版（線稿，不是把彩色版塗白），字是官網 logo 的「無毒農」三個字改白
+  const LOGO_ICON = 'img/logo-white-icon.webp';   // webp：活動頁系統會把 png 轉 webp 改名，JS 寫死的路徑改不到
+  const LOGO_TEXT = 'img/logo-white-text.svg';
   const withBrandBand = (photoCanvas, link, QrCode, Ecc, logo) => {
     const W = photoCanvas.width;
     const bandH = Math.round(W * 0.2);
@@ -224,21 +226,14 @@ if (sheep && sheep.walk && stage) {
     const css = getComputedStyle(document.documentElement);
     const color = (name, def) => (css.getPropertyValue(name).trim() || def);
     const y0 = photoCanvas.height;
-    // 底色取照片最下面幾排的平均色（拍照牆的地板），資訊條看起來是地板延伸下來，不是另外貼一條白紙
-    const floor = (() => {
-      const h = Math.max(1, Math.round(photoCanvas.height * 0.02));
-      const d = ctx.getImageData(0, photoCanvas.height - h, W, h).data;
-      let r = 0, g = 0, b = 0;
-      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
-      const n = d.length / 4;
-      return `rgb(${Math.round(r / n)}, ${Math.round(g / n)}, ${Math.round(b / n)})`;
-    })();
-    ctx.fillStyle = floor;
+    // 深紅底，上面放白色 logo、白字主標、淺黃小字（跟活動頁頁尾同一個深紅）
+    ctx.fillStyle = color('--red-d', '#8f0a1f');
     ctx.fillRect(0, y0, W, bandH);
     ctx.fillStyle = color('--gold-d', '#c9932b');
     ctx.fillRect(0, y0, W, Math.max(2, Math.round(W / 300)));       // 跟照片之間一條金線
 
-    // QR code：白底加四格留白，掃描才穩。容錯用最低一級：照片是清楚的數位圖，不會有污損，格子能少一圈
+    // QR code：白色方塊、深紅格子，四格留白，掃描才穩（格子要比底色深，反過來白格深底很多掃描器讀不到）。
+    // 容錯用最低一級：照片是清楚的數位圖，不會有污損，格子能少一圈
     const qr = QrCode.encodeText(link, Ecc.LOW);
     const qrBox = bandH - pad * 2;
     const cell = Math.floor(qrBox / (qr.size + 8));
@@ -246,8 +241,10 @@ if (sheep && sheep.walk && stage) {
     const qx = W - pad - qrPx;
     const qy = y0 + Math.round((bandH - qrPx) / 2);
     ctx.fillStyle = '#fff';
-    ctx.fillRect(qx, qy, qrPx, qrPx);
-    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.roundRect(qx, qy, qrPx, qrPx, Math.round(qrPx * 0.06));   // 白底一點點圓角；圓角在四格留白裡，不會切到格子
+    ctx.fill();
+    ctx.fillStyle = color('--red-d', '#8f0a1f');
     for (let y = 0; y < qr.size; y++) {
       for (let x = 0; x < qr.size; x++) {
         if (qr.getModule(x, y)) ctx.fillRect(qx + (x + 4) * cell, qy + (y + 4) * cell, cell, cell);
@@ -259,16 +256,20 @@ if (sheep && sheep.walk && stage) {
     ctx.textBaseline = 'alphabetic';
     if (logo) {
       const lh = bandH * 0.36;
-      ctx.drawImage(logo, tx, y0 + bandH * 0.1, lh * (logo.naturalWidth || 248) / (logo.naturalHeight || 80), lh);
+      const ly = y0 + bandH * 0.1;
+      const iw = lh * logo.icon.naturalWidth / logo.icon.naturalHeight;
+      ctx.drawImage(logo.icon, tx, ly, iw, lh);
+      const th = lh * 0.92;                                         // 字比圖案矮一點，跟官網 logo 的比例一樣
+      ctx.drawImage(logo.text, tx + iw + lh * 0.18, ly + (lh - th) / 2, th * 166 / 80, th);
     } else {                                                      // logo 載不到：用字頂著
-      ctx.fillStyle = color('--red', '#c8102e');
+      ctx.fillStyle = '#fff';
       ctx.font = `900 ${Math.round(bandH * 0.26)}px ${font}`;
       ctx.fillText('無毒農', tx, y0 + bandH * 0.4);
     }
-    ctx.fillStyle = color('--red-d', '#8a0f1f');
+    ctx.fillStyle = '#fff';
     ctx.font = `700 ${Math.round(bandH * 0.13)}px ${font}`;
     ctx.fillText('羊年行大運｜天天拉霸搶折價券', tx, y0 + bandH * 0.64);
-    ctx.fillStyle = color('--muted', '#7a6650');
+    ctx.fillStyle = '#fbe3a6';                                     // 淺黃
     ctx.font = `500 ${Math.round(bandH * 0.11)}px ${font}`;
     ctx.fillText('產地直送蔬果・生鮮年菜　掃碼也來拍一張', tx, y0 + bandH * 0.84);
     return out;
@@ -305,7 +306,7 @@ if (sheep && sheep.walk && stage) {
       // QR code 的程式與 logo 到要拍照才載，不擋羊第一次出場
       const [{ QrCode, Ecc }, logo] = await Promise.all([
         import('./vendor/qrcodegen.js'),
-        loadImage(LOGO_URL, true).catch(() => null),
+        Promise.all([loadImage(LOGO_ICON), loadImage(LOGO_TEXT)]).then(([icon, text]) => ({ icon, text }), () => null),
       ]);
       const out = withBrandBand(canvas, guest() ? guest().qrLink() : location.origin + location.pathname, QrCode, Ecc, logo);
       const blob = await new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', 0.92));
