@@ -15,7 +15,8 @@
     對應正式站：
       view       : HuashanCRM/Views/Volunteers/Index.cshtml（優惠券 :236-509、手風琴 JS :524-540）
       partial    : HuashanCRM/Views/Shared/_PartialVolunteersMenu.cshtml
-    上限的來源：CouponDiscountCapRules.GetCap(券名)；同名的券上限相同，上線前發的舊好友券也有「最高折抵」這列
+    上限的來源：CouponDiscountCapRules.GetCap(券名)。
+    開發面板「正式站現況」是只上改上限 PR 時的樣子：「低消門檻」那一列照舊接「，折抵上限 X 元」，改看 GetCap 之後好友券也會接
   -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -55,19 +56,13 @@
 <div class="devpanel" id="devpanel">
   <div class="devpanel-hd"><span>開發預覽面板</span><button id="devToggle" type="button">－</button></div>
   <div class="devpanel-bd">
-    <div>會員手上的券
-      <div class="devseg" id="devHold">
-        <button type="button" data-v="new">只有新券</button>
-        <button type="button" data-v="both" class="on">新舊同名都有</button>
-      </div>
-    </div>
     <div>呈現方式
       <div class="devseg" id="devMode">
-        <button type="button" data-v="now">現況（看券名）</button>
+        <button type="button" data-v="now">正式站現況</button>
         <button type="button" data-v="cap" class="on">改後</button>
       </div>
     </div>
-    <p class="devnote">現況只認三張月券的名字，好友券不會出現上限。此面板僅供預覽，正式頁不會有。</p>
+    <p class="devnote">此面板僅供預覽，正式頁不會有。</p>
   </div>
 </div>
 
@@ -159,22 +154,19 @@
 /* demo 用的情境資料與互動，工程不用抄；要抄的是 .cp-ticket-group 裡多出來的那一列 */
 (function(){
   var TODAY = new Date(2026, 11, 9);
-  // 內層分組後的結果（group.detail）。cap＝CouponDiscountCapRules.GetCap(券名)，同名的券上限相同，舊好友券也有
+  // 內層分組後的結果（group.detail）。cap＝CouponDiscountCapRules.GetCap(券名)
   var GROUPS = [
     { origin:'SVIP好友邀請券', detail:[
-      { isPercent:true, amount:0.88, count:1, usage:0, cap:250, start:'2026/12/16', end:'2027/01/15', hold:'new' },
-      { isPercent:true, amount:0.88, count:1, usage:0, cap:250, start:'2026/11/22', end:'2026/12/22', hold:'both' }
+      { isPercent:true, amount:0.88, count:1, usage:0, cap:250, start:'2026/12/16', end:'2027/01/15' }
     ]},
     { origin:'SVIP折扣券', detail:[
-      { isPercent:true, amount:0.88, count:2, usage:0, cap:250, start:'2026/12/01', end:'2026/12/31', hold:'new' }
+      { isPercent:true, amount:0.88, count:2, usage:0, cap:250, start:'2026/12/01', end:'2026/12/31' }
     ]},
     { origin:'生日禮優惠券', detail:[
-      { isPercent:false, amount:100, count:1, usage:3500, cap:null, start:'2026/12/01', end:'2026/12/31', hold:'new' }
+      { isPercent:false, amount:100, count:1, usage:3500, cap:null, start:'2026/12/01', end:'2026/12/31' }
     ]}
   ];
-  // 現況：Index.cshtml :40 的券名對照表
-  var NAME_CAPS = { 'VIP折扣券':100, 'VVIP折扣券':170, 'SVIP折扣券':250 };
-  var state = { hold:'both', mode:'cap' };
+  var state = { mode:'cap' };
 
   function days(end){ var p = end.split('/'); return Math.round((new Date(+p[0], +p[1]-1, +p[2]) - TODAY) / 86400000); }
   function pct(a){ var p = String(+a.toFixed(3)); return p.indexOf('0.') === 0 ? p.substring(2) : p; }
@@ -182,8 +174,7 @@
   function render(){
     var html = '', kinds = 0, total = 0;
     GROUPS.forEach(function(g){
-      var detail = g.detail.filter(function(d){ return d.hold === 'new' || state.hold === 'both'; });
-      if(!detail.length) return;
+      var detail = g.detail;
       var count = detail.reduce(function(s, d){ return s + d.count; }, 0);
       kinds++; total += count;
       var soon = Math.min.apply(null, detail.map(function(d){ return days(d.end); })) <= 30;
@@ -202,7 +193,8 @@
       detail.forEach(function(s){
         var left = days(s.end), tSoon = left <= 30;
         var usageText = s.usage > 0 ? '滿 ' + s.usage + ' 元可用' : '無低消';
-        if(state.mode === 'now' && NAME_CAPS[g.origin]) usageText += '，折抵上限 ' + NAME_CAPS[g.origin] + ' 元';
+        // 正式站現況：Index.cshtml「低消門檻」後面接「，折抵上限」，改上限 PR 起看 GetCap，好友券也接
+        if(state.mode === 'now' && s.cap != null) usageText += '，折抵上限 ' + s.cap + ' 元';
         html += '<div class="cp-ticket-group">' +
           '<div class="cp-ticket">' +
             '<span class="cp-t-face">' + (s.isPercent ? pct(s.amount) + ' 折' : s.amount + ' 元') + '</span>' +
@@ -238,7 +230,6 @@
       b.addEventListener('click', function(){ syncSeg(id, b.dataset.v); apply(b.dataset.v); render(); });
     });
   }
-  bindSeg('devHold', function(v){ state.hold = v; });
   bindSeg('devMode', function(v){ state.mode = v; });
   document.getElementById('devToggle').addEventListener('click', function(){
     var p = document.getElementById('devpanel');

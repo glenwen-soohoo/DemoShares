@@ -22,7 +22,7 @@
       screen     : src/screens/DiscountScreen/DiscountScreen.tsx（版面 :380-500、樣式 :502-588）
       component  : CouponList.tsx（卡片 :30-170）、DiscountBottomTab.tsx、CartScreen/BottomTab.tsx、ThresholdDifferenceDiscountModal.tsx
       theme      : src/utils/constant.ts（primary #4BA83B、red #FF4040）
-    上限的來源：API 回的 DiscountCap（後端看券名）；同名的券上限相同，上線前發的舊好友券也封頂。沒有上限的券卡片寫「使用限制 無」
+    上限的來源：API 回的 DiscountCap（後端看券名）。沒有上限的券卡片寫「使用限制 無」
   -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -178,12 +178,6 @@
         <button type="button" data-v="1">$1,580 沒撞到</button>
       </div>
     </div>
-    <div>會員手上的券
-      <div class="devseg" id="devHold">
-        <button type="button" data-v="new" class="on">只有新券</button>
-        <button type="button" data-v="both">新舊同名都有</button>
-      </div>
-    </div>
     <div>呈現方式
       <div class="devseg" id="devMode">
         <button type="button" data-v="base">需求單原本</button>
@@ -277,20 +271,19 @@
 <script>
 /* demo 用的情境資料與互動，工程不用抄 */
 (function(){
-  // GetMemberCoupons.ICoupon；cap＝API 回的 DiscountCap，同名的券上限相同，舊好友券也有
+  // GetMemberCoupons.ICoupon；cap＝API 回的 DiscountCap
   var COUPONS = [
-    { id:31048211, name:'SVIP好友邀請券', isPercent:true, discount:0.88, cap:250, priceLimit:0, start:'2026/12/16', end:'2027/01/15', hold:'new' },
-    { id:30566102, name:'SVIP好友邀請券', isPercent:true, discount:0.88, cap:250, priceLimit:0, start:'2026/11/22', end:'2026/12/22', hold:'both' },
-    { id:30912764, name:'SVIP折扣券', isPercent:true, discount:0.88, cap:250, priceLimit:0, start:'2026/12/01', end:'2026/12/31', hold:'new' },
-    { id:30877419, name:'生日禮優惠券', isPercent:false, discount:100, cap:null, priceLimit:3500, start:'2026/12/01', end:'2026/12/31', hold:'new' }
+    { id:31048211, name:'SVIP好友邀請券', isPercent:true, discount:0.88, cap:250, priceLimit:0, start:'2026/12/16', end:'2027/01/15' },
+    { id:30912764, name:'SVIP折扣券', isPercent:true, discount:0.88, cap:250, priceLimit:0, start:'2026/12/01', end:'2026/12/31' },
+    { id:30877419, name:'生日禮優惠券', isPercent:false, discount:100, cap:null, priceLimit:3500, start:'2026/12/01', end:'2026/12/31' }
   ];
   var PRICE = 1580;
-  var state = { qty:2, hold:'new', mode:'card', picked:31048211, applied:31048211 };
+  var state = { qty:2, mode:'card', picked:31048211, applied:31048211 };
 
   function total(){ return PRICE * state.qty; }
-  function visible(){ return COUPONS.filter(function(c){ return c.hold === 'new' || state.hold === 'both'; }); }
+  function visible(){ return COUPONS; }
   function active(c){ return total() >= c.priceLimit; }
-  function byId(id){ return COUPONS.filter(function(c){ return c.id === id && (c.hold === 'new' || state.hold === 'both'); })[0]; }
+  function byId(id){ return COUPONS.filter(function(c){ return c.id === id; })[0]; }
   function calc(c){
     if(!c) return { off:0, hit:false };
     if(!c.isPercent) return { off:Math.min(total(), c.discount), hit:false };
@@ -394,13 +387,6 @@
     });
   }
   bindSeg('devAmount', function(v){ state.qty = Number(v); });
-  bindSeg('devHold', function(v){
-    state.hold = v;
-    if(v === 'new'){
-      if(state.picked === 30566102) state.picked = 31048211;
-      if(state.applied === 30566102) state.applied = 31048211;
-    }
-  });
   bindSeg('devMode', function(v){ state.mode = v; });
   document.getElementById('devToggle').addEventListener('click', function(){
     var p = document.getElementById('devpanel');
