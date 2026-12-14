@@ -21,23 +21,27 @@
     一個產線可以排很多個小幫手，前台只顯示「顯示＋活動頁已發布＋在上下架時間內」裡排最前面的一個
     勾了產線就選「排在第幾個」（1 到「其他小幫手數＋1」）：新勾的預設第 1 個，已經在這個產線的預設目前的位置
     存檔時從該產線拿掉自己、插到第 N 個，其他照原本先後往後推，SortOrder 重編成從 1 起的連號；N 超出範圍就排最後
-    勾選的產線下方即時顯示「存檔後這個產線的排程」，自己那列標「這個」；切換位置、勾掉產線、改名稱或改不顯示都跟著變
+    上下架時間在這頁直接改：就是活動頁本身的上架開始／下架時間（PublishStartAt／PublishEndAt），跟活動LDP管理改的是同一組，兩邊都能改
+    兩個時間都選填；下架時間不能早於或等於上架開始時間，填錯時欄位標紅、儲存鈕不能按
+    勾了產線，網址右邊出現「優先度 N」（1 最優先，兩個小幫手時間重疊時前台顯示優先度高的）
+    勾選的產線下方即時顯示「存檔後這個產線的排程」：跟清單頁同一種表，小幫手與空檔照時間排，自己那列淡綠底
+    切換位置、勾掉產線、改名稱、改不顯示、改上下架時間，排程都跟著變
     沒有確認視窗：存檔後換誰出現，排程上已經寫出來了
-    排程偵測存檔時不擋：上下架時間是在活動LDP管理或 MCP 改的，存檔時擋不住之後的改動
+    排程偵測存檔時不擋：上下架時間也可能在活動LDP管理或 MCP 被改，存檔時擋不住之後的改動
     兩個人同時存同一個產線：依序套用，後存的以先存的結果為現況再插入（需求 2026-11-13 拍板不做同時編輯提醒）
     儲存就生效，不用重新發布活動頁
     沒改東西時儲存鈕不能按
-    版本卡唯讀：最後更新、上下架時間、審查結果、右下角按鈕圖（img/launcher.webp）
+    活動頁卡唯讀：發布狀態、最後更新、審查結果、右下角按鈕圖（img/launcher.webp）；上下架時間只在設定表單出現一次
     「最後更新」顯示 ActivityPage.UpdatedAt（改標題、改排程也會變）；不另記上傳內容的時間（工程規劃 Q4 已定）
     活動頁系統的版本號固定是 1，所以不顯示版本號
-    上傳新版、發布、改上下架時間都在活動LDP管理做，這頁只放連結
+    上傳新版、發布在活動LDP管理做，這頁只放連結
     預覽跟前台一樣：框 380×620、右下角按鈕；框裡的 ✕ 或 Esc 收起，再點按鈕打開，對話不重來
     預覽 iframe 不給 allow-top-navigation：預覽裡按領券、登入時，小幫手會想把外層整頁帶去登入頁，沒擋的話後台會被帶走
     ⚠ 正式版 sandbox 預設只給 allow-scripts、走 /preview/{token}/，跟活動LDP管理的預覽同一套（工程規劃 Q9）。
       demo 多給 allow-same-origin 是為了讓預覽裡的商品與領券能動；只給 allow-scripts 時，預覽框裡的 ✕ 送不出收起訊息，只能按右下按鈕收起
   假資料：火鍋備料（hotpot-helper）、年菜備料（cny-helper）、產地直送（itemnew-helper）整筆是假的，火鍋備料的預覽是空白頁、按鈕圖借冷凍超市的商品照；
     frozen-helper 正式站還是草稿，demo 設成已發布、不下架；審查「通過，4 項提醒」與最後更新時間是正式站 2026-12-10 查到的
-  右下角深色面板是 demo 用來切換「今天是哪一天」的，正式頁沒有
+  左下角深色面板是 demo 用的開發者面板：切情境（整組假資料＋今天是哪一天），正式頁沒有
 -->
 <meta charset="UTF-8">
 <title>產品列表小幫手・設定 — 後台 demo</title>
@@ -2729,7 +2733,10 @@ ul.inbox-nav li a span.label{margin-top: 13px;}
 .la-launch__x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .la-stage:not(.is-closed) .la-launch__x { display: flex; }
 .la-launch:focus-visible { outline: 2px solid #4ba83b; outline-offset: 2px; }
-.la-right { display: flex; flex-direction: column; gap: 16px; }
+.la-right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.la-two { grid-template-columns: 1fr; }
+@media (min-width: 1280px) { .la-two { grid-template-columns: 520px minmax(0, 1fr); } }
+.la-line__row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .la-opts { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .la-opt { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-weight: normal; cursor: pointer; }
 .la-opt input { margin: 0; }
@@ -2748,21 +2755,46 @@ ul.inbox-nav li a span.label{margin-top: 13px;}
 .ap-field.is-bad .la-err { display: block; }
 .ap-field.is-bad .form-control { border-color: #c0392b; }
 /* 存檔後的排程（格式同清單頁的各產線排程） */
-.la-sched__tbl { border: 1px solid #e3e7ee; font-size: 12px; }
+.la-sched__wrap { overflow-x: auto; }
+.la-sched__tbl { width: 100%; border: 1px solid #e3e7ee; font-size: 12px; }
+.la-sched__tbl td:nth-child(2) { white-space: nowrap; }
 .la-sched__tbl th, .la-sched__tbl td { padding: 8px 12px; }
 .la-sched__k { margin: 12px 0 4px; font-size: 12px; color: #8a94a6; }
 .la-sched__empty { font-size: 13px; color: #8a94a6; }
 .la-line__sub .bp-state-note--todo { margin-top: 4px; }
-.la-c-pos { width: 40px; }
-.la-sched__tbl td:nth-child(2) { white-space: nowrap; }
-.la-c-st { width: 72px; white-space: nowrap; }
+.la-c-pos { width: 56px; white-space: nowrap; }
+.la-c-win { min-width: 96px; }
+.la-c-st { min-width: 160px; }
+.la-sched__tbl tr.la-gaprow td { padding-top: 4px; padding-bottom: 4px; background: #fff; }
+.la-gap__t { color: #a8adb7; }
+/* 上下架時間 */
+.la-time { display: flex; flex-wrap: wrap; gap: 12px; }
+.la-time__f { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 12px; font-weight: 400; color: #8a94a6; }
+.la-time__f .form-control { width: 200px; height: 32px; font-size: 13px; }
 .la-c-period { width: 180px; white-space: nowrap; }
 .la-nw { white-space: nowrap; }
 .la-st--live { color: #1b7a33; }
 .la-st--dim { color: #8a94a6; }
 .la-st--warn { color: #b8860b; }
 .la-self { margin-left: 8px; padding: 0 8px; font-size: 12px; font-weight: 400; color: #1b7a33; background: #e7f6ec; border-radius: 9999px; white-space: nowrap; }
-tr.is-self td { font-weight: 600; }
+tr.is-self td { font-weight: 600; background: #f3faf1; }
+/* 開發者面板（demo 用）：放左下，收在左選單那一欄（160px）裡，不擋主要內容 */
+.la-dev { left: 8px; right: auto; bottom: 8px; width: 144px; padding: 8px; max-height: calc(100vh - 16px); overflow: auto; }
+.la-dev__sum { cursor: pointer; font-size: 13px; font-weight: 600; color: #fff; list-style: none; }
+.la-dev__sum::-webkit-details-marker { display: none; }
+.la-dev__sum span { display: block; font-size: 12px; font-weight: 400; color: #a8adb7; }
+.la-dev:not([open]) { width: auto; }
+.la-dev__k { margin: 12px 0 4px; font-size: 12px; color: #c8ccd4; }
+.la-dev__seg { display: flex; border: 1px solid #55555f; border-radius: 4px; overflow: hidden; }
+.la-dev__seg button { flex: 1; height: 28px; font-size: 13px; color: #c8ccd4; background: transparent; border: 0; cursor: pointer; }
+.la-dev__seg button + button { border-left: 1px solid #55555f; }
+.la-dev__seg button.is-on { color: #1a1a1a; background: #fff; }
+.la-dev__list { display: flex; flex-direction: column; gap: 4px; }
+.la-dev__item { display: block; width: 100%; padding: 4px 8px; font-size: 13px; text-align: left; color: #fff; background: transparent; border: 1px solid #44444c; border-radius: 4px; cursor: pointer; }
+.la-dev__item:hover { border-color: #6b6b75; }
+.la-dev__item.is-on { background: #46464f; border-color: #8a8a94; }
+.la-dev__desc { margin-top: 8px; font-size: 12px; line-height: 1.5; color: #c8ccd4; }
+.la-dev__desc b { display: block; font-weight: 600; color: #fff; }
 </style>
 
 <div class="ap-admin">
@@ -2772,7 +2804,7 @@ tr.is-self td { font-weight: 600; }
     <a href="assistant-list(new).html" class="btn btn-default btn-sm">‹ 返回清單</a>
   </div>
 
-  <div class="bp-two">
+  <div class="bp-two la-two">
 
     <!-- 左：預覽，跟前台內嵌框一樣 380×620 -->
     <div class="bp-col-left">
@@ -2809,6 +2841,15 @@ tr.is-self td { font-weight: 600; }
               <label class="la-opt"><input type="radio" name="la-display" value="0"> 不顯示</label>
             </div>
           </div>
+          <!-- 上下架時間：就是活動頁本身的上下架時間，這裡改＝活動LDP管理那邊也跟著變 -->
+          <div class="ap-field" id="la-f-time">
+            <label>上下架時間</label>
+            <div class="la-time">
+              <label class="la-time__f"><span>上架開始時間（選填）</span><input type="datetime-local" class="form-control" id="la-start"></label>
+              <label class="la-time__f"><span>下架時間（選填）</span><input type="datetime-local" class="form-control" id="la-end"></label>
+            </div>
+            <div class="la-err">下架時間要晚於上架開始時間</div>
+          </div>
           <div class="ap-field">
             <label>放在哪個產線</label>
             <div class="la-lines" id="la-lines"></div>
@@ -2820,14 +2861,13 @@ tr.is-self td { font-weight: 600; }
       </div>
 
       <div class="ap-card">
-        <div class="ap-card__head">版本<span class="ap-pill" id="la-pub-pill"></span></div>
+        <div class="ap-card__head">活動頁<span class="ap-pill" id="la-pub-pill"></span></div>
         <div class="ap-card__body">
           <div class="bp-verrow"><span class="bp-verrow__k">最後更新</span><span id="la-v-up"></span></div>
-          <div class="bp-verrow"><span class="bp-verrow__k">上下架時間</span><span id="la-v-window"></span></div>
           <div class="bp-verrow"><span class="bp-verrow__k">審查</span><span id="la-v-review"></span></div>
           <div class="bp-verrow"><span class="bp-verrow__k">按鈕圖</span><span id="la-v-launcher"></span></div>
           <div class="bp-actions">
-            <a class="btn btn-info" id="la-admin" target="_blank" rel="noopener">到活動LDP管理上傳、發布、改上下架時間</a>
+            <a class="btn btn-info" id="la-admin" target="_blank" rel="noopener">到活動LDP管理上傳、發布</a>
           </div>
         </div>
       </div>
@@ -2837,11 +2877,13 @@ tr.is-self td { font-weight: 600; }
 
 </div>
 
-<!-- demo 用：假裝今天是哪一天，看狀態與排程怎麼變。正式頁沒有 -->
-<div class="bp-devpanel">
-  <div class="bp-devpanel__title">假裝今天是</div>
-  <select id="la-devselect"></select>
-</div>
+<!-- demo 用：開發者面板，切情境（與清單頁的新舊版面）。正式頁沒有 -->
+<details class="bp-devpanel la-dev" open>
+  <summary class="la-dev__sum">開發者面板<span>僅供預覽，正式頁不會有</span></summary>
+  <div class="la-dev__k">情境</div>
+  <div class="la-dev__list" id="la-devscen"></div>
+  <div class="la-dev__desc" id="la-devdesc"></div>
+</details>
 
 <script>
 /* demo 用的資料：清單頁與設定頁共用，存在 sessionStorage，兩頁之間切換會帶著走。
@@ -2852,7 +2894,8 @@ window.LA = (function () {
   // 產線與頁面的對照寫在程式裡，後台只能勾，不能輸入網址
   var LINES = [
     { key: 'FrozenFood', name: '冷凍超市', url: 'greenbox.tw/Products/FrozenFood' },
-    { key: 'ItemNew',    name: '產地直送', url: 'greenbox.tw/Products/ItemNew' }
+    { key: 'ItemNew',    name: '產地直送', url: 'greenbox.tw/Products/ItemNew' },
+    { key: 'Kitchenette', name: '粥寶寶', url: 'greenbox.tw/Products/Kitchenette' }
   ];
   // 前台同時顯示幾個（ListAssistantRules.MaxShownAtOnce）
   var SHOW = 1;
@@ -2892,36 +2935,105 @@ window.LA = (function () {
       launcher: '',
       preview: '',
       pub: false, start: null, end: null
+    },
+    // 以下整筆是假資料，給開發者面板的情境用
+    'xmas-helper': {
+      title: '聖誕派對小幫手', uploadedAt: '2026-12-03 14:12', review: '通過', launcher: '', preview: '',
+      pub: true, start: '2026-12-15 10:00', end: '2026-12-26 00:00'
+    },
+    'soup-helper': {
+      title: '冬季湯品小幫手', uploadedAt: '2026-12-05 09:48', review: '通過，1 項提醒', launcher: '', preview: '',
+      pub: true, start: '2026-12-22 10:00', end: '2026-12-27 00:00'
+    },
+    'giftbox-helper': {
+      title: '年節禮盒小幫手', uploadedAt: '2026-12-10 17:05', review: '通過', launcher: '', preview: '',
+      pub: true, start: '2027-01-05 10:00', end: '2027-02-10 00:00'
+    },
+    'citrus-helper': {
+      title: '柑橘季選果小幫手', uploadedAt: '2026-11-26 11:30', review: '通過', launcher: '', preview: '',
+      pub: true, start: '2026-12-01 10:00', end: '2027-01-31 00:00'
+    },
+    'origin-helper': {
+      title: '產地直送選購小幫手', uploadedAt: '2026-11-18 16:20', review: '通過，2 項提醒', launcher: '', preview: '',
+      pub: true, start: '2026-11-20 10:00', end: null
+    },
+    'porridge-helper': {
+      title: '粥寶寶月齡選粥小幫手', uploadedAt: '2026-11-21 10:40', review: '通過', launcher: '', preview: '',
+      pub: true, start: '2026-11-25 10:00', end: null
+    },
+    'porridge-trial-helper': {
+      title: '粥寶寶試吃組小幫手', uploadedAt: '2026-12-08 15:02', review: '通過', launcher: '', preview: '',
+      pub: true, start: '2026-12-18 10:00', end: '2026-12-31 00:00'
+    },
+    'porridge-cny-helper': {
+      title: '新春粥品小幫手', uploadedAt: '2026-12-11 09:15', review: '通過，1 項提醒', launcher: '', preview: '',
+      pub: true, start: '2027-01-15 10:00', end: '2027-02-15 00:00'
+    },
+    // 還沒做成小幫手的活動頁：新增小幫手時可以選
+    'valentine-helper': {
+      title: '情人節甜點小幫手', uploadedAt: '2026-12-12 14:05', review: '通過', launcher: '', preview: '',
+      pub: false, start: '2027-02-01 10:00', end: '2027-02-15 00:00'
+    },
+    'springveg-helper': {
+      title: '春季蔬菜小幫手', uploadedAt: '2026-12-13 10:30', review: '通過，1 項提醒', launcher: '', preview: '',
+      pub: true, start: '2027-02-20 10:00', end: '2027-03-31 00:00'
     }
   };
 
-  // 左下角 demo 面板：假裝今天是哪一天，看排程與狀態怎麼變
-  var DAYS = [
-    { v: '2026-12-11 12:00', label: '12/11' },
-    { v: '2026-12-21 12:00', label: '12/21' },
-    { v: '2026-12-29 12:00', label: '12/29' },
-    { v: '2027-01-05 12:00', label: '1/5' },
-    { v: '2027-01-12 12:00', label: '1/12' }
+  /* 左下角開發者面板的情境：每個情境是一整組資料（今天是哪一天、有哪些小幫手、各產線怎麼排）。
+     排序第一個最優先；常駐的排最後當預設，檔期排前面 */
+  function A(slug, display) { return { slug: slug, name: PAGES[slug].title, display: display !== false }; }
+  var SCENARIOS = [
+    { key: 'busy', label: '三個產線都排滿', desc: '冷凍超市 6 個、產地直送 4 個、粥寶寶 3 個：有被蓋住一段、整段不會出現、未發布',
+      now: '2026-12-23 12:00',
+      assistants: [A('frozen-helper'), A('hotpot-helper'), A('cny-helper'), A('xmas-helper'), A('soup-helper'),
+        A('giftbox-helper'), A('citrus-helper'), A('origin-helper'), A('itemnew-helper'),
+        A('porridge-helper'), A('porridge-trial-helper'), A('porridge-cny-helper')],
+      placements: {
+        FrozenFood: ['xmas-helper', 'hotpot-helper', 'soup-helper', 'cny-helper', 'giftbox-helper', 'frozen-helper'],
+        ItemNew: ['giftbox-helper', 'citrus-helper', 'origin-helper', 'itemnew-helper'],
+        Kitchenette: ['porridge-trial-helper', 'porridge-cny-helper', 'porridge-helper']
+      } },
+    { key: 'handover', label: '常駐＋兩檔期', desc: '檔期都還沒開始；年菜有一段被火鍋蓋住；產地直送沒排',
+      now: '2026-12-14 12:00',
+      assistants: [A('frozen-helper'), A('hotpot-helper'), A('cny-helper')],
+      placements: { FrozenFood: ['hotpot-helper', 'cny-helper', 'frozen-helper'], ItemNew: [], Kitchenette: [] } },
+    { key: 'gap', label: '會有空檔', desc: '沒有排常駐的：檔期之間、檔期結束後前台沒有小幫手',
+      now: '2026-12-14 12:00',
+      assistants: [A('xmas-helper'), A('cny-helper'), A('citrus-helper'), A('porridge-trial-helper'), A('porridge-cny-helper')],
+      placements: { FrozenFood: ['xmas-helper', 'cny-helper'], ItemNew: ['citrus-helper'],
+        Kitchenette: ['porridge-trial-helper', 'porridge-cny-helper'] } },
+    { key: 'hidden', label: '不會出現的狀況', desc: '已結束、設成不顯示、活動頁未發布、還沒排進產線',
+      now: '2027-01-05 12:00',
+      assistants: [A('frozen-helper'), A('hotpot-helper'), A('soup-helper', false), A('origin-helper'),
+        A('itemnew-helper'), A('citrus-helper'), A('porridge-helper')],
+      placements: { FrozenFood: ['hotpot-helper', 'soup-helper', 'frozen-helper'], ItemNew: ['itemnew-helper', 'origin-helper'],
+        Kitchenette: ['porridge-helper'] } },
+    { key: 'empty', label: '剛開始用', desc: '還沒有任何小幫手',
+      now: '2026-12-14 12:00',
+      assistants: [],
+      placements: { FrozenFood: [], ItemNew: [], Kitchenette: [] } }
   ];
 
-  var KEY = 'la-demo-v3';
-  var DEFAULT = {
-    now: DAYS[0].v,
-    assistants: [
-      { slug: 'frozen-helper', name: '冷凍食材推薦小幫手', display: true },
-      { slug: 'hotpot-helper', name: '火鍋備料小幫手', display: true },
-      { slug: 'cny-helper', name: '年菜備料小幫手', display: true }
-    ],
-    // 每個產線的排序，第一個最優先：常駐的冷凍食材推薦小幫手排最後當預設，檔期排前面
-    placements: { FrozenFood: ['hotpot-helper', 'cny-helper', 'frozen-helper'], ItemNew: [] }
-  };
+  var KEY = 'la-demo-v5';
+  function scenarioData(key) {
+    var sc = SCENARIOS.filter(function (x) { return x.key === key; })[0] || SCENARIOS[0];
+    return JSON.parse(JSON.stringify({ scenario: sc.key, now: sc.now, assistants: sc.assistants, placements: sc.placements }));
+  }
 
+  // 設定頁改過的上下架時間（正式版直接寫回活動頁本身，跟活動LDP管理是同一組時間）
+  function applyTimes(s) {
+    Object.keys(s.pageTimes || {}).forEach(function (k) {
+      if (PAGES[k]) { PAGES[k].start = s.pageTimes[k].start; PAGES[k].end = s.pageTimes[k].end; }
+    });
+    return s;
+  }
   function load() {
     try {
       var s = JSON.parse(sessionStorage.getItem(KEY));
-      if (s && s.assistants && s.placements && s.now) return s;
+      if (s && s.scenario && s.assistants && s.placements && s.now) return applyTimes(s);
     } catch (e) {}
-    return JSON.parse(JSON.stringify(DEFAULT));
+    return scenarioData(SCENARIOS[0].key);
   }
   function save(data) {
     try { sessionStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
@@ -2958,7 +3070,7 @@ window.LA = (function () {
   }
 
   /* 排程偵測：一個產線照順序排好的小幫手，從現在起每一段前台出現誰、誰被蓋住、哪裡沒有小幫手。
-     over 用在設定頁：表單上還沒存的名稱與顯示 */
+     over 用在設定頁：表單上還沒存的名稱、顯示、上下架時間 */
   function schedule(data, order, over) {
     var now = ts(data.now);
     var items = order.map(function (slug, i) {
@@ -2967,7 +3079,7 @@ window.LA = (function () {
         slug: slug, pos: i + 1,
         name: o.name || nameOf(data, slug),
         display: 'display' in o ? o.display : (a ? a.display : true),
-        pub: p.pub, start: ts(p.start), end: ts(p.end)
+        pub: p.pub, start: 'start' in o ? ts(o.start) : ts(p.start), end: 'end' in o ? ts(o.end) : ts(p.end)
       };
     });
     function byslug(slug) { return items.filter(function (x) { return x.slug === slug; })[0]; }
@@ -2993,7 +3105,7 @@ window.LA = (function () {
     function nm(slug) { return '「' + byslug(slug).name + '」'; }
     function period(f, t) { return (f === now ? '現在' : fmt(f)) + (t === null ? ' 起' : ' ～ ' + fmt(t)); }
 
-    var warns = [];
+    var warns = [], coverBy = {};
     cands.forEach(function (x) {
       var mine = fine.filter(function (s) { return inWin(x, s.from); });
       var covered = mine.filter(function (s) { return s.shown.indexOf(x.slug) < 0; });
@@ -3002,6 +3114,7 @@ window.LA = (function () {
       covered.forEach(function (s) { s.shown.forEach(function (c) { if (by.indexOf(c) < 0) by.push(c); }); });
       if (covered.length === mine.length) {
         warns.push(nm(x.slug) + '不會出現，整段被' + by.map(nm).join('') + '蓋住');
+        coverBy[x.slug] = '整段被' + by.map(nm).join('') + '蓋住，不會出現';
       } else if (x.end !== null) {
         // 有下架時間的檔期部分被蓋住才標；常駐被檔期蓋住是預設用法，不標
         var runs = [];
@@ -3012,6 +3125,7 @@ window.LA = (function () {
         });
         runs.forEach(function (r) {
           warns.push(nm(x.slug) + period(r.from, r.to) + ' 被' + r.by.split(',').map(nm).join('') + '蓋住');
+          coverBy[x.slug] = (coverBy[x.slug] ? coverBy[x.slug] + '；' : '') + period(r.from, r.to) + ' 被' + r.by.split(',').map(nm).join('') + '蓋住';
         });
       }
     });
@@ -3023,7 +3137,10 @@ window.LA = (function () {
         : x.end !== null && x.end <= now ? '已結束'
         : x.start !== null && x.start > now ? '排定上線'
         : segs.length && segs[0].shown.indexOf(x.slug) >= 0 ? '上線中' : '排在後面';
-      return { slug: x.slug, pos: x.pos, name: x.name, window: windowText(x.slug), status: st };
+      var firstSeg = segs.filter(function (s) { return s.shown.indexOf(x.slug) >= 0; })[0];
+      return { slug: x.slug, pos: x.pos, name: x.name, status: st, pub: x.pub, start: x.start, end: x.end,
+        window: !x.pub ? '還沒發布' : (x.start !== null ? fmt(x.start) : '已上架') + ' ～ ' + (x.end !== null ? fmt(x.end) : '不下架'),
+        first: firstSeg ? firstSeg.from : null, cover: coverBy[x.slug] || '' };
     });
     return {
       rows: rows,
@@ -3031,6 +3148,7 @@ window.LA = (function () {
         return { period: period(s.from, s.to), slug: s.shown[0] || '', name: s.shown.length ? byslug(s.shown[0]).name : '' };
       }),
       warns: warns,
+      gaps: segs.filter(function (s) { return !s.shown.length; }).map(function (s) { return { from: s.from, to: s.to, text: period(s.from, s.to) }; }),
       raw: segs
     };
   }
@@ -3083,15 +3201,54 @@ window.LA = (function () {
     return { live: true, pill: '上線中', note: '', showingOn: showingOn };
   }
 
+  /* 一個產線排程的表格列：小幫手與空檔混在一起照時間排，從上往下讀就是前台依序出現誰（清單頁與設定頁共用）。
+     小幫手照前台輪到它的時間；輪不到的：已結束照下架時間、未發布排最後、其他照上架時間（還沒到現在的算現在）。
+     空檔照空檔開始的時間；同一時間照優先順序 */
+  function timelineItems(data, sch) {
+    var nowMs = ts(data.now), items = [];
+    sch.rows.forEach(function (r) {
+      var key = r.first !== null ? r.first
+        : !r.pub ? Infinity
+        : r.status === '已結束' ? r.end
+        : Math.max(r.start !== null ? r.start : -Infinity, nowMs);
+      items.push({ key: key, pos: r.pos, row: r });
+    });
+    sch.gaps.forEach(function (g) { items.push({ key: g.from, pos: 0, gap: g }); });
+    items.sort(function (a, b) { return a.key === b.key ? a.pos - b.pos : (a.key < b.key ? -1 : 1); });
+    return items;
+  }
+  // 時間字串：起訖各自不斷行
+  function nwTime(text) {
+    return text.split(' ～ ').map(function (x) { return '<span class="la-nw">' + x + '</span>'; }).join(' ～ ');
+  }
+  // 狀態底下的小字：什麼時候輪到它（跟上架時間一樣、或已經寫了被蓋到什麼時候，就不寫）、被誰蓋住
+  function rowNote(r) {
+    var out = '';
+    var first = r.first !== null ? fmt(r.first) : null;
+    if ((r.status === '排定上線' || r.status === '排在後面') && first !== null && first !== r.window.split(' ～ ')[0] && !r.cover) {
+      out += '<div class="bp-state-note"><span class="la-nw">' + first + ' 起出現</span></div>';
+    }
+    if (r.status === '排在後面' && first === null && !r.cover) out += '<div class="bp-state-note">之後也不會出現</div>';
+    if (r.cover) {
+      out += '<div class="bp-state-note bp-state-note--todo">' + r.cover.split('；').map(function (c) {
+        // 「{期間} 被「X」蓋住」：期間與後半各自不斷行；「整段被…不會出現」照常換行
+        if (c.indexOf(' 被') < 0) return esc(c);
+        return c.split(' 被').map(function (x, i) { return i ? '<span class="la-nw">被' + esc(x) + '</span>' : nwTime(esc(x)); }).join(' ');
+      }).join('<br>') + '</div>';
+    }
+    return out;
+  }
+
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
 
-  return { LINES: LINES, SHOW: SHOW, PAGES: PAGES, DAYS: DAYS, load: load, save: save, ts: ts, fmt: fmt,
+  return { LINES: LINES, SHOW: SHOW, PAGES: PAGES, SCENARIOS: SCENARIOS, scenarioData: scenarioData, load: load, save: save, ts: ts, fmt: fmt,
     windowText: windowText, lineName: lineName, nameOf: nameOf, linesOf: linesOf,
-    schedule: schedule, scheduleHtml: scheduleHtml, status: status, esc: esc };
+    schedule: schedule, scheduleHtml: scheduleHtml, status: status, esc: esc,
+    timelineItems: timelineItems, nwTime: nwTime, rowNote: rowNote };
 })();
 </script>
 <script>
@@ -3137,11 +3294,30 @@ window.LA = (function () {
       ui[l.key] = { checked: i >= 0, pos: i >= 0 ? i + 1 : 1 };
     });
   }
+  var startInp = document.getElementById('la-start'), endInp = document.getElementById('la-end');
+  function fromInput(el) { return el.value ? el.value.replace('T', ' ') : null; }
+  function toInput(v) { return v ? v.replace(' ', 'T') : ''; }
   function formValue() {
     return {
       name: nameInp.value.trim(),
-      display: document.querySelector('input[name="la-display"]:checked').value === '1'
+      display: document.querySelector('input[name="la-display"]:checked').value === '1',
+      start: fromInput(startInp),
+      end: fromInput(endInp)
     };
+  }
+  function timeBad(v) { return !!(v.start && v.end && LA.ts(v.end) <= LA.ts(v.start)); }
+
+  // 存檔後的排程：跟清單頁同一種表，小幫手與空檔照時間排，自己那列標「這個」
+  function scheduleTable(sch) {
+    if (!sch.rows.length) return '<div class="la-sched__empty">還沒有排小幫手</div>';
+    return '<div class="la-sched__wrap"><table class="ap-table la-sched__tbl"><thead><tr><th class="la-c-pos">優先度</th><th>小幫手</th><th class="la-c-win">上下架時間</th><th class="la-c-st">狀態</th></tr></thead><tbody>' +
+      LA.timelineItems(data, sch).map(function (it) {
+        if (it.gap) return '<tr class="la-gaprow"><td></td><td class="la-gap__t">前台沒有小幫手</td><td class="la-gap__t">' + LA.nwTime(it.gap.text) + '</td><td></td></tr>';
+        var r = it.row, self = r.slug === slug;
+        return '<tr' + (self ? ' class="is-self"' : '') + '><td class="la-c-pos">' + r.pos + '</td>' +
+          '<td>' + esc(r.name) + '</td><td class="la-c-win">' + LA.nwTime(r.window) + '</td>' +
+          '<td class="la-c-st"><span class="' + (r.status === '上線中' ? 'la-st--live' : 'la-st--dim') + '">' + r.status + '</span>' + LA.rowNote(r) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
   }
   // 照表單算出存檔後每個產線的順序：拿掉自己，再插到第 N 個
   function nextPlacements() {
@@ -3156,35 +3332,40 @@ window.LA = (function () {
   function renderLines() {
     var v = formValue(), next = nextPlacements(), over = {};
     over[slug] = { name: v.name || me.name, display: v.display };
+    // 時間填錯時排程先照目前存的時間算
+    if (!timeBad(v)) { over[slug].start = v.start; over[slug].end = v.end; }
+    document.getElementById('la-f-time').classList.toggle('is-bad', timeBad(v));
     document.getElementById('la-lines').innerHTML = LA.LINES.map(function (l) {
-      var u = ui[l.key], n = others(l.key).length, sub = '';
+      var u = ui[l.key], n = others(l.key).length, sub = '', pos = '';
       if (u.checked) {
         var opts = '';
         for (var i = 1; i <= n + 1; i++) opts += '<option value="' + i + '"' + (u.pos === i ? ' selected' : '') + '>' + i + '</option>';
-        sub = '<div class="la-pos">排在第<select class="form-control" data-line="' + l.key + '">' + opts + '</select>個' +
-          (n ? '' : '（這個產線只有它）') + '</div>' +
-          '<div class="la-line__k">存檔後' + l.name + '的排程</div>' +
-          LA.scheduleHtml(LA.schedule(data, next[l.key], over), slug);
+        pos = '<span class="la-pos">優先度<select class="form-control" data-line="' + l.key + '">' + opts + '</select></span>';
+        sub = '<div class="la-line__k">存檔後' + l.name + '的排程</div>' +
+          scheduleTable(LA.schedule(data, next[l.key], over));
       } else if (n) {
         sub = '<div class="bp-state-note">這個產線現在排了 ' + n + ' 個小幫手</div>';
       }
-      return '<div><label class="la-opt"><input type="checkbox" value="' + l.key + '"' + (u.checked ? ' checked' : '') + '> ' +
-        l.name + '<span class="ap-slug">' + l.url + '</span></label>' +
+      return '<div><div class="la-line__row"><label class="la-opt"><input type="checkbox" value="' + l.key + '"' + (u.checked ? ' checked' : '') + '> ' +
+        l.name + '<span class="ap-slug">' + l.url + '</span></label>' + pos + '</div>' +
         (sub ? '<div class="la-line__sub">' + sub + '</div>' : '') + '</div>';
     }).join('');
   }
   function fillForm() {
     nameInp.value = me.name;
     document.querySelector('input[name="la-display"][value="' + (me.display ? 1 : 0) + '"]').checked = true;
+    startInp.value = toInput(page.start);
+    endInp.value = toInput(page.end);
     initUi();
     renderLines();
     document.getElementById('la-f-name').classList.remove('is-bad');
   }
   function dirty() {
     var v = formValue();
-    return v.name !== me.name || v.display !== me.display || JSON.stringify(nextPlacements()) !== JSON.stringify(data.placements);
+    return v.name !== me.name || v.display !== me.display || v.start !== (page.start || null) || v.end !== (page.end || null) ||
+      JSON.stringify(nextPlacements()) !== JSON.stringify(data.placements);
   }
-  function syncSave() { saveBtn.disabled = !dirty(); }
+  function syncSave() { saveBtn.disabled = !dirty() || timeBad(formValue()); }
   document.getElementById('la-lines').addEventListener('change', function (e) {
     var t = e.target;
     if (t.type === 'checkbox') {
@@ -3197,6 +3378,7 @@ window.LA = (function () {
     renderLines();
     syncSave();
   });
+  [startInp, endInp].forEach(function (el) { el.addEventListener('input', function () { renderLines(); syncSave(); }); });
   nameInp.addEventListener('input', function () { document.getElementById('la-f-name').classList.remove('is-bad'); renderLines(); syncSave(); });
   Array.prototype.forEach.call(document.querySelectorAll('input[name="la-display"]'), function (r) {
     r.addEventListener('change', function () { renderLines(); syncSave(); });
@@ -3218,7 +3400,6 @@ window.LA = (function () {
     pill.className = 'ap-pill ' + (page.pub ? 'ap-pill--published' : 'ap-pill--draft');
     pill.textContent = page.pub ? '已發布' : '草稿';
     document.getElementById('la-v-up').textContent = page.uploadedAt;
-    document.getElementById('la-v-window').textContent = LA.windowText(slug);
     document.getElementById('la-v-review').textContent = page.review;
     document.getElementById('la-v-launcher').innerHTML = page.launcher
       ? '<img class="la-launcher" src="' + page.launcher + '" alt="">'
@@ -3233,26 +3414,35 @@ window.LA = (function () {
       : data.assistants.some(function (a) { return a !== me && a.name === v.name; }) ? '已經有同名的小幫手' : '';
     document.getElementById('la-f-name').classList.toggle('is-bad', !!nameErr);
     document.getElementById('la-name-err').textContent = nameErr;
-    if (nameErr) return;
+    if (nameErr || timeBad(v)) return;
     data.placements = nextPlacements();
     me.name = v.name; me.display = v.display;
+    // 上下架時間寫回活動頁（demo 存在 pageTimes）
+    data.pageTimes = data.pageTimes || {};
+    data.pageTimes[slug] = { start: v.start, end: v.end };
+    page.start = v.start; page.end = v.end;
     LA.save(data);
     fillForm(); renderStatus();
     saveBtn.disabled = true;
     window.gox && window.gox.toast('已儲存');
   });
 
-  /* demo 面板 */
-  var dev = document.getElementById('la-devselect');
-  dev.innerHTML = LA.DAYS.map(function (d) {
-    return '<option value="' + d.v + '">' + d.v.slice(0, 10).replace(/-/g, '/') + ' 中午</option>';
-  }).join('');
-  dev.value = data.now;
-  dev.addEventListener('change', function () {
-    data.now = dev.value;
-    LA.save(data);
-    renderLines(); renderStatus();
+  /* demo 面板：切情境＝整組資料換掉（今天是哪一天、有哪些小幫手、各產線怎麼排） */
+  var scen = document.getElementById('la-devscen');
+  function drawScen() {
+    scen.innerHTML = LA.SCENARIOS.map(function (sc) {
+      return '<button type="button" class="la-dev__item' + (sc.key === data.scenario ? ' is-on' : '') + '" data-scen="' + sc.key + '">' + sc.label + '</button>';
+    }).join('');
+    var cur = LA.SCENARIOS.filter(function (sc) { return sc.key === data.scenario; })[0];
+    document.getElementById('la-devdesc').innerHTML = cur ? '<b>今天 ' + LA.fmt(LA.ts(cur.now)).slice(0, 5) + '</b>' + cur.desc : '';
+  }
+  scen.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-scen]');
+    if (!b) return;
+    LA.save(LA.scenarioData(b.getAttribute('data-scen')));
+    location.reload();
   });
+  drawScen();
 
   fillForm();
   renderStatus();

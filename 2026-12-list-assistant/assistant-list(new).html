@@ -16,18 +16,24 @@
   （完整規格見 Obsidian 需求資料夾 規劃/工程規劃.md 第三節）
 
   規則：
-    清單四欄：狀態、小幫手、出現在、操作
+    每個產線一張表，照前台的順序列：順序、小幫手、上下架時間、狀態、操作；表頭寫「前台現在顯示 X」或「前台現在沒有小幫手」
+    同一個小幫手排在兩個產線，兩張表各出現一次；沒排進任何產線的集中在最下面「還沒排進產線」（小幫手、上下架時間、操作）
     一個產線可以排很多個小幫手，前台只顯示「顯示＋活動頁已發布＋在上下架時間內」裡排最前面的一個
     狀態判斷順序：不顯示、沒有選產線、未發布、排定上線、已結束、排在後面、上線中（正式版另有「活動頁已刪除」排第一，操作欄多一顆「移除」，刪掉這筆與它在各產線的排序）
       排在後面＝活動頁在上下架時間內，但每個產線都被排在前面的小幫手蓋住
-    「出現在」寫產線名稱，現在前台看不到它的產線用灰字
-    各產線排程：每次打開頁面當場算，唯讀；列出順序與狀態、從現在起每段前台出現誰，並標出
-      有下架時間的檔期被蓋住的期間、整段被蓋住不會出現的（列在排程下方）、沒有小幫手的空檔（在「前台會出現」標成黃字）。常駐被檔期蓋住不標（排最後當預設是正常用法）
+    狀態欄底下的小字（每次打開頁面當場算，唯讀）：
+      排定上線、排在後面：「{時間} 起出現」，跟上架時間一樣就不寫
+      有下架時間的檔期被蓋住：黃字「{期間} 被「X」蓋住」；整段被蓋住：黃字「整段被「X」蓋住，不會出現」。常駐被檔期蓋住不標（排最後當預設是正常用法）
+    表格照時間排：小幫手照前台輪到它的時間（輪不到的：已結束照下架時間、未發布最後、其他照上架時間），空檔照開始時間；「順序」欄仍是前台的優先順序
+    沒有小幫手的空檔：插在表格裡對應的時間位置，一列黃字「前台沒有小幫手」＋期間
+    最上面篩選：產線（含「還沒排進產線」）、狀態（含「沒有小幫手的空檔」）、名稱或代號；篩到沒有東西的產線整塊不顯示
+    產線：冷凍超市 /Products/FrozenFood、產地直送 /Products/ItemNew、粥寶寶 /Products/Kitchenette
+    設定頁的「存檔後的排程」仍是順序表＋前台會出現＋提醒，這頁不再另列時間軸
     新增：選一個活動頁、填名稱，建立後進設定頁選產線與排在第幾個。活動頁要先在活動LDP管理（或 MCP）建好並上傳
     新增的活動頁下拉只列有 img/launcher.webp、而且還沒當成小幫手的活動頁（前台按鈕要用這張圖）
     名稱必填、不可重複
   假資料：frozen-helper 正式站還是草稿，demo 設成已發布、不下架；火鍋備料（hotpot-helper）、年菜備料（cny-helper）、產地直送（itemnew-helper）整筆是假的
-  右下角深色面板是 demo 用來切換「今天是哪一天」的，正式頁沒有
+  左下角深色面板是 demo 用的開發者面板：切情境（整組假資料＋今天是哪一天），清單頁另外可切簡化前／簡化後版面對照，正式頁沒有
 -->
 <meta charset="UTF-8">
 <title>產品列表小幫手 — 後台 demo</title>
@@ -2707,7 +2713,60 @@ ul.inbox-nav li a span.label{margin-top: 13px;}
 <style>
 .la-list td { vertical-align: middle; }
 .la-list .ap-slug { margin-left: 8px; }
+/* 清單：每個產線一張表 */
+.la-line + .la-line { margin-top: 24px; }
+.la-line__head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; margin-bottom: 8px; }
+.la-line__name { font-size: 16px; font-weight: 600; color: #2b2b2b; white-space: nowrap; }
+.la-line__now { font-size: 13px; color: #8a94a6; }
+.la-line__now b { font-weight: 600; color: #1b7a33; }
+.la-line__now--none b { color: #b8860b; }
+.la-line__empty { padding: 16px; font-size: 13px; color: #8a94a6; }
+/* 每個產線的表欄寬固定，三張表的欄位上下對齊 */
+.la-line .la-list { table-layout: fixed; }
+.la-page { max-width: 1200px; margin-left: auto; margin-right: auto; }
+.la-list tr.la-gaprow td { padding-top: 6px; padding-bottom: 6px; background: #fff; }
+.la-gaprow .la-gap__t { font-size: 12px; color: #a8adb7; }
+.la-line__now--none b { color: #8a94a6; }
+/* 新增小幫手：點選一個活動頁 */
+.la-pick { display: flex; flex-direction: column; gap: 8px; max-height: 296px; overflow: auto; }
+.la-pick__item { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px; font-weight: 400; border: 1px solid #e3e7ee; border-radius: 4px; cursor: pointer; }
+.la-pick__item:hover { border-color: #b9c2d0; }
+.la-pick__item:has(input:checked) { border-color: #4ba83b; background: #f3faf1; }
+.la-pick__item input { margin: 0; }
+.la-pick__img { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 9999px; background: #eef1f5; object-fit: cover; }
+.la-pick__body { flex: 1; min-width: 0; }
+.la-pick__t { font-size: 14px; font-weight: 600; color: #2b2b2b; }
+.la-pick__t .ap-slug { margin-left: 8px; font-weight: 400; }
+.la-pick__m { margin-top: 2px; font-size: 12px; color: #8a94a6; }
+.la-pick__empty { padding: 24px 16px; text-align: center; font-size: 13px; color: #8a94a6; border: 1px dashed #e3e7ee; border-radius: 4px; }
+.la-pick__empty b { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; color: #2b2b2b; }
+.la-pick__empty .btn { margin-top: 12px; }
+/* 篩選列 */
+.la-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 24px; padding: 16px; background: #fff; border: 1px solid #e3e7ee; border-radius: 4px; }
+.la-filter__f { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 12px; font-weight: 400; color: #8a94a6; }
+.la-filter__f .form-control { width: 160px; height: 32px; font-size: 13px; }
+.la-filter__q .form-control { width: 240px; }
+.la-filter .btn { height: 32px; }
 .la-where--dim { color: #8a94a6; }
+.is-hidden { display: none !important; }
+/* 開發者面板（demo 用）：放左下，收在左選單那一欄（160px）裡，不擋主要內容 */
+.la-dev { left: 8px; right: auto; bottom: 8px; width: 144px; padding: 8px; max-height: calc(100vh - 16px); overflow: auto; }
+.la-dev__sum { cursor: pointer; font-size: 13px; font-weight: 600; color: #fff; list-style: none; }
+.la-dev__sum::-webkit-details-marker { display: none; }
+.la-dev__sum span { display: block; font-size: 12px; font-weight: 400; color: #a8adb7; }
+.la-dev:not([open]) { width: auto; }
+.la-dev__k { margin: 12px 0 4px; font-size: 12px; color: #c8ccd4; }
+.la-dev__seg { display: flex; border: 1px solid #55555f; border-radius: 4px; overflow: hidden; }
+.la-dev__seg button { flex: 1; height: 28px; font-size: 13px; color: #c8ccd4; background: transparent; border: 0; cursor: pointer; }
+.la-dev__seg button + button { border-left: 1px solid #55555f; }
+.la-dev__seg button.is-on { color: #1a1a1a; background: #fff; }
+.la-dev__list { display: flex; flex-direction: column; gap: 4px; }
+.la-dev__item { display: block; width: 100%; padding: 4px 8px; font-size: 13px; text-align: left; color: #fff; background: transparent; border: 1px solid #44444c; border-radius: 4px; cursor: pointer; }
+.la-dev__item:hover { border-color: #6b6b75; }
+.la-dev__item.is-on { background: #46464f; border-color: #8a8a94; }
+.la-dev__desc { margin-top: 8px; font-size: 12px; line-height: 1.5; color: #c8ccd4; }
+.la-dev__desc b { display: block; font-weight: 600; color: #fff; }
+
 .ap-modal__body .ap-field + .ap-field { margin-top: 16px; }
 .la-err { display: none; margin-top: 4px; font-size: 12px; color: #c0392b; }
 .ap-field.is-bad .la-err { display: block; }
@@ -2733,43 +2792,52 @@ ul.inbox-nav li a span.label{margin-top: 13px;}
 tr.is-self td { font-weight: 600; }
 </style>
 
-<div class="ap-admin">
+<div class="ap-admin la-page">
 
   <div class="ap-pageheader">
     <h2>產品列表小幫手</h2>
     <button type="button" class="btn btn-primary" id="la-new">新增小幫手</button>
   </div>
 
-  <div class="ap-table-wrap">
-    <table class="ap-table la-list">
-      <thead>
-        <tr>
-          <th style="width:24%">狀態</th>
-          <th style="width:36%">小幫手</th>
-          <th style="width:28%">出現在</th>
-          <th style="width:12%">操作</th>
-        </tr>
-      </thead>
-      <tbody id="la-rows"></tbody>
-    </table>
+  <!-- 每個產線一張表，照前台的順序排；順序到各小幫手的設定頁改。還沒排進任何產線的放最下面 -->
+  <!-- 篩選：產線、狀態、名稱。東西一多時只看要看的 -->
+  <div class="la-filter" id="la-filter">
+    <label class="la-filter__f"><span>產線</span><select class="form-control" id="la-f-line"></select></label>
+    <label class="la-filter__f"><span>狀態</span><select class="form-control" id="la-f-st">
+      <option value="">全部</option>
+      <option>上線中</option><option>排定上線</option><option>排在後面</option>
+      <option>已結束</option><option>不顯示</option><option>未發布</option>
+      <option value="_gap">沒有小幫手的空檔</option>
+    </select></label>
+    <label class="la-filter__f la-filter__q"><span>名稱</span><input type="search" class="form-control" id="la-f-q" placeholder="小幫手名稱或代號"></label>
+    <button type="button" class="btn btn-default btn-sm" id="la-f-clear">清除</button>
   </div>
+  <div id="la-lines"></div>
 
-  <!-- 各產線排程：唯讀，順序到各小幫手的設定頁改 -->
-  <div class="ap-card la-sched">
-    <div class="ap-card__head">各產線排程<span class="la-sched__hint">每個產線同時只顯示排最前面的一個</span></div>
-    <div class="ap-card__body" id="la-sched"></div>
+  <!-- demo 用：簡化前的版面，開發者面板切「簡化前」才出現，給 reviewer 對照。正式頁不做 -->
+  <div id="la-old" class="is-hidden">
+    <div class="ap-table-wrap">
+      <table class="ap-table la-list">
+        <thead><tr><th style="width:24%">狀態</th><th style="width:36%">小幫手</th><th style="width:28%">出現在</th><th style="width:12%">操作</th></tr></thead>
+        <tbody id="la-old-rows"></tbody>
+      </table>
+    </div>
+    <div class="ap-card la-sched">
+      <div class="ap-card__head">各產線排程<span class="la-sched__hint">每個產線同時只顯示排最前面的一個</span></div>
+      <div class="ap-card__body" id="la-old-sched"></div>
+    </div>
   </div>
 
 </div>
 
 <!-- 新增小幫手：選一個已經上傳好的活動頁，取個名稱。建立後進設定頁選產線 -->
 <div class="ap-modal-overlay" id="la-newbox" role="dialog" aria-modal="true" aria-labelledby="la-new-title">
-  <div class="ap-modal">
+  <div class="ap-modal ap-modal--wide">
     <div class="ap-modal__head"><span id="la-new-title">新增小幫手</span><button type="button" class="ap-modal__close" data-la-cancel aria-label="關閉">×</button></div>
     <div class="ap-modal__body">
       <div class="ap-field" id="la-f-page">
-        <label for="la-page">活動頁</label>
-        <select class="form-control" id="la-page"></select>
+        <label>選一個活動頁當小幫手</label>
+        <div class="la-pick" id="la-page"></div>
         <div class="la-err">請選一個活動頁</div>
       </div>
       <div class="ap-field" id="la-f-name">
@@ -2780,16 +2848,22 @@ tr.is-self td { font-weight: 600; }
     </div>
     <div class="ap-modal__foot">
       <button type="button" class="btn btn-default" data-la-cancel>取消</button>
-      <button type="button" class="btn btn-primary" id="la-create">建立</button>
+      <button type="button" class="btn btn-primary" id="la-create">建立，下一步選產線</button>
     </div>
   </div>
 </div>
 
-<!-- demo 用：假裝今天是哪一天，看狀態與排程怎麼變。正式頁沒有 -->
-<div class="bp-devpanel">
-  <div class="bp-devpanel__title">假裝今天是</div>
-  <select id="la-devselect"></select>
-</div>
+<!-- demo 用：開發者面板，切情境（與清單頁的新舊版面）。正式頁沒有 -->
+<details class="bp-devpanel la-dev" open>
+  <summary class="la-dev__sum">開發者面板<span>僅供預覽，正式頁不會有</span></summary>
+  <div class="la-dev__k">清單版面</div>
+  <div class="la-dev__seg" id="la-devlayout">
+    <button type="button" data-layout="new">簡化後</button><button type="button" data-layout="old">簡化前</button>
+  </div>
+  <div class="la-dev__k">情境</div>
+  <div class="la-dev__list" id="la-devscen"></div>
+  <div class="la-dev__desc" id="la-devdesc"></div>
+</details>
 
 <script>
 /* demo 用的資料：清單頁與設定頁共用，存在 sessionStorage，兩頁之間切換會帶著走。
@@ -2800,7 +2874,8 @@ window.LA = (function () {
   // 產線與頁面的對照寫在程式裡，後台只能勾，不能輸入網址
   var LINES = [
     { key: 'FrozenFood', name: '冷凍超市', url: 'greenbox.tw/Products/FrozenFood' },
-    { key: 'ItemNew',    name: '產地直送', url: 'greenbox.tw/Products/ItemNew' }
+    { key: 'ItemNew',    name: '產地直送', url: 'greenbox.tw/Products/ItemNew' },
+    { key: 'Kitchenette', name: '粥寶寶', url: 'greenbox.tw/Products/Kitchenette' }
   ];
   // 前台同時顯示幾個（ListAssistantRules.MaxShownAtOnce）
   var SHOW = 1;
@@ -2840,36 +2915,105 @@ window.LA = (function () {
       launcher: '',
       preview: '',
       pub: false, start: null, end: null
+    },
+    // 以下整筆是假資料，給開發者面板的情境用
+    'xmas-helper': {
+      title: '聖誕派對小幫手', uploadedAt: '2026-12-03 14:12', review: '通過', launcher: '', preview: '',
+      pub: true, start: '2026-12-15 10:00', end: '2026-12-26 00:00'
+    },
+    'soup-helper': {
+      title: '冬季湯品小幫手', uploadedAt: '2026-12-05 09:48', review: '通過，1 項提醒', launcher: '', preview: '',
+      pub: true, start: '2026-12-22 10:00', end: '2026-12-27 00:00'
+    },
+    'giftbox-helper': {
+      title: '年節禮盒小幫手', uploadedAt: '2026-12-10 17:05', review: '通過', launcher: '', preview: '',
+      pub: true, start: '2027-01-05 10:00', end: '2027-02-10 00:00'
+    },
+    'citrus-helper': {
+      title: '柑橘季選果小幫手', uploadedAt: '2026-11-26 11:30', review: '通過', launcher: '', preview: '',
+      pub: true, start: '2026-12-01 10:00', end: '2027-01-31 00:00'
+    },
+    'origin-helper': {
+      title: '產地直送選購小幫手', uploadedAt: '2026-11-18 16:20', review: '通過，2 項提醒', launcher: '', preview: '',
+      pub: true, start: '2026-11-20 10:00', end: null
+    },
+    'porridge-helper': {
+      title: '粥寶寶月齡選粥小幫手', uploadedAt: '2026-11-21 10:40', review: '通過', launcher: '', preview: '',
+      pub: true, start: '2026-11-25 10:00', end: null
+    },
+    'porridge-trial-helper': {
+      title: '粥寶寶試吃組小幫手', uploadedAt: '2026-12-08 15:02', review: '通過', launcher: '', preview: '',
+      pub: true, start: '2026-12-18 10:00', end: '2026-12-31 00:00'
+    },
+    'porridge-cny-helper': {
+      title: '新春粥品小幫手', uploadedAt: '2026-12-11 09:15', review: '通過，1 項提醒', launcher: '', preview: '',
+      pub: true, start: '2027-01-15 10:00', end: '2027-02-15 00:00'
+    },
+    // 還沒做成小幫手的活動頁：新增小幫手時可以選
+    'valentine-helper': {
+      title: '情人節甜點小幫手', uploadedAt: '2026-12-12 14:05', review: '通過', launcher: '', preview: '',
+      pub: false, start: '2027-02-01 10:00', end: '2027-02-15 00:00'
+    },
+    'springveg-helper': {
+      title: '春季蔬菜小幫手', uploadedAt: '2026-12-13 10:30', review: '通過，1 項提醒', launcher: '', preview: '',
+      pub: true, start: '2027-02-20 10:00', end: '2027-03-31 00:00'
     }
   };
 
-  // 左下角 demo 面板：假裝今天是哪一天，看排程與狀態怎麼變
-  var DAYS = [
-    { v: '2026-12-11 12:00', label: '12/11' },
-    { v: '2026-12-21 12:00', label: '12/21' },
-    { v: '2026-12-29 12:00', label: '12/29' },
-    { v: '2027-01-05 12:00', label: '1/5' },
-    { v: '2027-01-12 12:00', label: '1/12' }
+  /* 左下角開發者面板的情境：每個情境是一整組資料（今天是哪一天、有哪些小幫手、各產線怎麼排）。
+     排序第一個最優先；常駐的排最後當預設，檔期排前面 */
+  function A(slug, display) { return { slug: slug, name: PAGES[slug].title, display: display !== false }; }
+  var SCENARIOS = [
+    { key: 'busy', label: '三個產線都排滿', desc: '冷凍超市 6 個、產地直送 4 個、粥寶寶 3 個：有被蓋住一段、整段不會出現、未發布',
+      now: '2026-12-23 12:00',
+      assistants: [A('frozen-helper'), A('hotpot-helper'), A('cny-helper'), A('xmas-helper'), A('soup-helper'),
+        A('giftbox-helper'), A('citrus-helper'), A('origin-helper'), A('itemnew-helper'),
+        A('porridge-helper'), A('porridge-trial-helper'), A('porridge-cny-helper')],
+      placements: {
+        FrozenFood: ['xmas-helper', 'hotpot-helper', 'soup-helper', 'cny-helper', 'giftbox-helper', 'frozen-helper'],
+        ItemNew: ['giftbox-helper', 'citrus-helper', 'origin-helper', 'itemnew-helper'],
+        Kitchenette: ['porridge-trial-helper', 'porridge-cny-helper', 'porridge-helper']
+      } },
+    { key: 'handover', label: '常駐＋兩檔期', desc: '檔期都還沒開始；年菜有一段被火鍋蓋住；產地直送沒排',
+      now: '2026-12-14 12:00',
+      assistants: [A('frozen-helper'), A('hotpot-helper'), A('cny-helper')],
+      placements: { FrozenFood: ['hotpot-helper', 'cny-helper', 'frozen-helper'], ItemNew: [], Kitchenette: [] } },
+    { key: 'gap', label: '會有空檔', desc: '沒有排常駐的：檔期之間、檔期結束後前台沒有小幫手',
+      now: '2026-12-14 12:00',
+      assistants: [A('xmas-helper'), A('cny-helper'), A('citrus-helper'), A('porridge-trial-helper'), A('porridge-cny-helper')],
+      placements: { FrozenFood: ['xmas-helper', 'cny-helper'], ItemNew: ['citrus-helper'],
+        Kitchenette: ['porridge-trial-helper', 'porridge-cny-helper'] } },
+    { key: 'hidden', label: '不會出現的狀況', desc: '已結束、設成不顯示、活動頁未發布、還沒排進產線',
+      now: '2027-01-05 12:00',
+      assistants: [A('frozen-helper'), A('hotpot-helper'), A('soup-helper', false), A('origin-helper'),
+        A('itemnew-helper'), A('citrus-helper'), A('porridge-helper')],
+      placements: { FrozenFood: ['hotpot-helper', 'soup-helper', 'frozen-helper'], ItemNew: ['itemnew-helper', 'origin-helper'],
+        Kitchenette: ['porridge-helper'] } },
+    { key: 'empty', label: '剛開始用', desc: '還沒有任何小幫手',
+      now: '2026-12-14 12:00',
+      assistants: [],
+      placements: { FrozenFood: [], ItemNew: [], Kitchenette: [] } }
   ];
 
-  var KEY = 'la-demo-v3';
-  var DEFAULT = {
-    now: DAYS[0].v,
-    assistants: [
-      { slug: 'frozen-helper', name: '冷凍食材推薦小幫手', display: true },
-      { slug: 'hotpot-helper', name: '火鍋備料小幫手', display: true },
-      { slug: 'cny-helper', name: '年菜備料小幫手', display: true }
-    ],
-    // 每個產線的排序，第一個最優先：常駐的冷凍食材推薦小幫手排最後當預設，檔期排前面
-    placements: { FrozenFood: ['hotpot-helper', 'cny-helper', 'frozen-helper'], ItemNew: [] }
-  };
+  var KEY = 'la-demo-v5';
+  function scenarioData(key) {
+    var sc = SCENARIOS.filter(function (x) { return x.key === key; })[0] || SCENARIOS[0];
+    return JSON.parse(JSON.stringify({ scenario: sc.key, now: sc.now, assistants: sc.assistants, placements: sc.placements }));
+  }
 
+  // 設定頁改過的上下架時間（正式版直接寫回活動頁本身，跟活動LDP管理是同一組時間）
+  function applyTimes(s) {
+    Object.keys(s.pageTimes || {}).forEach(function (k) {
+      if (PAGES[k]) { PAGES[k].start = s.pageTimes[k].start; PAGES[k].end = s.pageTimes[k].end; }
+    });
+    return s;
+  }
   function load() {
     try {
       var s = JSON.parse(sessionStorage.getItem(KEY));
-      if (s && s.assistants && s.placements && s.now) return s;
+      if (s && s.scenario && s.assistants && s.placements && s.now) return applyTimes(s);
     } catch (e) {}
-    return JSON.parse(JSON.stringify(DEFAULT));
+    return scenarioData(SCENARIOS[0].key);
   }
   function save(data) {
     try { sessionStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
@@ -2906,7 +3050,7 @@ window.LA = (function () {
   }
 
   /* 排程偵測：一個產線照順序排好的小幫手，從現在起每一段前台出現誰、誰被蓋住、哪裡沒有小幫手。
-     over 用在設定頁：表單上還沒存的名稱與顯示 */
+     over 用在設定頁：表單上還沒存的名稱、顯示、上下架時間 */
   function schedule(data, order, over) {
     var now = ts(data.now);
     var items = order.map(function (slug, i) {
@@ -2915,7 +3059,7 @@ window.LA = (function () {
         slug: slug, pos: i + 1,
         name: o.name || nameOf(data, slug),
         display: 'display' in o ? o.display : (a ? a.display : true),
-        pub: p.pub, start: ts(p.start), end: ts(p.end)
+        pub: p.pub, start: 'start' in o ? ts(o.start) : ts(p.start), end: 'end' in o ? ts(o.end) : ts(p.end)
       };
     });
     function byslug(slug) { return items.filter(function (x) { return x.slug === slug; })[0]; }
@@ -2941,7 +3085,7 @@ window.LA = (function () {
     function nm(slug) { return '「' + byslug(slug).name + '」'; }
     function period(f, t) { return (f === now ? '現在' : fmt(f)) + (t === null ? ' 起' : ' ～ ' + fmt(t)); }
 
-    var warns = [];
+    var warns = [], coverBy = {};
     cands.forEach(function (x) {
       var mine = fine.filter(function (s) { return inWin(x, s.from); });
       var covered = mine.filter(function (s) { return s.shown.indexOf(x.slug) < 0; });
@@ -2950,6 +3094,7 @@ window.LA = (function () {
       covered.forEach(function (s) { s.shown.forEach(function (c) { if (by.indexOf(c) < 0) by.push(c); }); });
       if (covered.length === mine.length) {
         warns.push(nm(x.slug) + '不會出現，整段被' + by.map(nm).join('') + '蓋住');
+        coverBy[x.slug] = '整段被' + by.map(nm).join('') + '蓋住，不會出現';
       } else if (x.end !== null) {
         // 有下架時間的檔期部分被蓋住才標；常駐被檔期蓋住是預設用法，不標
         var runs = [];
@@ -2960,6 +3105,7 @@ window.LA = (function () {
         });
         runs.forEach(function (r) {
           warns.push(nm(x.slug) + period(r.from, r.to) + ' 被' + r.by.split(',').map(nm).join('') + '蓋住');
+          coverBy[x.slug] = (coverBy[x.slug] ? coverBy[x.slug] + '；' : '') + period(r.from, r.to) + ' 被' + r.by.split(',').map(nm).join('') + '蓋住';
         });
       }
     });
@@ -2971,7 +3117,10 @@ window.LA = (function () {
         : x.end !== null && x.end <= now ? '已結束'
         : x.start !== null && x.start > now ? '排定上線'
         : segs.length && segs[0].shown.indexOf(x.slug) >= 0 ? '上線中' : '排在後面';
-      return { slug: x.slug, pos: x.pos, name: x.name, window: windowText(x.slug), status: st };
+      var firstSeg = segs.filter(function (s) { return s.shown.indexOf(x.slug) >= 0; })[0];
+      return { slug: x.slug, pos: x.pos, name: x.name, status: st, pub: x.pub, start: x.start, end: x.end,
+        window: !x.pub ? '還沒發布' : (x.start !== null ? fmt(x.start) : '已上架') + ' ～ ' + (x.end !== null ? fmt(x.end) : '不下架'),
+        first: firstSeg ? firstSeg.from : null, cover: coverBy[x.slug] || '' };
     });
     return {
       rows: rows,
@@ -2979,6 +3128,7 @@ window.LA = (function () {
         return { period: period(s.from, s.to), slug: s.shown[0] || '', name: s.shown.length ? byslug(s.shown[0]).name : '' };
       }),
       warns: warns,
+      gaps: segs.filter(function (s) { return !s.shown.length; }).map(function (s) { return { from: s.from, to: s.to, text: period(s.from, s.to) }; }),
       raw: segs
     };
   }
@@ -3031,15 +3181,54 @@ window.LA = (function () {
     return { live: true, pill: '上線中', note: '', showingOn: showingOn };
   }
 
+  /* 一個產線排程的表格列：小幫手與空檔混在一起照時間排，從上往下讀就是前台依序出現誰（清單頁與設定頁共用）。
+     小幫手照前台輪到它的時間；輪不到的：已結束照下架時間、未發布排最後、其他照上架時間（還沒到現在的算現在）。
+     空檔照空檔開始的時間；同一時間照優先順序 */
+  function timelineItems(data, sch) {
+    var nowMs = ts(data.now), items = [];
+    sch.rows.forEach(function (r) {
+      var key = r.first !== null ? r.first
+        : !r.pub ? Infinity
+        : r.status === '已結束' ? r.end
+        : Math.max(r.start !== null ? r.start : -Infinity, nowMs);
+      items.push({ key: key, pos: r.pos, row: r });
+    });
+    sch.gaps.forEach(function (g) { items.push({ key: g.from, pos: 0, gap: g }); });
+    items.sort(function (a, b) { return a.key === b.key ? a.pos - b.pos : (a.key < b.key ? -1 : 1); });
+    return items;
+  }
+  // 時間字串：起訖各自不斷行
+  function nwTime(text) {
+    return text.split(' ～ ').map(function (x) { return '<span class="la-nw">' + x + '</span>'; }).join(' ～ ');
+  }
+  // 狀態底下的小字：什麼時候輪到它（跟上架時間一樣、或已經寫了被蓋到什麼時候，就不寫）、被誰蓋住
+  function rowNote(r) {
+    var out = '';
+    var first = r.first !== null ? fmt(r.first) : null;
+    if ((r.status === '排定上線' || r.status === '排在後面') && first !== null && first !== r.window.split(' ～ ')[0] && !r.cover) {
+      out += '<div class="bp-state-note"><span class="la-nw">' + first + ' 起出現</span></div>';
+    }
+    if (r.status === '排在後面' && first === null && !r.cover) out += '<div class="bp-state-note">之後也不會出現</div>';
+    if (r.cover) {
+      out += '<div class="bp-state-note bp-state-note--todo">' + r.cover.split('；').map(function (c) {
+        // 「{期間} 被「X」蓋住」：期間與後半各自不斷行；「整段被…不會出現」照常換行
+        if (c.indexOf(' 被') < 0) return esc(c);
+        return c.split(' 被').map(function (x, i) { return i ? '<span class="la-nw">被' + esc(x) + '</span>' : nwTime(esc(x)); }).join(' ');
+      }).join('<br>') + '</div>';
+    }
+    return out;
+  }
+
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
 
-  return { LINES: LINES, SHOW: SHOW, PAGES: PAGES, DAYS: DAYS, load: load, save: save, ts: ts, fmt: fmt,
+  return { LINES: LINES, SHOW: SHOW, PAGES: PAGES, SCENARIOS: SCENARIOS, scenarioData: scenarioData, load: load, save: save, ts: ts, fmt: fmt,
     windowText: windowText, lineName: lineName, nameOf: nameOf, linesOf: linesOf,
-    schedule: schedule, scheduleHtml: scheduleHtml, status: status, esc: esc };
+    schedule: schedule, scheduleHtml: scheduleHtml, status: status, esc: esc,
+    timelineItems: timelineItems, nwTime: nwTime, rowNote: rowNote };
 })();
 </script>
 <script>
@@ -3048,34 +3237,123 @@ window.LA = (function () {
   var data = LA.load();
   var SETTINGS = 'assistant-settings(new).html?slug=';
 
-  function render() {
-    document.getElementById('la-rows').innerHTML = data.assistants.map(function (a) {
+  function pill(text, live) {
+    return '<span class="ap-pill ' + (live ? 'ap-pill--published' : 'ap-pill--draft') + '">' + text + '</span>';
+  }
+  function nameCell(slug, name) {
+    return '<td><span class="bp-name">' + esc(name) + '</span><span class="ap-slug">' + slug + '</span></td>';
+  }
+  function editCell(slug) {
+    return '<td class="ap-actions"><a class="btn btn-xs btn-info" href="' + SETTINGS + slug + '">編輯</a></td>';
+  }
+
+  var rowNote = LA.rowNote, nwTime = LA.nwTime;
+
+  /* 篩選 */
+  var F = { line: '', st: '', q: '' };
+  function filtering() { return !!(F.line || F.st || F.q); }
+  function matchQ(slug, name) {
+    var q = F.q.trim().toLowerCase();
+    return !q || name.toLowerCase().indexOf(q) >= 0 || slug.toLowerCase().indexOf(q) >= 0;
+  }
+  /* 一個產線的表：小幫手與空檔混在一起照時間排（LA.timelineItems），從上往下讀就是前台會依序出現誰。「順序」欄仍是前台的優先順序 */
+  function lineHtml(l) {
+    if (F.line && F.line !== l.key) return '';
+    var sch = LA.schedule(data, data.placements[l.key]);
+    var nowSlug = sch.raw.length ? sch.raw[0].shown[0] : null;
+    var head = '<div class="la-line__head"><span class="la-line__name">' + l.name + '</span>' +
+      (nowSlug
+        ? '<span class="la-line__now">前台現在顯示 <b>' + esc(LA.nameOf(data, nowSlug)) + '</b></span>'
+        : '<span class="la-line__now la-line__now--none">前台現在 <b>沒有小幫手</b></span>') + '</div>';
+    if (!sch.rows.length) {
+      if (filtering() && F.line !== l.key) return '';
+      return '<div class="la-line">' + head + '<div class="ap-table-wrap"><div class="la-line__empty">還沒有排小幫手，到小幫手的「編輯」勾這個產線</div></div></div>';
+    }
+    var showGaps = (!F.st || F.st === '_gap') && !F.q;
+    var items = LA.timelineItems(data, sch).filter(function (it) {
+      if (it.gap) return showGaps;
+      var r = it.row;
+      return F.st !== '_gap' && (!F.st || F.st === r.status) && matchQ(r.slug, r.name);
+    }).map(function (it) {
+      if (it.gap) return { html: '<tr class="la-gaprow"><td></td><td class="la-gap__t">前台沒有小幫手</td>' +
+        '<td class="la-gap__t">' + nwTime(it.gap.text) + '</td><td></td><td></td></tr>' };
+      var r = it.row;
+      return { html: '<tr><td>' + r.pos + '</td>' + nameCell(r.slug, r.name) +
+        '<td>' + nwTime(r.window) + '</td>' +
+        '<td>' + pill(r.status, r.status === '上線中') + rowNote(r) + '</td>' + editCell(r.slug) + '</tr>' };
+    });
+    if (!items.length) {
+      if (filtering() && F.line !== l.key) return '';
+      return '<div class="la-line">' + head + '<div class="ap-table-wrap"><div class="la-line__empty">沒有符合篩選條件的項目</div></div></div>';
+    }
+    return '<div class="la-line">' + head + '<div class="ap-table-wrap"><table class="ap-table la-list"><thead><tr>' +
+      '<th style="width:72px">優先度</th><th>小幫手</th><th style="width:200px">上下架時間</th><th style="width:280px">狀態</th><th style="width:80px">操作</th>' +
+      '</tr></thead><tbody>' + items.map(function (x) { return x.html; }).join('') + '</tbody></table></div></div>';
+  }
+
+  // 沒排進任何產線的小幫手：不會出現在前台，集中放最下面
+  function unplacedHtml() {
+    if ((F.line && F.line !== '_none') || F.st) return '';
+    var list = data.assistants.filter(function (a) { return !LA.linesOf(data, a.slug).length && matchQ(a.slug, a.name); });
+    if (!list.length) return '';
+    return '<div class="la-line"><div class="la-line__head"><span class="la-line__name">還沒排進產線</span>' +
+      '<span class="la-line__now">不會出現在前台</span></div>' +
+      '<div class="ap-table-wrap"><table class="ap-table la-list"><thead><tr>' +
+      '<th>小幫手</th><th style="width:480px">上下架時間</th><th style="width:80px">操作</th>' +
+      '</tr></thead><tbody>' +
+      list.map(function (a) {
+        return '<tr>' + nameCell(a.slug, a.name) + '<td>' + LA.windowText(a.slug) + '</td>' + editCell(a.slug) + '</tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
+
+  // demo 用：簡化前的版面（總表＋各產線排程），開發者面板切換對照用
+  function renderOld() {
+    document.getElementById('la-old-rows').innerHTML = data.assistants.map(function (a) {
       var st = LA.status(data, a.slug);
       var lines = LA.linesOf(data, a.slug);
-      // 產線名稱：現在前台看得到它的用黑字，看不到的用灰字
       var where = lines.length
         ? lines.map(function (k) {
             return '<span class="' + (st.showingOn.indexOf(k) >= 0 ? '' : 'la-where--dim') + '">' + LA.lineName(k) + '</span>';
           }).join('、')
         : '<span class="la-where--dim">—</span>';
       return '<tr>' +
-        '<td><span class="ap-pill ' + (st.live ? 'ap-pill--published' : 'ap-pill--draft') + '">' + st.pill + '</span>' +
+        '<td>' + pill(st.pill, st.live) +
           (st.note ? '<div class="bp-state-note' + (st.pill === '排定上線' && !st.wait ? ' bp-state-note--todo' : '') + '">' + esc(st.note) + '</div>' : '') + '</td>' +
-        '<td><span class="bp-name">' + esc(a.name) + '</span><span class="ap-slug">' + a.slug + '</span></td>' +
-        '<td>' + where + '</td>' +
-        '<td class="ap-actions"><a class="btn btn-xs btn-info" href="' + SETTINGS + a.slug + '">編輯</a></td>' +
-        '</tr>';
+        nameCell(a.slug, a.name) + '<td>' + where + '</td>' + editCell(a.slug) + '</tr>';
     }).join('');
-
-    document.getElementById('la-sched').innerHTML = LA.LINES.map(function (l) {
+    document.getElementById('la-old-sched').innerHTML = LA.LINES.map(function (l) {
       return '<div class="la-sched__line"><div class="la-sched__name">' + l.name + '</div>' +
         LA.scheduleHtml(LA.schedule(data, data.placements[l.key])) + '</div>';
     }).join('');
   }
 
+  function render() {
+    var html = LA.LINES.map(lineHtml).join('') + unplacedHtml();
+    document.getElementById('la-lines').innerHTML = html || '<div class="ap-table-wrap"><div class="la-line__empty">沒有符合篩選條件的小幫手</div></div>';
+    renderOld();
+  }
+
+  var fLine = document.getElementById('la-f-line');
+  fLine.innerHTML = '<option value="">全部</option>' + LA.LINES.map(function (l) {
+    return '<option value="' + l.key + '">' + l.name + '</option>';
+  }).join('') + '<option value="_none">還沒排進產線</option>';
+  function readFilter() {
+    F.line = fLine.value;
+    F.st = document.getElementById('la-f-st').value;
+    F.q = document.getElementById('la-f-q').value;
+    render();
+  }
+  ['la-f-line', 'la-f-st'].forEach(function (id) { document.getElementById(id).addEventListener('change', readFilter); });
+  document.getElementById('la-f-q').addEventListener('input', readFilter);
+  document.getElementById('la-f-clear').addEventListener('click', function () {
+    fLine.value = ''; document.getElementById('la-f-st').value = ''; document.getElementById('la-f-q').value = '';
+    readFilter();
+  });
+
   /* 新增 */
   var box = document.getElementById('la-newbox');
-  var pageSel = document.getElementById('la-page');
+  var pageList = document.getElementById('la-page');
+  function pickedSlug() { var r = pageList.querySelector('input:checked'); return r ? r.value : ''; }
   var nameInp = document.getElementById('la-name');
   function unused() {
     return Object.keys(LA.PAGES).filter(function (slug) {
@@ -3084,30 +3362,38 @@ window.LA = (function () {
   }
   function openNew() {
     var list = unused();
-    pageSel.innerHTML = list.length
-      ? '<option value="">請選擇</option>' + list.map(function (slug) {
-          return '<option value="' + slug + '">' + esc(LA.PAGES[slug].title) + '（' + slug + '）</option>';
+    pageList.innerHTML = list.length
+      ? list.map(function (slug) {
+          var p = LA.PAGES[slug];
+          return '<label class="la-pick__item"><input type="radio" name="la-pick" value="' + slug + '">' +
+            (p.launcher ? '<img class="la-pick__img" src="' + p.launcher + '" alt="">' : '<span class="la-pick__img"></span>') +
+            '<span class="la-pick__body"><span class="la-pick__t">' + esc(p.title) + '<span class="ap-slug">' + slug + '</span></span>' +
+            '<span class="la-pick__m" style="display:block">' + (p.pub ? '已發布' : '草稿') + '・上下架 ' + (p.start ? LA.fmt(LA.ts(p.start)) : '已上架') + ' ～ ' + (p.end ? LA.fmt(LA.ts(p.end)) : '不下架') + '</span></span></label>';
         }).join('')
-      : '<option value="">沒有可以加的活動頁</option>';
-    pageSel.disabled = !list.length;
+      : '<div class="la-pick__empty"><b>沒有可以用的活動頁</b>活動頁上傳時附上右下角按鈕圖，才能做成小幫手' +
+        '<div><a class="btn btn-default btn-sm" href="https://greenbox.tw/GoX/ActivityPage" target="_blank" rel="noopener">到活動LDP管理上傳</a></div></div>';
+    document.getElementById('la-create').disabled = !list.length;
     nameInp.value = '';
     document.getElementById('la-f-page').classList.remove('is-bad');
     document.getElementById('la-f-name').classList.remove('is-bad');
     box.classList.add('open');
-    pageSel.focus();
+    var first = pageList.querySelector('input'); if (first) first.focus();
   }
   function closeNew() { box.classList.remove('open'); }
   // 選了活動頁、名稱還空著，就先帶活動頁標題
-  pageSel.addEventListener('change', function () {
-    if (pageSel.value && !nameInp.value.trim()) {
-      nameInp.value = LA.PAGES[pageSel.value].title;
+  // 換選另一個活動頁時，名稱如果還是上一個帶進來的標題，就跟著換
+  var autoName = '';
+  pageList.addEventListener('change', function () {
+    var slug = pickedSlug();
+    if (slug && (!nameInp.value.trim() || nameInp.value === autoName)) {
+      nameInp.value = autoName = LA.PAGES[slug].title;
       document.getElementById('la-f-name').classList.remove('is-bad');
     }
-    document.getElementById('la-f-page').classList.toggle('is-bad', !pageSel.value);
+    document.getElementById('la-f-page').classList.toggle('is-bad', !slug);
   });
   nameInp.addEventListener('input', function () { document.getElementById('la-f-name').classList.remove('is-bad'); });
   document.getElementById('la-create').addEventListener('click', function () {
-    var slug = pageSel.value, name = nameInp.value.trim();
+    var slug = pickedSlug(), name = nameInp.value.trim();
     var nameErr = !name ? '請填小幫手名稱'
       : data.assistants.some(function (a) { return a.name === name; }) ? '已經有同名的小幫手' : '';
     document.getElementById('la-f-page').classList.toggle('is-bad', !slug);
@@ -3126,17 +3412,41 @@ window.LA = (function () {
     if (e.key === 'Escape' && box.classList.contains('open')) closeNew();
   });
 
-  /* demo 面板 */
-  var dev = document.getElementById('la-devselect');
-  dev.innerHTML = LA.DAYS.map(function (d) {
-    return '<option value="' + d.v + '">' + d.v.slice(0, 10).replace(/-/g, '/') + ' 中午</option>';
-  }).join('');
-  dev.value = data.now;
-  dev.addEventListener('change', function () {
-    data.now = dev.value;
-    LA.save(data);
-    render();
+  /* demo 面板：切情境＝整組資料換掉（今天是哪一天、有哪些小幫手、各產線怎麼排） */
+  var scen = document.getElementById('la-devscen');
+  function drawScen() {
+    scen.innerHTML = LA.SCENARIOS.map(function (sc) {
+      return '<button type="button" class="la-dev__item' + (sc.key === data.scenario ? ' is-on' : '') + '" data-scen="' + sc.key + '">' + sc.label + '</button>';
+    }).join('');
+    var cur = LA.SCENARIOS.filter(function (sc) { return sc.key === data.scenario; })[0];
+    document.getElementById('la-devdesc').innerHTML = cur ? '<b>今天 ' + LA.fmt(LA.ts(cur.now)).slice(0, 5) + '</b>' + cur.desc : '';
+  }
+  scen.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-scen]');
+    if (!b) return;
+    LA.save(LA.scenarioData(b.getAttribute('data-scen')));
+    location.reload();
   });
+  drawScen();
+
+  /* demo 面板：清單版面簡化前／簡化後，給 reviewer 對照用 */
+  var LAYOUT_KEY = 'la-demo-layout';
+  var lay = document.getElementById('la-devlayout');
+  function layout() { try { return sessionStorage.getItem(LAYOUT_KEY) === 'old' ? 'old' : 'new'; } catch (e) { return 'new'; } }
+  function drawLayout() {
+    var v = layout();
+    [].forEach.call(lay.querySelectorAll('[data-layout]'), function (b) { b.classList.toggle('is-on', b.getAttribute('data-layout') === v); });
+    document.getElementById('la-lines').classList.toggle('is-hidden', v !== 'new');
+    document.getElementById('la-filter').classList.toggle('is-hidden', v !== 'new');
+    document.getElementById('la-old').classList.toggle('is-hidden', v !== 'old');
+  }
+  lay.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-layout]');
+    if (!b) return;
+    try { sessionStorage.setItem(LAYOUT_KEY, b.getAttribute('data-layout')); } catch (e2) {}
+    drawLayout();
+  });
+  drawLayout();
 
   render();
 })();
