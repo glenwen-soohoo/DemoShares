@@ -125,15 +125,16 @@
     /* 沒免運那一行在電腦版一行寫完，不換行 */
     .cpsum-free p{ white-space:nowrap; }
     /* B、C 案金額區裡面那層不留白（左右留白由外框的 padding 統一給） */
-    @media (min-width:992px){
+    @media (min-width:551px){
       #ticket-use.cp-split #cpcapNewLayout{ padding-left:0; padding-right:0; }
     }
     /* B、C 案電腦版優惠方案分左右兩半（#ticket-use 多掛 cp-split；A 案不掛，四種優惠照真站排一排）：
        左邊四種優惠由上往下排，每列「欄名｜輸入框｜說明」，說明放輸入框右邊、同一列不換行：
        折扣碼與優惠券只能擇一，兩列共用一格說明，放套用中的優惠（選好的券、折扣碼的訊息）；紅利點數、購物金的說明是「(剩餘：N)」。
        右邊金額區（寬 440px，左邊留 24px），中間一條分隔線；整塊離左右框線各留 24px。
-       四個區塊和裡面那幾層 bootstrap 欄用 display:contents 攤平，欄名、輸入框、說明直接當 grid 的格子 */
-    @media (min-width:992px){
+       四個區塊和裡面那幾層 bootstrap 欄用 display:contents 攤平，欄名、輸入框、說明直接當 grid 的格子。
+       551～991px 也用同一套直排，只是金額區放不下右邊，改排到四種優惠下面（見下面 551～991px 那段） */
+    @media (min-width:551px){
       #ticket-use.cp-split{ display:grid; grid-template-columns:max-content 160px 34px minmax(0,1fr) 464px; grid-template-rows:auto auto auto auto 1fr; padding-left:24px; padding-right:24px;
         grid-template-areas:"codeL codeI codeX share sum" "cpnL cpnB cpnB share sum" "bonL bonI bonI bonN sum" "monL monI monI monN sum" ". . . . sum";
         column-gap:16px; row-gap:16px; align-items:center; }
@@ -167,9 +168,43 @@
       #ticket-use.cp-split > .cp-area-sum{ grid-area:sum; align-self:stretch; border-left:1px solid #dbdbdb; padding-left:24px; padding-right:0; }
     }
     /* 992～1199px 容器只有 970px：輸入框縮成 112px（「使用優惠券」按鈕的寬度）、欄距 12px、離框線與分隔線各留 16px，說明那格才放得下券卡片 */
-    @media (min-width:992px) and (max-width:1199px){
-      #ticket-use.cp-split{ grid-template-columns:max-content 112px 34px minmax(0,1fr) 456px; column-gap:12px; padding-left:16px; padding-right:16px; }
+    @media (min-width:992px) and (max-width:1199.98px){
+      #ticket-use.cp-split{ grid-template-columns:max-content 112px 34px minmax(0,1fr) 456px; column-gap:12px; padding-left:16px; padding-right:16px;
+        grid-template-rows:auto auto auto auto auto 1fr;
+        grid-template-areas:"codeL codeI codeX share sum" "cpnL cpnB cpnB . sum" ". card card card sum" "bonL bonI bonI bonN sum" "monL monI monI monN sum" ". . . . sum"; }
       #ticket-use.cp-split > .cp-area-sum{ padding-left:16px; }
+    }
+    /* 551～1199px 說明那格太窄，券卡片放在輸入框右邊會折成三、四行，比兩列高，把折扣碼與優惠券兩列撐開、列距不一：
+       改放優惠券那列下面（只有選了券才佔這一列）；折扣碼的訊息（已套用、無效）照舊放折扣碼那列右邊 */
+    @media (min-width:551px) and (max-width:1199.98px){
+      #ticket-use.cp-split .cp-area-coupon > .m-t-10{ grid-area:card; margin-top:0 !important; max-width:400px; }
+      #ticket-use.cp-split .cp-area-coupon > .m-t-10:not(:has(.cp-picked)){ display:none; }
+    }
+    /* 沒選券時把卡片那一列拿掉，否則空列加兩次列距，優惠券到紅利點數會多空 16px */
+    @media (min-width:551px) and (max-width:991.98px){
+      #ticket-use.cp-split:not(:has(.cp-picked)){ grid-template-areas:"codeL codeI codeX share" "cpnL cpnB cpnB ." "bonL bonI bonI bonN" "monL monI monI monN" "sum sum sum sum"; }
+    }
+    @media (min-width:992px) and (max-width:1199.98px){
+      #ticket-use.cp-split:not(:has(.cp-picked)){ grid-template-rows:auto auto auto auto 1fr;
+        grid-template-areas:"codeL codeI codeX share sum" "cpnL cpnB cpnB . sum" "bonL bonI bonI bonN sum" "monL monI monI monN sum" ". . . . sum"; }
+    }
+    /* 551～991px 放不下右邊的金額區（768px 以上容器 750px，以下隨視窗寬）：四種優惠照電腦版直排，金額區移到下面滿版，上面一條分隔線。
+       550px 以下照真站手機版一欄往下排（真站 .mobile-m-t 在 550px 以下才給每塊 20px 上距） */
+    @media (min-width:551px) and (max-width:991.98px){
+      #ticket-use.cp-split{ grid-template-columns:max-content 160px 34px minmax(0,1fr); grid-template-rows:auto;
+        grid-template-areas:"codeL codeI codeX share" "cpnL cpnB cpnB ." ". card card card" "bonL bonI bonI bonN" "monL monI monI monN" "sum sum sum sum";
+        padding-left:16px; padding-right:16px; }
+      #ticket-use.cp-split > .cp-area-sum{ border-left:0; border-top:1px solid #dbdbdb; padding:16px 0 0; }
+      #ticket-use.cp-split .cpsum{ max-width:none; margin-top:0; }
+      #ticket-use.cp-split .cpsum-free p{ white-space:nowrap; font-size:13px; }
+      /* 真站 941px 以下給折扣碼輸入框底下留 15px，排進 grid 後會讓輸入框比清除鈕高，這裡拿掉 */
+      #ticket-use.cp-split .cp-area-code .DiscountCodeTextbox{ padding-bottom:0; }
+    }
+    /* 1200px 以上券卡片放在折扣碼、優惠券兩列右邊：四列都至少 40px 高，卡片（約 95px）剛好放進兩列＋列距，不會把這兩列撐得比下面兩列高 */
+    @media (min-width:1200px){
+      #ticket-use.cp-split{ grid-template-rows:repeat(4, minmax(40px, auto)) 1fr; }
+      /* 卡片外層的 .m-t-10 上面多 10px 會讓卡片超過兩列高；折扣碼無效、卡片要讓出一行時照舊往下推 */
+      #ticket-use.cp-split:not(:has(#offerMessage)) .cp-area-coupon > .m-t-10{ margin-top:0 !important; }
     }
     /* 選了優惠券時的動畫：原地淡入，取代整塊翻轉的 animated flip */
     .cpsum-in{ animation:cpsumIn .24s ease-out; }
@@ -211,8 +246,11 @@
       .co-cartbox .cartItem-area .field-amt select{ margin:0 !important; }
       .co-cartbox .cartItem-area .field-delete{ position:absolute !important; top:12px; right:12px; width:auto !important; padding:0 !important; }
       .co-cartbox .cart-order-totel .content > .col-xs-6{ display:none; }
+      /* 小計靠右：真站 .cart-order-totel .content 是 text-align:right，col-xs-3 的 float 要拿掉才靠得過去；右邊跟商品列一樣留 16px */
+      .co-cartbox .cart-order-totel .content{ text-align:right; padding-right:16px !important; }
       .co-cartbox .cart-order-totel .field-pd-total,
-      .co-cartbox .cart-order-totel .field-delete{ width:auto !important; display:inline-block; }
+      .co-cartbox .cart-order-totel .field-delete{ width:auto !important; display:inline-block; float:none !important; }
+      .co-cartbox .cart-order-totel .field-delete{ padding-right:0 !important; }
       .cpsum{ max-width:none; margin-top:16px; }
       /* 手機寬度放不下一行，縮成 12px，只在「差 N 元達免運，」後面斷一次 */
       .cpsum-free p{ white-space:normal; font-size:12px; }
