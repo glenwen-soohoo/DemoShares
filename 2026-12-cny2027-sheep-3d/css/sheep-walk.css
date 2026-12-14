@@ -126,6 +126,9 @@
 .hero-invite[hidden], .slot-guest[hidden], .photo-perk[hidden], .photo-done[hidden]{ display:none; }
 .photo-done{ margin:12px 0 0; color:var(--red-d); font-size:15px; font-weight:700; }
 .sec-lead .lead-key{ display:block; margin-bottom:4px; color:var(--red-d); font-size:clamp(18px, 4.8vw, 22px); }
+/* 提示框跟拉霸機都是 inline-block，提示字短的時候（「活動已結束」）會跟機台擠在同一行、跑到機台右下角。
+   改成 table：寬度照字縮，但自己佔一行、置中 */
+#slot-hint{ display:table; margin:24px auto 0; }
 .slot-guest-wrap{ margin:12px 0 0; }
 .slot-guest{
   padding:8px 20px; border:2px solid var(--red); border-radius:9999px; background:var(--red); color:#fff;

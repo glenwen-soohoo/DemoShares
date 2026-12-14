@@ -127,6 +127,9 @@
     if (off) btn.classList.add('is-off');
     lever.disabled = off || st.used;
     hint.textContent = ph === 'after' ? '活動已結束，謝謝參加！' : '每天中午 12 點開搶！每人每天 1 次';
+    // 新增：本次需求。註冊、登入的那行只在還能拉的時候出現；活動結束後拉不了，留著反而像在叫人去拉
+    var guestBtn = $('slot-guest');
+    if (guestBtn) guestBtn.hidden = ph === 'after' || !G || G.loggedIn();
   }
 
   function pull() {
@@ -178,7 +181,8 @@
     return '<div class="slip">' +
       '<p class="slip-no">第 ' + f.no + ' 番</p>' +
       '<div class="slip-level lv-' + f.level.key + '">' + f.level.name + '</div>' +
-      '<p class="slip-text">' + f.text + '</p>' +
+      // 新增：本次需求。籤文照句子換行：逗號、句號後面斷開，一句一行（樣式在 css/ldp-art.css）
+      '<p class="slip-text">' + f.text.split(/(?<=[，。！？；])/).filter(Boolean).map(function (s) { return '<span>' + s + '</span>'; }).join('') + '</p>' +
       '<p class="slip-date">' + Number(d[1]) + '/' + Number(d[2]) + ' 今日運勢</p>' +
       '</div>';
   }

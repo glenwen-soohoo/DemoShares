@@ -279,7 +279,6 @@ if (sheep && sheep.walk && stage) {
   const closePhoto = () => {
     if (!photoModal || photoModal.hidden) return;
     photoModal.hidden = true;
-    if (photo.url) URL.revokeObjectURL(photo.url);
     photo.url = null;
     photo.file = null;
     if (wallShareBtn) wallShareBtn.focus();
@@ -307,9 +306,9 @@ if (sheep && sheep.walk && stage) {
       const out = withBrandBand(canvas, guest() ? guest().shareLink() : location.origin + location.pathname, QrCode, Ecc, logo);
       const blob = await new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', 0.92));
       if (!blob) return;
-      if (photo.url) URL.revokeObjectURL(photo.url);
       photo.file = new File([blob], 'goat-year-photo.jpg', { type: 'image/jpeg' });
-      photo.url = URL.createObjectURL(blob);
+      // 用 data: 網址，不用 blob: 網址：正式活動頁的安全設定只准圖片來自本站或 data:，blob: 的圖會被擋、照片出不來
+      photo.url = out.toDataURL('image/jpeg', 0.92);
       photoImg.src = photo.url;
       photo.how = shareHow(photo.file);
       photoShare.textContent = SHARE_LABEL[photo.how];

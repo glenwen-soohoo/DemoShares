@@ -19,4 +19,4 @@ await Promise.all([
   import('./sheep-glyphs.js'),
 ]);
 await import('./sheep.js?v=20261214f');
-await import('./sheep-walk.js?v=20261214f');
+await import('./sheep-walk.js?v=20261214g');
