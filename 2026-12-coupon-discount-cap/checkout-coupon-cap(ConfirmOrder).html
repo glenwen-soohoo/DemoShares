@@ -322,11 +322,11 @@
     <div>情境
       <div class="devseg is-list" id="devPreset">
         <p class="devsub">好友券上限</p>
-        <button type="button" data-v="hit" class="on">撞到上限</button>
+        <button type="button" data-v="hit">撞到上限</button>
         <button type="button" data-v="under">沒撞到上限，再加紅利與購物金</button>
         <p class="devsub">兩個產線的免運</p>
         <button type="button" data-v="split">用券後才沒免運</button>
-        <button type="button" data-v="short">用券前就沒免運</button>
+        <button type="button" data-v="short" class="on">用券前就沒免運</button>
         <button type="button" data-v="ok">用券後仍免運</button>
         <p class="devsub">其他優惠</p>
         <button type="button" data-v="line0">限產線券：門檻看那條產線</button>
@@ -351,8 +351,8 @@
     </div>
     <div>幫我湊免運（下一個需求）
       <div class="devseg is-list" id="devFill">
-        <button type="button" data-v="off" class="on">不顯示</button>
-        <button type="button" data-v="on">顯示按鈕</button>
+        <button type="button" data-v="off">不顯示</button>
+        <button type="button" data-v="on" class="on">顯示按鈕</button>
       </div>
     </div>
     <p class="devnote">切完情境再按「使用優惠券」換一張，限產線券、生日禮都在選券視窗裡，選券後會有動畫。此面板僅供預覽，正式頁不會有。</p>
@@ -655,7 +655,7 @@
     { id:76501, name:'【粥寶寶×沐甄豆】寶寶花捲雙享組', price:920, temp:'catBF', stock:12, img:'https://greenboxcdn.azureedge.net/upload/Product_3033/202602110724441.png' }
   ];
   // fill：幫我湊免運按鈕 off／on；added：整組放入的商品 id；fillMsg：剛放入幾樣（0＝不顯示提示）
-  var state = { fill:'off', added:[], fillMsg:0, layout:'C', hint:'fix', qty:2, catB:0, catBF:0, picked:FRIEND, red:0, bonus:0, code:null, codeErr:'' };
+  var state = { fill:'on', added:[], fillMsg:0, layout:'C', hint:'fix', qty:2, catB:0, catBF:0, picked:FRIEND, red:0, bonus:0, code:null, codeErr:'' };
 
   function $(id){ return document.getElementById(id); }
   function fmt(n){ return n.toLocaleString('en-US'); }
@@ -1128,7 +1128,7 @@
     this.textContent = p.classList.contains('collapsed') ? '＋' : '－';
   });
 
-  applyPreset('hit');
+  applyPreset('short');
 })();
 </script>
 </body>
