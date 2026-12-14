@@ -29,6 +29,10 @@
         混溫層配（isSameDay，:198）而且粥寶寶有兩個以上溫層時，各溫層的提示換成一行「粥寶寶/綠時光(常溫+冷凍)運費為N元，如合計滿M元可享免運優惠」＋「(尚差D)」；
         N、M 取各溫層最高，D＝M − 各溫層用券前金額合計（同 SameDayMergeRule.Porridge 的合併算法）；合計已滿就不顯示。只有一個溫層、或不是混溫層配時，照舊一個溫層一行；
         提示裡的產線名稱改用標題的「粥寶寶/綠時光」（標題 :313 已經這樣換）；尚差改 ToString("#,0")，現在 decimal 相減會印成「300.0」
+    幫我湊免運（下一個需求的按鈕樣子，開發面板「幫我湊免運」切「顯示按鈕」才出現；需求見 Obsidian 02_一般需求/202612_幫我湊免運/1214_原始需求：幫我湊免運.md）
+      按鈕放兩處、功能相同：購物車粥寶寶小計下面（紅字運費說明下方）、金額區「用券後的免運狀態」沒免運那一行下面（A、B 案是「折扣後小計」那一行）
+      差額用 FreeShippingDifference（折後），兩處數字一樣；按下去開視窗列 2～3 組，整組放入後留在本頁，達免運按鈕就消失
+      視窗裡的商品是真站粥寶寶商品的名稱、圖、價格（2026-12-14 抓），庫存與溫層是假資料；組合規則只做「超出差額越少越前、件數少、庫存多」與「放入後真的免運才列」
     真相來源：fruit_web origin/master e9f4abfbb（2026-12-10）；本頁用到的檔案跟 01bdd473d（2026-12-08）相同，行號通用
     對應正式站：
       view       : HuashanCRM/Views/Orders/ConfirmOrder.cshtml（優惠方案 :339-415、金額區 :642-671、選券彈窗 :1005-1044、displayCategoryShippingInfo :1336）
@@ -115,6 +119,50 @@
     .cpsum-row.is-total .v{ font-size:18px; font-weight:700; }
     /* C 案：用了券或碼時，總金額下面列每一格的免運狀態；沒達標的那格產線名稱與差額紅字加粗、折後金額紅字 */
     .cpsum-free{ margin-top:8px; padding-top:8px; border-top:1px solid #dbdbdb; color:#33435a; font-size:13px; }
+
+    /* ▼ 選項：幫我湊免運（下一個需求，開發面板切「顯示按鈕」才出現） */
+    /* 綠框白底，跟「不要贈品」「刪除」這類灰框按鈕分開 */
+    .cpfill-btn{ display:inline-block; padding:4px 12px; background:#fff; color:#4ba83b; border:1px solid #4ba83b; border-radius:4px; font-family:inherit; font-size:13px; line-height:1.5; cursor:pointer; white-space:nowrap; }
+    .cpfill-btn:hover{ background:#4ba83b; color:#fff; }
+    .cpfill-cart{ text-align:right; padding:0 0 12px; clear:both; }
+    .cpfill-msg{ margin:0; padding:0 0 12px; text-align:right; color:#4ba83b; font-size:13px; clear:both; }
+    #cpsum .cpsum-free p.cpfill-row, #category-shipping-container p.cpfill-row{ padding:4px 0 8px; }
+    /* 整組放入後的商品列（真站是一般商品列，這裡簡化成一行） */
+    .cpfill-added{ display:flex; align-items:center; gap:12px; background:#fff; border-bottom:1px solid #f2f2f0; padding:8px 16px; font-size:13px; color:#33435a; }
+    .cpfill-added img{ width:48px; height:48px; object-fit:cover; flex:none; }
+    .cpfill-added .nm{ flex:1 1 auto; min-width:0; }
+    .cpfill-added .pr{ flex:none; }
+    .cpfill-added a{ flex:none; color:#8a8a8a; }
+    #cpfill-modal.in{ display:block; }
+    /* 真站 layout-min.css 把 .modal、.modal-dialog 定成置中的 absolute＋translate，這個視窗要自己蓋掉 */
+    #cpfill-modal{ top:0 !important; right:0; bottom:0; left:0; height:auto !important; margin:0 !important; overflow-y:auto; }
+    #cpfill-modal .modal-dialog{ position:relative !important; top:auto !important; left:auto !important; transform:none !important; width:640px; max-width:calc(100% - 32px); height:auto !important; margin:48px auto; }
+    #cpfill-modal .modal-content{ top:auto !important; height:auto !important; }
+    #cpfill-modal .modal-content{ border-radius:4px; }
+    #cpfill-modal .modal-header{ position:relative; height:auto !important; line-height:1.5; padding:16px 48px 16px 24px !important; font-size:18px; font-weight:700; border-bottom:1px solid #dbdbdb; }
+    #cpfill-modal .cpfill-x{ position:absolute; right:12px; top:12px; width:32px; height:32px; background:none; border:0; font-size:20px; line-height:32px; color:#8a8a8a; cursor:pointer; }
+    #cpfill-modal .modal-body{ padding:16px 24px 24px; }
+    .cpfill-sub{ margin:0 0 16px; color:#666; font-size:14px; line-height:1.6; }
+    .cpfill-set{ border:1px solid #dbdbdb; border-radius:4px; padding:16px; margin-top:12px; }
+    .cpfill-items{ display:grid; grid-template-columns:repeat(3, minmax(0, 136px)); gap:16px; }
+    .cpfill-item img{ display:block; width:100%; aspect-ratio:1; object-fit:cover; border-radius:4px; background:#f2f2f0; }
+    .cpfill-item .nm{ margin:8px 0 0; font-size:13px; line-height:1.5; color:#333; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .cpfill-item .pr{ margin:4px 0 0; font-size:13px; color:#33435a; }
+    .cpfill-foot{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:16px; padding-top:12px; border-top:1px solid #f2f2f0; }
+    .cpfill-foot p{ margin:0; font-size:13px; line-height:1.6; color:#33435a; }
+    .cpfill-foot .sum{ font-size:15px; font-weight:700; color:#333; }
+    .cpfill-foot .sum span{ margin-left:8px; font-size:13px; font-weight:400; color:#8a8a8a; }
+    .cpfill-foot .save{ color:#4ba83b; }
+    .cpfill-add{ flex:none; padding:8px 16px; background:#4ba83b; color:#fff; border:0; border-radius:4px; font-family:inherit; font-size:14px; cursor:pointer; }
+    /* 手機：視窗滿版，組合由上往下排，每組一列三張圖 */
+    @media (max-width:941px){
+      #cpfill-modal .modal-dialog{ width:100% !important; max-width:none; margin:0 !important; }
+      #cpfill-modal .modal-content{ min-height:100vh; border-radius:0; border:0; }
+      #cpfill-modal .modal-body{ padding:16px; }
+      .cpfill-items{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+      .cpfill-foot{ flex-direction:column; align-items:stretch; }
+      .cpfill-add{ width:100%; }
+    }
     .cpsum-free p{ margin:0; padding:4px 0; }
     .cpsum-free .cpsum-free-hd{ color:#8a8a8a; }
     .cpsum-free .cpsum-red{ color:#dc4e43; }
@@ -223,6 +271,8 @@
     .devseg:not(.is-list) button{ text-align:center; }
     .devseg button.on{ background:#4ba83b; border-color:#4ba83b; color:#fff; }
     .devseg button small{ display:block; color:inherit; opacity:.75; font-size:11px; }
+    .devseg .devsub{ margin:8px 0 0; color:#9aa0a6; font-size:11px; }
+    .devseg .devsub:first-child{ margin-top:0; }
     .devnote{ margin:0; color:#9aa0a6; font-size:11px; line-height:1.5; }
 
     /* RWD：真站 <941px 是手機版（商品列只留 圖／品名／刪除／數量／規格） */
@@ -266,20 +316,19 @@
   <div class="devpanel-bd">
     <div>情境
       <div class="devseg is-list" id="devPreset">
-        <button type="button" data-v="hit" class="on">好友券撞到上限<small>文旦 2 盒 $3,160，88折應折 379</small></button>
-        <button type="button" data-v="under">好友券沒撞到上限<small>文旦 1 盒 $1,580，88折折 190</small></button>
-        <button type="button" data-v="split">兩個產線，用券後沒免運<small>粥寶寶 1,600 分到折扣 125，剩 1,475</small></button>
-        <button type="button" data-v="short">兩個產線，本來就沒免運<small>粥寶寶 1,200，用券前就差 300</small></button>
-        <button type="button" data-v="ok">兩個產線，用券後仍免運<small>粥寶寶 2,400，折完還滿 1,500</small></button>
-        <button type="button" data-v="mix">粥寶寶常溫＋冷凍，合計滿免運<small>常溫 1,200＋冷凍 500，各自不滿、加起來滿</small></button>
-        <button type="button" data-v="mixshort">粥寶寶常溫＋冷凍，合計不滿<small>常溫 800＋冷凍 300，合計 1,100</small></button>
-        <button type="button" data-v="line9">限產線券：只折粥寶寶<small>9折只拿粥寶寶 1,600 算，折 160 全落在粥寶寶</small></button>
+        <p class="devsub">好友券上限</p>
+        <button type="button" data-v="hit" class="on">撞到上限<small>文旦 2 盒 $3,160，88折應折 379</small></button>
+        <button type="button" data-v="under">沒撞到上限，再加紅利與購物金<small>文旦 1 盒折 190，紅利 10 點、購物金 5 元</small></button>
+        <p class="devsub">兩個產線的免運</p>
+        <button type="button" data-v="split">用券後才沒免運<small>粥寶寶 1,600 分到折扣 125，剩 1,475</small></button>
+        <button type="button" data-v="short">用券前就沒免運<small>粥寶寶常溫 800＋冷凍 300，提示合成一行</small></button>
+        <button type="button" data-v="ok">用券後仍免運<small>粥寶寶 2,400，折完還滿 1,500</small></button>
+        <p class="devsub">其他優惠</p>
         <button type="button" data-v="line0">限產線券：門檻看那條產線<small>產地直送滿 2,000 折 200；文旦改 1 盒就不能選</small></button>
-        <button type="button" data-v="line79">限兩條產線的券<small>冷凍超市與粥寶寶 95折，只拿粥寶寶 1,700 算</small></button>
-        <button type="button" data-v="points">再加紅利點數與購物金<small>紅利 10 點、購物金 5 元</small></button>
+        <button type="button" data-v="line79">限兩條產線的券<small>只拿粥寶寶算；常溫 1,200＋冷凍 500 合計滿免運</small></button>
         <button type="button" data-v="fixed">固定金額券<small>生日禮 $100，沒有上限</small></button>
         <button type="button" data-v="code">用折扣碼<small>FARM88 打 88 折、沒有上限，折 382</small></button>
-        <button type="button" data-v="none">沒用優惠券，只用紅利<small>紅利 20 點</small></button>
+        <button type="button" data-v="none">沒用券，只用紅利<small>紅利 20 點</small></button>
       </div>
     </div>
     <div>金額區方案
@@ -295,7 +344,13 @@
         <button type="button" data-v="fix" class="on">修正版<small>常溫＋冷凍合成一行，合計滿就不顯示</small></button>
       </div>
     </div>
-    <p class="devnote">切完情境再按「使用優惠券」選一張，可以看到選券後的動畫。此面板僅供預覽，正式頁不會有。</p>
+    <div>幫我湊免運（下一個需求）
+      <div class="devseg is-list" id="devFill">
+        <button type="button" data-v="off" class="on">不顯示<small>這次好友券上限的畫面</small></button>
+        <button type="button" data-v="on">顯示按鈕<small>粥寶寶沒免運時多一顆按鈕，搭「兩個產線的免運」看</small></button>
+      </div>
+    </div>
+    <p class="devnote">切完情境再按「使用優惠券」換一張，限產線券、生日禮都在選券視窗裡，選券後會有動畫。此面板僅供預覽，正式頁不會有。</p>
   </div>
 </div>
 
@@ -383,9 +438,11 @@
       </section>
       <div class="col-xs-12 order-field-basc co-temp-row"><span>常溫</span></div>
       <div class="col-xs-12"><div class="co-omit">粥寶寶常溫商品（相同版型，略）… <span id="cpcapAmtB">$1,600</span></div></div>
+      <div class="col-xs-12" id="cpfillAddedB"></div>
       <div id="cpcapTempBF" hidden>
         <div class="col-xs-12 order-field-basc co-temp-row"><span>冷凍</span></div>
         <div class="col-xs-12"><div class="co-omit">粥寶寶冷凍商品（相同版型，略）… <span id="cpcapAmtBF">$500</span></div></div>
+        <div class="col-xs-12" id="cpfillAddedBF"></div>
       </div>
       <section class="col-xs-12 order-field-basc cart-order-totel" data-type="1">
         <div class="col-xs-12 content">
@@ -519,6 +576,18 @@
     </div>
   </div>
 </section>
+<!-- 選項：幫我湊免運視窗（下一個需求，正式站沒有） -->
+<section id="cpfill-modal" class="modal fade">
+  <div class="modal-dialog" role="document" style="color:black">
+    <div class="modal-content">
+      <div class="modal-header"><span id="cpfillTitle"></span><button type="button" class="cpfill-x" id="cpfillClose" aria-label="關閉">✕</button></div>
+      <div class="modal-body">
+        <p class="cpfill-sub">幫你挑了幾組剛好湊到免運的商品，一鍵整組放入購物車，放入後還可以自己調整數量或刪除。</p>
+        <div id="cpfillList"></div>
+      </div>
+    </div>
+  </div>
+</section>
 <div class="modal-backdrop fade" id="cpcapBackdrop"></div>
 
 <script>
@@ -556,16 +625,12 @@
   // catB＝粥寶寶常溫小計、catBF＝粥寶寶冷凍小計，都是 0＝購物車只有產地直送
   var PRESETS = {
     hit:      { qty:2, catB:0,    catBF:0,   picked:FRIEND,     red:0,  bonus:0 },
-    under:    { qty:1, catB:0,    catBF:0,   picked:FRIEND,     red:0,  bonus:0 },
+    under:    { qty:1, catB:0,    catBF:0,   picked:FRIEND,     red:10, bonus:5 },
     split:    { qty:1, catB:1600, catBF:0,   picked:FRIEND,     red:0,  bonus:0 },
-    short:    { qty:1, catB:1200, catBF:0,   picked:FRIEND,     red:0,  bonus:0 },
+    short:    { qty:1, catB:800,  catBF:300, picked:FRIEND,     red:0,  bonus:0 },
     ok:       { qty:1, catB:2400, catBF:0,   picked:FRIEND,     red:0,  bonus:0 },
-    mix:      { qty:1, catB:1200, catBF:500, picked:FRIEND,     red:0,  bonus:0 },
-    mixshort: { qty:1, catB:800,  catBF:300, picked:FRIEND,     red:0,  bonus:0 },
-    line9:    { qty:1, catB:1600, catBF:0,   picked:LINE9,      red:0,  bonus:0 },
     line0:    { qty:2, catB:1600, catBF:0,   picked:LINE0,      red:0,  bonus:0 },
     line79:   { qty:1, catB:1200, catBF:500, picked:LINE79,     red:0,  bonus:0 },
-    points:   { qty:2, catB:0,    catBF:0,   picked:FRIEND,     red:10, bonus:5 },
     fixed:    { qty:1, catB:0,    catBF:0,   picked:BIRTHDAY,   red:0,  bonus:0 },
     code:     { qty:1, catB:1600, catBF:0,   picked:null,       red:0,  bonus:0, code:'FARM88' },
     none:     { qty:2, catB:0,    catBF:0,   picked:null,       red:20, bonus:0 }
@@ -573,7 +638,19 @@
   // layout：A＝正式站現況（四種優惠排一排、舊版金額區）、B＝分左右兩半＋舊版金額區加上限一行、C＝分左右兩半＋金額區一列一項
   // hint：粥寶寶購物車紅字，now＝現況、fix＝修正版
   // code：套用中的折扣碼（null＝沒用）；codeErr：折扣碼無效時的紅字
-  var state = { layout:'C', hint:'fix', qty:2, catB:0, catBF:0, picked:FRIEND, red:0, bonus:0, code:null, codeErr:'' };
+  // 幫我湊免運的候選商品：名稱、價格、圖抓自真站粥寶寶商品頁（2026-12-14），temp 與 stock 是假資料
+  var FILL_ITEMS = [
+    { id:65164, name:'手指食物-小雞腿', price:176, temp:'catBF', stock:42, img:'https://greenboxcdn.azureedge.net/upload/Product_3033/202411250619431.png' },
+    { id:66755, name:'【粥寶寶×潤米ROOMY】寶寶迷你饅頭', price:260, temp:'catBF', stock:60, img:'https://greenboxcdn.azureedge.net/upload/Product_3033/202410171009001.png' },
+    { id:75608, name:'肉肉漢堡排', price:260, temp:'catBF', stock:35, img:'https://greenboxcdn.azureedge.net/upload/Product_3033/202512180718541.png' },
+    { id:75612, name:'魚魚漢堡排', price:260, temp:'catBF', stock:18, img:'https://greenboxcdn.azureedge.net/upload/Product_3033/202512230631481.png' },
+    { id:66773, name:'【粥寶寶×潤米ROOMY】寶寶迷你貝果', price:260, temp:'catBF', stock:24, img:'https://greenboxcdn.azureedge.net/upload/Product_3033/202410180246251.png' },
+    { id:62522, name:'一歲以上 原味好食拌醬組合', price:799, temp:'catB', stock:30, img:'https://greenboxcdn.azureedge.net/upload/Product_3033/202602060810341.png' },
+    { id:68818, name:'一歲以上 義大利麵組合', price:849, temp:'catB', stock:15, img:'https://greenboxcdn.azureedge.net/upload/Product_3033/202502180643181.png' },
+    { id:76501, name:'【粥寶寶×沐甄豆】寶寶花捲雙享組', price:920, temp:'catBF', stock:12, img:'https://greenboxcdn.azureedge.net/upload/Product_3033/202602110724441.png' }
+  ];
+  // fill：幫我湊免運按鈕 off／on；added：整組放入的商品 id；fillMsg：剛放入幾樣（0＝不顯示提示）
+  var state = { fill:'off', added:[], fillMsg:0, layout:'C', hint:'fix', qty:2, catB:0, catBF:0, picked:FRIEND, red:0, bonus:0, code:null, codeErr:'' };
 
   function $(id){ return document.getElementById(id); }
   function fmt(n){ return n.toLocaleString('en-US'); }
@@ -693,13 +770,24 @@
     $('cpcapCatB').hidden = !b;
     $('cpcapTempBF').hidden = !state.catBF;
     if(b){
-      $('cpcapAmtB').textContent = '$' + fmt(state.catB);
-      $('cpcapAmtBF').textContent = '$' + fmt(state.catBF);
+      // 省略列只寫原本的商品，整組放入的另外一列一樣
+      var addedIn = function(t){ return state.added.reduce(function(n, id){ var it = fillItem(id); return n + (it.temp === t ? it.price : 0); }, 0); };
+      $('cpcapAmtB').textContent = '$' + fmt(state.catB - addedIn('catB'));
+      $('cpcapAmtBF').textContent = '$' + fmt(state.catBF - addedIn('catBF'));
       $('cpcapSubtotalB').textContent = '$' + fmt(b);
       var notes = porridgeNotes();
-      $('cpcapFreeNoteB').innerHTML = notes ? '<div class="col-xs-6"></div>' + notes : '';
-      $('cpcapFreeNoteB').hidden = !notes;
+      var fill = fillButton(), msg = state.fillMsg ? '<p class="cpfill-msg">已加入 ' + state.fillMsg + ' 樣商品，可以在上方調整數量或刪除</p>' : '';
+      $('cpcapFreeNoteB').innerHTML = (notes ? '<div class="col-xs-6"></div>' + notes : '') +
+        (fill ? '<div class="cpfill-cart">' + fill + '</div>' : '') + msg;
+      $('cpcapFreeNoteB').hidden = !notes && !fill && !msg;
     }
+    ['catB', 'catBF'].forEach(function(t){
+      $('cpfillAdded' + t.slice(3)).innerHTML = state.added.map(function(id){
+        var it = fillItem(id);
+        return it.temp !== t ? '' : '<div class="cpfill-added"><img src="' + it.img + '" alt=""><span class="nm">' + it.name +
+          '</span><span class="pr">$' + fmt(it.price) + '</span><a href="javascript:void(0)" class="cpfill-del" data-id="' + id + '">刪除</a></div>';
+      }).join('');
+    });
     $('cpcapBadge').textContent = String(1 + (state.catB ? 1 : 0) + (state.catBF ? 1 : 0));
     $('RedPoint').value = state.red;
     $('Bonus').value = state.bonus;
@@ -767,7 +855,8 @@
       ship.innerHTML = '<p class="amount_cart-total-title">折扣後小計</p>' + cells.map(function(s){
         var hint = s.diff <= 0 ? '(<span style="color: red;">已達免運金額</span>)' : '(尚差<span style="color: red;">' + s.diff + '</span>免運)';
         return '<p><a style="color: black; text-decoration: underline; font-weight: bold;" href="javascript:void(0)">' + oldCellName(s.cat) + '</a> ' +
-          s.cat.total + '<span style="color: red;">-' + s.share + '</span>=' + s.after + ' ' + hint + '</p>';
+          s.cat.total + '<span style="color: red;">-' + s.share + '</span>=' + s.after + ' ' + hint + '</p>' +
+          (s.diff > 0 && fillButton(s) ? '<p class="cpfill-row">' + fillButton(s) + '</p>' : '');
       }).join('');
       ship.style.display = 'block';
       var text = " <span style='color:#736b6b;font-size:14px;text-decoration: line-through;'>原價 ： " + subtotal().toFixed(1) + " 元    </span> <br><br>";
@@ -818,7 +907,8 @@
     // 門檻＝折後金額＋差額（TotalPrice − ShareAmount + FreeShippingDifference），API 回應不用加欄位
     if(c){
       h += '<div class="cpsum-free"><p class="cpsum-free-hd">' + (c.code ? '用折扣碼後' : '用券後') + '的免運狀態</p>' + cells.map(function(s){
-        return s.short ? '<p class="is-short">' + shortText(s, c) + '</p>'
+        var fill = s.short ? fillButton(s) : '';
+        return s.short ? '<p class="is-short">' + shortText(s, c) + '</p>' + (fill ? '<p class="cpfill-row">' + fill + '</p>' : '')
                        : '<p>' + cellLink(s.cat) + '　已達免運</p>';
       }).join('') + '</div>';
     }
@@ -869,6 +959,88 @@
     }
   }
 
+  // ===== 選項：幫我湊免運 =====
+  function fillItem(id){ return FILL_ITEMS.filter(function(i){ return i.id === id; })[0]; }
+  // 粥寶寶那一格的折後差額（FreeShippingDifference）；購物車與金額區用同一個數字
+  function porridgeCell(){
+    var c = offer(), r = c ? calc(c) : { off:0 };
+    return shares(r.off, c).filter(function(s){ return s.cat.line === 9; })[0] || null;
+  }
+  function fillButton(cell){
+    if(state.fill !== 'on') return '';
+    var s = cell || porridgeCell();
+    if(!s || !s.short) return '';
+    return '<button type="button" class="cpfill-btn">再買 ' + fmt(s.diff) + ' 元免運・幫我湊免運 ›</button>';
+  }
+  // 假設整組放入，重算一次差額：滿額折抵、百分比折扣會讓定價加總不準，放入後真的免運才列
+  function diffAfter(set){
+    var keep = { catB:state.catB, catBF:state.catBF };
+    set.forEach(function(it){ state[it.temp] += it.price; });
+    var s = porridgeCell();
+    state.catB = keep.catB; state.catBF = keep.catBF;
+    return s ? s.diff : 0;
+  }
+  // 每組 1～3 件、每樣 1 件；超出差額越少越前、件數越少越前、庫存越多越前；不能是別組的子集合，最多 3 組
+  function fillSets(diff){
+    var pool = FILL_ITEMS.filter(function(i){ return state.added.indexOf(i.id) < 0; });
+    var all = [];
+    for(var i = 0; i < pool.length; i++){
+      all.push([pool[i]]);
+      for(var j = i + 1; j < pool.length; j++){
+        all.push([pool[i], pool[j]]);
+        for(var k = j + 1; k < pool.length; k++) all.push([pool[i], pool[j], pool[k]]);
+      }
+    }
+    var sum = function(set){ return set.reduce(function(n, it){ return n + it.price; }, 0); };
+    var stock = function(set){ return set.reduce(function(n, it){ return n + it.stock; }, 0); };
+    var ok = all.filter(function(set){ return sum(set) >= diff && diffAfter(set) <= 0; });
+    ok.sort(function(a, b){ return (sum(a) - sum(b)) || (a.length - b.length) || (stock(b) - stock(a)); });
+    var sub = function(a, b){ return a.every(function(x){ return b.indexOf(x) >= 0; }); };
+    var picked = [];
+    ok.forEach(function(set){
+      if(picked.length < 3 && picked.every(function(p){ return !sub(set, p) && !sub(p, set); })) picked.push(set);
+    });
+    return picked.map(function(set){ return { items:set, total:sum(set) }; });
+  }
+  var fillCurrent = [];
+  function openFill(){
+    var s = porridgeCell();
+    if(!s || !s.short) return;
+    fillCurrent = fillSets(s.diff);
+    $('cpfillTitle').textContent = '再買 ' + fmt(s.diff) + ' 元就免運';
+    $('cpfillList').innerHTML = fillCurrent.map(function(set, n){
+      return '<div class="cpfill-set"><div class="cpfill-items">' + set.items.map(function(it){
+        return '<div class="cpfill-item"><img src="' + it.img + '" alt=""><p class="nm">' + it.name + '</p><p class="pr">$' + fmt(it.price) + '</p></div>';
+      }).join('') + '</div><div class="cpfill-foot"><div>' +
+        '<p class="sum">組合 $' + fmt(set.total) + '<span>比差額多 ' + fmt(set.total - s.diff) + ' 元</span></p>' +
+        '<p class="save">放入後達免運，省下運費 ' + s.cat.fee + ' 元</p></div>' +
+        '<button type="button" class="cpfill-add" data-n="' + n + '">整組放入購物車</button></div></div>';
+    }).join('');
+    $('cpfill-modal').classList.add('in'); $('cpcapBackdrop').classList.add('in');
+  }
+  function closeFill(){ $('cpfill-modal').classList.remove('in'); $('cpcapBackdrop').classList.remove('in'); }
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    if(t.closest('.cpfill-btn')){ openFill(); return; }
+    var add = t.closest('.cpfill-add');
+    if(add){
+      var set = fillCurrent[+add.dataset.n];
+      set.items.forEach(function(it){ state[it.temp] += it.price; state.added.push(it.id); });
+      state.fillMsg = set.items.length;
+      closeFill(); renderAll();
+      return;
+    }
+    var del = t.closest('.cpfill-del');
+    if(del){
+      var it = fillItem(+del.dataset.id);
+      state[it.temp] -= it.price;
+      state.added.splice(state.added.indexOf(it.id), 1);
+      state.fillMsg = 0;
+      renderAll();
+    }
+  });
+  $('cpfillClose').addEventListener('click', closeFill);
+
   function renderAll(){ renderCart(); renderList(); renderPicked(); renderCode(); renderSummary(); }
 
   // 選券後的動畫：A、B＝真站的 animated flip（整塊繞 Y 軸翻一圈）；C＝優惠券、總金額、免運狀態原地淡入
@@ -890,7 +1062,7 @@
   function closeModal(){ $('coupon-modal').classList.remove('in'); $('cpcapBackdrop').classList.remove('in'); }
   $('selected-coupon-btn').addEventListener('click', openModal);
   $('cpcapClose').addEventListener('click', closeModal);
-  $('cpcapBackdrop').addEventListener('click', closeModal);
+  $('cpcapBackdrop').addEventListener('click', function(){ closeModal(); closeFill(); });
   $('coupon-modal').addEventListener('click', function(e){ if(e.target === this) closeModal(); });
   $('cpcapQty').addEventListener('change', function(){ state.qty = Number(this.value); clearPreset(); renderAll(); });
   function readNum(el){ var n = parseInt(el.value, 10); return isNaN(n) || n < 0 ? 0 : n; }
@@ -927,6 +1099,8 @@
     var p = PRESETS[key];
     state.code = null;
     state.codeErr = '';
+    state.added = [];
+    state.fillMsg = 0;
     Object.keys(p).forEach(function(k){ state[k] = p[k]; });
     syncSeg('devPreset', key);
     renderAll();
@@ -936,6 +1110,9 @@
   });
   document.querySelectorAll('#devLayout button').forEach(function(b){
     b.addEventListener('click', function(){ state.layout = b.dataset.v; syncSeg('devLayout', b.dataset.v); renderAll(); });
+  });
+  document.querySelectorAll('#devFill button').forEach(function(b){
+    b.addEventListener('click', function(){ state.fill = b.dataset.v; syncSeg('devFill', b.dataset.v); renderAll(); });
   });
   document.querySelectorAll('#devHint button').forEach(function(b){
     b.addEventListener('click', function(){ state.hint = b.dataset.v; syncSeg('devHint', b.dataset.v); renderAll(); });
