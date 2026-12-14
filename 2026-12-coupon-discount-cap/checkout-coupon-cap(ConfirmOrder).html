@@ -16,7 +16,7 @@
       [改既有] fruit_web HuashanCRM/Scripts/Web/Orders/ConfirmOrder.js      checkCode（:1616）成功時在 #promoteCode-err 寫 .cp-code-ok「折扣碼已套用：8.8折」（A 案不寫）；clearPromoteCode（:1901）、useCoupon（:1939）把它清掉
     C 還要動：
       [改既有] fruit_web HuashanCRM/Models/Activity/CouponModel.cs          前端畫面 PR：CouponShow（:298）加 DiscountCap（只給「本單可折」的 data-cap 用），值來自 GetDiscountCap（:111 從 private 改 internal）。改上限 PR：刪 GetDiscountCap，GetTitles（:133）、GetCardTexts（:206）與 CouponShow.DiscountCap 改呼叫 CouponDiscountCapRules.GetCap(券名)，好友券的「最高折抵X元」從這時起出現
-      [改既有] fruit_web HuashanCRM/Views/Orders/ConfirmOrder.cshtml        金額區（:641-671）改成 #cpsum 一列一項：商品原價、整車活動折扣、指定優惠產品折扣、優惠券或折扣碼、紅利點數、購物金、商品總金額；#amount_cart-total 數字不變，保留並隱藏給 JS 讀（JS 用 parseInt 讀它，不能有千分位）；displayCategoryShippingInfo（:1336）改成畫 .cpsum-free：每格一行，達標寫「已達免運」，沒達標寫「粥寶寶專區 差 25 元達免運，1,600元 −125元(分攤優惠券)＝1,475 元」，產線名稱與「差 25 元達免運」紅字加粗（.cpsum-red.cpsum-bold），折後金額紅字不加粗（.cpsum-red），差額直接用 FreeShippingDifference，API 回應不用加欄位；用折扣碼時括號寫「分攤折扣碼」、標題寫「用折扣碼後的免運狀態」，金額區那一列寫「折扣碼」；選券卡片（約 :1029）radio 多帶 data-cap（讀 CouponShow.DiscountCap）、.cp-pick-body 多一個 .cpcap-est
+      [改既有] fruit_web HuashanCRM/Views/Orders/ConfirmOrder.cshtml        金額區（:641-671）改成 #cpsum 一列一項：商品原價、整車活動折扣、指定優惠產品折扣、優惠券或折扣碼、紅利點數、購物金、商品總金額；#amount_cart-total 數字不變，保留並隱藏給 JS 讀（JS 用 parseInt 讀它，不能有千分位）；displayCategoryShippingInfo（:1336）改成畫 .cpsum-free：每格一行，達標寫「已達免運」，沒達標寫「粥寶寶/綠時光專區 差 25 元達免運，1,600元 −125元(分攤優惠券)＝1,475 元」，產線名稱與「差 25 元達免運」紅字加粗（.cpsum-red.cpsum-bold），折後金額紅字不加粗（.cpsum-red），差額直接用 FreeShippingDifference，API 回應不用加欄位；粥寶寶合併格 API 回的 CategoryName 是「粥寶寶專區」，前端顯示時換成「粥寶寶/綠時光專區」；用折扣碼時括號寫「分攤折扣碼」、標題寫「用折扣碼後的免運狀態」，金額區那一列寫「折扣碼」；選券卡片（約 :1029）radio 多帶 data-cap（讀 CouponShow.DiscountCap）、.cp-pick-body 多一個 .cpcap-est
       [改既有] fruit_web HuashanCRM/Scripts/Web/Orders/ConfirmOrder.js      寫 #discount-text 的 12 處改呼叫一支畫 #cpsum 的函式（第二步也載這支，找不到 #cpsum 就 return）；拿掉兩處 addClass("animated flip")（:1731、:1971），改成 .cpsum-in 淡入；checkBonus（:3427）、updatemoney（:3507）算完把紅利點數、購物金寫成列；refreshCouponAvailability（:2045）算每張卡「本單可折」；getTotalPriceStr（:4125）不再用
       [只參考] fruit_web HuashanCRM/Content/SCSS/Order/ConfirmOrder.scss    .cp-pick／.cp-picked 既有票券卡片樣式沿用，不用改
       [只參考] fruit_web HuashanCRM/Content/animate.css（ConfirmOrder.cshtml :83 載入）   C 不再用 flip；別頁可能還在用，檔案不要刪
@@ -746,7 +746,9 @@
     });
   }
   // 本島結帳預設混溫層配，API 會把粥寶寶各溫層併成一格、名稱是「粥寶寶專區」不帶溫層（OrderService.SetSameDayKitchenetteShippingInfos）
-  function cellName(cat){ return cat.merged ? cat.name : cat.name + '(' + cat.temp + ')'; }
+  // C 案顯示時換成「粥寶寶/綠時光專區」，跟購物車那一區的標題一致；API 回的名稱不動，前端換字
+  var MERGED_CELL_NAME = { 9:'粥寶寶/綠時光專區' };
+  function cellName(cat){ return cat.merged ? (MERGED_CELL_NAME[cat.line] || cat.name) : cat.name + '(' + cat.temp + ')'; }
   // 舊版 displayCategoryShippingInfo 直接接 CategoryName＋TemperatureType：一般格「產地直送常溫」、合併格「粥寶寶專區」
   function oldCellName(cat){ return cat.merged ? cat.name : cat.name + cat.temp; }
   function faceLabel(c){ return c.isPercent ? Math.round(c.amount*100)/10 + '折' : '$' + c.amount; }
@@ -920,7 +922,7 @@
   // C 案：原價、每一項加減多少、總金額，一列一項；不列運費，總金額不含運費（數字同現在）；用了券或碼時，總金額下面列每一格的免運狀態
   function row(cls, k, v){ return '<div class="cpsum-row ' + cls + '"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
   function cellLink(cat){ return '<a href="javascript:void(0)">' + cellName(cat) + '</a>'; }
-  // 沒免運那一格：「粥寶寶專區 差 25 元達免運，1,600元 −125元(分攤優惠券)＝1,475 元」
+  // 沒免運那一格：「粥寶寶/綠時光專區 差 25 元達免運，1,600元 −125元(分攤優惠券)＝1,475 元」
   // 產線名稱與「差 25 元達免運」紅字加粗，折後金額 1,475 紅字不加粗，其餘一般字
   // 減號那段要留：折扣是分給券適用的每一格，只寫「1,475」客人會拿 1,600−250 去對，對不上
   // 差額就是 API 回的 FreeShippingDifference，不用另外推門檻
