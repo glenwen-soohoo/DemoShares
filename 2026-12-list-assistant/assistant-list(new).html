@@ -27,11 +27,11 @@
     表格照時間排：小幫手照前台輪到它的時間（輪不到的：已結束照下架時間、未發布最後、其他照上架時間），空檔照開始時間；「順序」欄仍是前台的優先順序
     沒有小幫手的空檔：插在表格裡對應的時間位置，一列黃字「前台沒有小幫手」＋期間
     最上面篩選：產線（含「還沒排進產線」）、狀態（含「沒有小幫手的空檔」）、名稱或代號；篩到沒有東西的產線整塊不顯示
-    產線：冷凍超市 /Products/FrozenFood、產地直送 /Products/ItemNew、粥寶寶 /Products/Kitchenette
+    產線：冷凍超市 /Products/FrozenFood、產地直送 /Products/ItemNew、粥寶寶 /Products/Kitchenette＋/BabyFood、綠時光 /Products/GreenSmoothie＋/Activity/GreenSmoothie、益菓保 /Products/Eaglebabee
     設定頁的「存檔後的排程」仍是順序表＋前台會出現＋提醒，這頁不再另列時間軸
-    新增：選一個活動頁、填名稱，建立後進設定頁選產線與排在第幾個。活動頁要先在活動LDP管理（或 MCP）建好並上傳
-    新增的活動頁下拉只列有 img/launcher.webp、而且還沒當成小幫手的活動頁（前台按鈕要用這張圖）
-    名稱必填、不可重複
+    新增：填名稱、代號（小寫英數與 -，不可重複，就是網址 /campaign/{代號}/）、選 zip，上傳後建成草稿，進設定頁發布、選產線與優先度
+    名稱必填、不可重複；營運的 AI 也能用 LDP MCP 建小幫手，建好一樣出現在「還沒排進產線」
+    還沒發布的小幫手在「還沒排進產線」區可以刪除
   假資料：frozen-helper 正式站還是草稿，demo 設成已發布、不下架；火鍋備料（hotpot-helper）、年菜備料（cny-helper）、產地直送（itemnew-helper）整筆是假的
   左下角深色面板是 demo 用的開發者面板：切情境（整組假資料＋今天是哪一天），清單頁另外可切簡化前／簡化後版面對照，正式頁沒有
 -->
@@ -2721,8 +2721,17 @@ ul.inbox-nav li a span.label{margin-top: 13px;}
 .la-line__now b { font-weight: 600; color: #1b7a33; }
 .la-line__now--none b { color: #b8860b; }
 .la-line__empty { padding: 16px; font-size: 13px; color: #8a94a6; }
+.la-line__paths { font-family: Menlo, Consolas, monospace; font-size: 12px; color: #8a94a6; }
+.la-drafttag { margin-left: 8px; font-size: 12px; color: #8a94a6; white-space: nowrap; }
+.la-hint { margin-top: 4px; font-size: 12px; color: #8a94a6; }
+.la-hint code { font-size: 12px; }
+.la-file { display: flex; align-items: center; gap: 12px; }
+.la-file__n { font-size: 13px; color: #2b2b2b; }
 /* 每個產線的表欄寬固定，三張表的欄位上下對齊 */
 .la-line .la-list { table-layout: fixed; }
+/* 畫面太窄時整張表橫向捲動，不擠小幫手那欄 */
+.la-line .la-list { min-width: 880px; }
+.la-line .ap-table-wrap { overflow-x: auto; }
 .la-page { max-width: 1200px; margin-left: auto; margin-right: auto; }
 .la-list tr.la-gaprow td { padding-top: 6px; padding-bottom: 6px; background: #fff; }
 .la-gaprow .la-gap__t { font-size: 12px; color: #a8adb7; }
@@ -2830,25 +2839,37 @@ tr.is-self td { font-weight: 600; }
 
 </div>
 
-<!-- 新增小幫手：選一個已經上傳好的活動頁，取個名稱。建立後進設定頁選產線 -->
+<!-- 新增小幫手：取名稱、代號，上傳內容 zip。上傳後是草稿，到設定頁預覽、發布、選產線 -->
 <div class="ap-modal-overlay" id="la-newbox" role="dialog" aria-modal="true" aria-labelledby="la-new-title">
   <div class="ap-modal ap-modal--wide">
     <div class="ap-modal__head"><span id="la-new-title">新增小幫手</span><button type="button" class="ap-modal__close" data-la-cancel aria-label="關閉">×</button></div>
     <div class="ap-modal__body">
-      <div class="ap-field" id="la-f-page">
-        <label>選一個活動頁當小幫手</label>
-        <div class="la-pick" id="la-page"></div>
-        <div class="la-err">請選一個活動頁</div>
-      </div>
       <div class="ap-field" id="la-f-name">
-        <label for="la-name">小幫手名稱</label>
+        <label for="la-name">名稱</label>
         <input type="text" class="form-control" id="la-name" maxlength="30">
         <div class="la-err" id="la-name-err"></div>
       </div>
+      <div class="ap-field" id="la-f-slug">
+        <label for="la-slugin">代號</label>
+        <input type="text" class="form-control" id="la-slugin" maxlength="64" autocomplete="off" spellcheck="false">
+        <div class="la-err" id="la-slug-err"></div>
+        <div class="la-hint">小寫英數與「-」，2–64 字，建立後不能改。網址會是 <span id="la-slug-url">greenbox.tw/campaign/…/</span></div>
+      </div>
+      <div class="ap-field" id="la-f-zip">
+        <label>內容</label>
+        <div class="la-file">
+          <label class="btn btn-default btn-sm" for="la-zip" style="margin:0">選擇 zip 檔</label>
+          <input type="file" id="la-zip" accept=".zip,application/zip" style="display:none">
+          <span class="la-file__n" id="la-zip-n">還沒選檔案</span>
+        </div>
+        <div class="la-err">請選內容的 zip 檔</div>
+        <div class="la-hint">根層要有 index.html；右下角按鈕圖放 <code>img/launcher.webp</code>（沒有也能先存，發布前要補）</div>
+      </div>
+      <div class="la-hint">上傳後是草稿，前台不會出現。到設定頁預覽、發布、選產線。</div>
     </div>
     <div class="ap-modal__foot">
       <button type="button" class="btn btn-default" data-la-cancel>取消</button>
-      <button type="button" class="btn btn-primary" id="la-create">建立，下一步選產線</button>
+      <button type="button" class="btn btn-primary" id="la-create">上傳並建立</button>
     </div>
   </div>
 </div>
@@ -2873,145 +2894,119 @@ tr.is-self td { font-weight: 600; }
 window.LA = (function () {
   // 產線與頁面的對照寫在程式裡，後台只能勾，不能輸入網址
   var LINES = [
-    { key: 'FrozenFood', name: '冷凍超市', url: 'greenbox.tw/Products/FrozenFood' },
-    { key: 'ItemNew',    name: '產地直送', url: 'greenbox.tw/Products/ItemNew' },
-    { key: 'Kitchenette', name: '粥寶寶', url: 'greenbox.tw/Products/Kitchenette' }
+    { key: 'FrozenFood', name: '冷凍超市', pages: ['/Products/FrozenFood'] },
+    { key: 'ItemNew',    name: '產地直送', pages: ['/Products/ItemNew'] },
+    { key: 'Kitchenette', name: '粥寶寶', pages: ['/Products/Kitchenette', '/BabyFood'] },
+    { key: 'GreenSmoothie', name: '綠時光', pages: ['/Products/GreenSmoothie', '/Activity/GreenSmoothie'] },
+    { key: 'Eaglebabee', name: '益菓保', pages: ['/Products/Eaglebabee'] }
   ];
+  LINES.forEach(function (l) { l.url = l.pages.join('、'); });
   // 前台同時顯示幾個（ListAssistantRules.MaxShownAtOnce）
   var SHOW = 1;
 
-  // 有 img/launcher.webp 的活動頁（新增小幫手時只列這些）
-  // frozen-helper 的上傳時間與審查結果是正式站 2026-12-10 查到的（正式站其實還是草稿，demo 設成已發布、不下架）；
-  // hotpot-helper、cny-helper、itemnew-helper 整筆是假資料
+  /* 小幫手的內容（正式版存在活動頁系統，標記成小幫手；活動LDP管理看不到）。
+     uploadedAt＝最後更新；hasLauncher＝草稿裡有 img/launcher.webp；draftAt＝已發布後又上傳、還沒發布的草稿；hosts＝外部 API 網域
+     frozen-helper 的上傳時間與審查結果是正式站 2026-12-10 查到的（正式站其實還是草稿，demo 設成已發布、不下架）；其他整筆是假資料 */
+  function P(o) {
+    return { title: o.title, uploadedAt: o.at, review: o.review || '通過', launcher: o.launcher || '', hasLauncher: o.hasLauncher !== false,
+      preview: o.preview || '', pub: o.pub !== false, draftAt: o.draftAt || null, start: o.start || null, end: o.end || null, hosts: o.hosts || [] };
+  }
   var PAGES = {
-    'frozen-helper': {
-      title: '冷凍食材推薦小幫手',
-      uploadedAt: '2026-11-11 15:23',
-      review: '通過，4 項提醒',
+    'frozen-helper': P({ title: '冷凍食材推薦小幫手', at: '2026-11-11 15:23', review: '通過，4 項提醒',
       launcher: 'https://greenboxcdn.azureedge.net/upload/prod/campaign/frozen-helper/launcher.e56b1676.webp',
-      preview: 'frozen-helper/index.html',
-      pub: true, start: '2026-11-12 10:00', end: null
-    },
-    'hotpot-helper': {
-      title: '火鍋備料小幫手',
-      uploadedAt: '2026-11-06 16:40',
-      review: '通過',
+      preview: 'frozen-helper/index.html', start: '2026-11-12 10:00', hosts: ['gb-product.azurewebsites.net'] }),
+    'hotpot-helper': P({ title: '火鍋備料小幫手', at: '2026-11-06 16:40',
       launcher: 'https://greenboxcdn.azureedge.net/products/Images/20250227104921.webp',
-      preview: 'hotpot-helper/index.html',
-      pub: true, start: '2026-12-20 10:00', end: '2027-01-02 00:00'
-    },
-    'cny-helper': {
-      title: '年菜備料小幫手',
-      uploadedAt: '2026-12-08 11:20',
-      review: '通過',
-      launcher: '',
-      preview: '',
-      pub: true, start: '2026-12-28 00:00', end: '2027-01-10 00:00'
-    },
-    'itemnew-helper': {
-      title: '產地直送小幫手',
-      uploadedAt: '2026-12-09 10:05',
-      review: '通過',
-      launcher: '',
-      preview: '',
-      pub: false, start: null, end: null
-    },
-    // 以下整筆是假資料，給開發者面板的情境用
-    'xmas-helper': {
-      title: '聖誕派對小幫手', uploadedAt: '2026-12-03 14:12', review: '通過', launcher: '', preview: '',
-      pub: true, start: '2026-12-15 10:00', end: '2026-12-26 00:00'
-    },
-    'soup-helper': {
-      title: '冬季湯品小幫手', uploadedAt: '2026-12-05 09:48', review: '通過，1 項提醒', launcher: '', preview: '',
-      pub: true, start: '2026-12-22 10:00', end: '2026-12-27 00:00'
-    },
-    'giftbox-helper': {
-      title: '年節禮盒小幫手', uploadedAt: '2026-12-10 17:05', review: '通過', launcher: '', preview: '',
-      pub: true, start: '2027-01-05 10:00', end: '2027-02-10 00:00'
-    },
-    'citrus-helper': {
-      title: '柑橘季選果小幫手', uploadedAt: '2026-11-26 11:30', review: '通過', launcher: '', preview: '',
-      pub: true, start: '2026-12-01 10:00', end: '2027-01-31 00:00'
-    },
-    'origin-helper': {
-      title: '產地直送選購小幫手', uploadedAt: '2026-11-18 16:20', review: '通過，2 項提醒', launcher: '', preview: '',
-      pub: true, start: '2026-11-20 10:00', end: null
-    },
-    'porridge-helper': {
-      title: '粥寶寶月齡選粥小幫手', uploadedAt: '2026-11-21 10:40', review: '通過', launcher: '', preview: '',
-      pub: true, start: '2026-11-25 10:00', end: null
-    },
-    'porridge-trial-helper': {
-      title: '粥寶寶試吃組小幫手', uploadedAt: '2026-12-08 15:02', review: '通過', launcher: '', preview: '',
-      pub: true, start: '2026-12-18 10:00', end: '2026-12-31 00:00'
-    },
-    'porridge-cny-helper': {
-      title: '新春粥品小幫手', uploadedAt: '2026-12-11 09:15', review: '通過，1 項提醒', launcher: '', preview: '',
-      pub: true, start: '2027-01-15 10:00', end: '2027-02-15 00:00'
-    },
-    // 還沒做成小幫手的活動頁：新增小幫手時可以選
-    'valentine-helper': {
-      title: '情人節甜點小幫手', uploadedAt: '2026-12-12 14:05', review: '通過', launcher: '', preview: '',
-      pub: false, start: '2027-02-01 10:00', end: '2027-02-15 00:00'
-    },
-    'springveg-helper': {
-      title: '春季蔬菜小幫手', uploadedAt: '2026-12-13 10:30', review: '通過，1 項提醒', launcher: '', preview: '',
-      pub: true, start: '2027-02-20 10:00', end: '2027-03-31 00:00'
-    }
+      preview: 'hotpot-helper/index.html', start: '2026-12-20 10:00', end: '2027-01-02 00:00' }),
+    'cny-helper': P({ title: '年菜備料小幫手', at: '2026-12-08 11:20', start: '2026-12-28 00:00', end: '2027-01-10 00:00' }),
+    'itemnew-helper': P({ title: '產地直送小幫手', at: '2026-12-09 10:05', pub: false, hasLauncher: false }),
+    'xmas-helper': P({ title: '聖誕派對小幫手', at: '2026-12-03 14:12', start: '2026-12-15 10:00', end: '2026-12-26 00:00' }),
+    'soup-helper': P({ title: '冬季湯品小幫手', at: '2026-12-05 09:48', review: '通過，1 項提醒', start: '2026-12-22 10:00', end: '2026-12-27 00:00' }),
+    'giftbox-helper': P({ title: '年節禮盒小幫手', at: '2026-12-10 17:05', start: '2027-01-05 10:00', end: '2027-02-10 00:00' }),
+    'citrus-helper': P({ title: '柑橘季選果小幫手', at: '2026-11-26 11:30', start: '2026-12-01 10:00', end: '2027-01-31 00:00' }),
+    'origin-helper': P({ title: '產地直送選購小幫手', at: '2026-12-21 16:20', review: '通過，2 項提醒', start: '2026-11-20 10:00' }),
+    'babyfood-helper': P({ title: '粥寶寶小幫手', at: '2026-12-22 14:05',
+      launcher: 'https://greenboxcdn.azureedge.net/pagematerials/babyfood/widget/assistant-avatar.png',
+      start: '2026-11-25 10:00', draftAt: '2026-12-22 14:05' }),
+    'porridge-trial-helper': P({ title: '粥寶寶試吃組小幫手', at: '2026-12-08 15:02', start: '2026-12-18 10:00', end: '2026-12-31 00:00' }),
+    'porridge-cny-helper': P({ title: '新春粥品小幫手', at: '2026-12-11 09:15', review: '通過，1 項提醒', start: '2027-01-15 10:00', end: '2027-02-15 00:00' }),
+    'greensmoothie-helper': P({ title: '綠時光喝法小幫手', at: '2026-12-09 11:40', start: '2026-12-10 10:00' }),
+    'eaglebabee-helper': P({ title: '益菓保益生菌挑選小幫手', at: '2026-12-02 16:35', start: '2026-12-05 10:00' }),
+    'valentine-helper': P({ title: '情人節甜點小幫手', at: '2026-12-12 14:05', pub: false, hasLauncher: false,
+      review: '通過，1 項提醒', start: '2027-02-01 10:00', end: '2027-02-15 00:00' })
   };
 
   /* 左下角開發者面板的情境：每個情境是一整組資料（今天是哪一天、有哪些小幫手、各產線怎麼排）。
      排序第一個最優先；常駐的排最後當預設，檔期排前面 */
   function A(slug, display) { return { slug: slug, name: PAGES[slug].title, display: display !== false }; }
   var SCENARIOS = [
-    { key: 'busy', label: '三個產線都排滿', desc: '冷凍超市 6 個、產地直送 4 個、粥寶寶 3 個：有被蓋住一段、整段不會出現、未發布',
+    { key: 'busy', label: '五個產線都排滿', desc: '冷凍超市 6 個、產地直送 4 個、粥寶寶 3 個、綠時光與益菓保各 1 個：有被蓋住一段、整段不會出現、未發布、有草稿待發布',
       now: '2026-12-23 12:00',
       assistants: [A('frozen-helper'), A('hotpot-helper'), A('cny-helper'), A('xmas-helper'), A('soup-helper'),
         A('giftbox-helper'), A('citrus-helper'), A('origin-helper'), A('itemnew-helper'),
-        A('porridge-helper'), A('porridge-trial-helper'), A('porridge-cny-helper')],
+        A('babyfood-helper'), A('porridge-trial-helper'), A('porridge-cny-helper'),
+        A('greensmoothie-helper'), A('eaglebabee-helper'), A('valentine-helper')],
       placements: {
         FrozenFood: ['xmas-helper', 'hotpot-helper', 'soup-helper', 'cny-helper', 'giftbox-helper', 'frozen-helper'],
         ItemNew: ['giftbox-helper', 'citrus-helper', 'origin-helper', 'itemnew-helper'],
-        Kitchenette: ['porridge-trial-helper', 'porridge-cny-helper', 'porridge-helper']
+        Kitchenette: ['porridge-trial-helper', 'porridge-cny-helper', 'babyfood-helper'],
+        GreenSmoothie: ['greensmoothie-helper'],
+        Eaglebabee: ['eaglebabee-helper']
       } },
-    { key: 'handover', label: '常駐＋兩檔期', desc: '檔期都還沒開始；年菜有一段被火鍋蓋住；產地直送沒排',
+    { key: 'handover', label: '常駐＋兩檔期', desc: '檔期都還沒開始；年菜有一段被火鍋蓋住；其他產線沒排',
       now: '2026-12-14 12:00',
       assistants: [A('frozen-helper'), A('hotpot-helper'), A('cny-helper')],
-      placements: { FrozenFood: ['hotpot-helper', 'cny-helper', 'frozen-helper'], ItemNew: [], Kitchenette: [] } },
+      placements: { FrozenFood: ['hotpot-helper', 'cny-helper', 'frozen-helper'], ItemNew: [], Kitchenette: [], GreenSmoothie: [], Eaglebabee: [] } },
     { key: 'gap', label: '會有空檔', desc: '沒有排常駐的：檔期之間、檔期結束後前台沒有小幫手',
       now: '2026-12-14 12:00',
       assistants: [A('xmas-helper'), A('cny-helper'), A('citrus-helper'), A('porridge-trial-helper'), A('porridge-cny-helper')],
       placements: { FrozenFood: ['xmas-helper', 'cny-helper'], ItemNew: ['citrus-helper'],
-        Kitchenette: ['porridge-trial-helper', 'porridge-cny-helper'] } },
-    { key: 'hidden', label: '不會出現的狀況', desc: '已結束、設成不顯示、活動頁未發布、還沒排進產線',
+        Kitchenette: ['porridge-trial-helper', 'porridge-cny-helper'], GreenSmoothie: [], Eaglebabee: [] } },
+    { key: 'hidden', label: '不會出現的狀況', desc: '已結束、設成不顯示、還沒發布、還沒排進產線',
       now: '2027-01-05 12:00',
       assistants: [A('frozen-helper'), A('hotpot-helper'), A('soup-helper', false), A('origin-helper'),
-        A('itemnew-helper'), A('citrus-helper'), A('porridge-helper')],
+        A('itemnew-helper'), A('citrus-helper'), A('babyfood-helper')],
       placements: { FrozenFood: ['hotpot-helper', 'soup-helper', 'frozen-helper'], ItemNew: ['itemnew-helper', 'origin-helper'],
-        Kitchenette: ['porridge-helper'] } },
+        Kitchenette: ['babyfood-helper'], GreenSmoothie: [], Eaglebabee: [] } },
     { key: 'empty', label: '剛開始用', desc: '還沒有任何小幫手',
       now: '2026-12-14 12:00',
       assistants: [],
-      placements: { FrozenFood: [], ItemNew: [], Kitchenette: [] } }
+      placements: { FrozenFood: [], ItemNew: [], Kitchenette: [], GreenSmoothie: [], Eaglebabee: [] } }
   ];
 
-  var KEY = 'la-demo-v5';
+  var KEY = 'la-demo-v7';
   function scenarioData(key) {
     var sc = SCENARIOS.filter(function (x) { return x.key === key; })[0] || SCENARIOS[0];
     return JSON.parse(JSON.stringify({ scenario: sc.key, now: sc.now, assistants: sc.assistants, placements: sc.placements }));
   }
 
-  // 設定頁改過的上下架時間（正式版直接寫回活動頁本身，跟活動LDP管理是同一組時間）
-  function applyTimes(s) {
-    Object.keys(s.pageTimes || {}).forEach(function (k) {
-      if (PAGES[k]) { PAGES[k].start = s.pageTimes[k].start; PAGES[k].end = s.pageTimes[k].end; }
+  /* 設定頁、新增對話框改過的內容（上傳、發布、上下架時間、API 網域）。正式版寫回活動頁本身 */
+  function applyPages(s) {
+    Object.keys(s.newPages || {}).forEach(function (k) { PAGES[k] = s.newPages[k]; });
+    Object.keys(s.pageOver || {}).forEach(function (k) {
+      if (PAGES[k]) Object.keys(s.pageOver[k]).forEach(function (f) { PAGES[k][f] = s.pageOver[k][f]; });
     });
     return s;
+  }
+  function setPage(data, slug, fields) {
+    data.pageOver = data.pageOver || {};
+    data.pageOver[slug] = data.pageOver[slug] || {};
+    Object.keys(fields).forEach(function (f) { data.pageOver[slug][f] = fields[f]; PAGES[slug][f] = fields[f]; });
+  }
+  function addPage(data, slug, page) {
+    data.newPages = data.newPages || {};
+    data.newPages[slug] = page; PAGES[slug] = page;
+  }
+  function removeAssistant(data, slug) {
+    data.assistants = data.assistants.filter(function (a) { return a.slug !== slug; });
+    Object.keys(data.placements).forEach(function (k) { data.placements[k] = data.placements[k].filter(function (s) { return s !== slug; }); });
+    if (data.newPages) delete data.newPages[slug];
+    if (data.pageOver) delete data.pageOver[slug];
   }
   function load() {
     try {
       var s = JSON.parse(sessionStorage.getItem(KEY));
-      if (s && s.scenario && s.assistants && s.placements && s.now) return applyTimes(s);
+      if (s && s.scenario && s.assistants && s.placements && s.now) return applyPages(s);
     } catch (e) {}
     return scenarioData(SCENARIOS[0].key);
   }
@@ -3165,12 +3160,12 @@ window.LA = (function () {
     }
     if (!a.display) return { live: false, pill: '不顯示', note: '設定成不顯示', showingOn: [] };
     if (!lines.length) return { live: false, pill: '沒有選產線', note: '', showingOn: [] };
-    if (!p.pub) return { live: false, pill: '未發布', note: '活動頁還沒發布', showingOn: [] };
+    if (!p.pub) return { live: false, pill: '未發布', note: '還沒發布', showingOn: [] };
     if (p.start && ts(p.start) > now) {
       var t = firstShown();
       return { live: false, wait: t !== null, pill: '排定上線', note: t !== null ? fmt(t) + ' 起出現' : '整段被蓋住，不會出現', showingOn: [] };
     }
-    if (p.end && ts(p.end) <= now) return { live: false, pill: '已結束', note: '活動頁 ' + fmt(ts(p.end)) + ' 已下架', showingOn: [] };
+    if (p.end && ts(p.end) <= now) return { live: false, pill: '已結束', note: fmt(ts(p.end)) + ' 已下架', showingOn: [] };
     if (!showingOn.length) {
       var back = firstShown();
       return { live: false, pill: '排在後面', showingOn: [], note: lines.map(function (k) {
@@ -3225,7 +3220,7 @@ window.LA = (function () {
     });
   }
 
-  return { LINES: LINES, SHOW: SHOW, PAGES: PAGES, SCENARIOS: SCENARIOS, scenarioData: scenarioData, load: load, save: save, ts: ts, fmt: fmt,
+  return { LINES: LINES, SHOW: SHOW, PAGES: PAGES, SCENARIOS: SCENARIOS, scenarioData: scenarioData, load: load, save: save, setPage: setPage, addPage: addPage, removeAssistant: removeAssistant, ts: ts, fmt: fmt,
     windowText: windowText, lineName: lineName, nameOf: nameOf, linesOf: linesOf,
     schedule: schedule, scheduleHtml: scheduleHtml, status: status, esc: esc,
     timelineItems: timelineItems, nwTime: nwTime, rowNote: rowNote };
@@ -3241,7 +3236,9 @@ window.LA = (function () {
     return '<span class="ap-pill ' + (live ? 'ap-pill--published' : 'ap-pill--draft') + '">' + text + '</span>';
   }
   function nameCell(slug, name) {
-    return '<td><span class="bp-name">' + esc(name) + '</span><span class="ap-slug">' + slug + '</span></td>';
+    var p = LA.PAGES[slug];
+    return '<td><span class="bp-name">' + esc(name) + '</span><span class="ap-slug">' + slug + '</span>' +
+      (p && p.pub && p.draftAt ? '<span class="la-drafttag">有草稿待發布</span>' : '') + '</td>';
   }
   function editCell(slug) {
     return '<td class="ap-actions"><a class="btn btn-xs btn-info" href="' + SETTINGS + slug + '">編輯</a></td>';
@@ -3262,6 +3259,7 @@ window.LA = (function () {
     var sch = LA.schedule(data, data.placements[l.key]);
     var nowSlug = sch.raw.length ? sch.raw[0].shown[0] : null;
     var head = '<div class="la-line__head"><span class="la-line__name">' + l.name + '</span>' +
+      '<span class="la-line__paths">' + l.pages.join('、') + '</span>' +
       (nowSlug
         ? '<span class="la-line__now">前台現在顯示 <b>' + esc(LA.nameOf(data, nowSlug)) + '</b></span>'
         : '<span class="la-line__now la-line__now--none">前台現在 <b>沒有小幫手</b></span>') + '</div>';
@@ -3299,10 +3297,12 @@ window.LA = (function () {
     return '<div class="la-line"><div class="la-line__head"><span class="la-line__name">還沒排進產線</span>' +
       '<span class="la-line__now">不會出現在前台</span></div>' +
       '<div class="ap-table-wrap"><table class="ap-table la-list"><thead><tr>' +
-      '<th>小幫手</th><th style="width:480px">上下架時間</th><th style="width:80px">操作</th>' +
+      '<th>小幫手</th><th style="width:480px">上下架時間</th><th style="width:136px">操作</th>' +
       '</tr></thead><tbody>' +
       list.map(function (a) {
-        return '<tr>' + nameCell(a.slug, a.name) + '<td>' + LA.windowText(a.slug) + '</td>' + editCell(a.slug) + '</tr>';
+        var del = !LA.PAGES[a.slug].pub ? ' <button type="button" class="btn btn-xs btn-danger" data-del="' + a.slug + '">刪除</button>' : '';
+        return '<tr>' + nameCell(a.slug, a.name) + '<td>' + LA.windowText(a.slug) + '</td>' +
+          '<td class="ap-actions"><a class="btn btn-xs btn-info" href="' + SETTINGS + a.slug + '">編輯</a>' + del + '</td></tr>';
       }).join('') + '</tbody></table></div></div>';
   }
 
@@ -3350,59 +3350,61 @@ window.LA = (function () {
     readFilter();
   });
 
-  /* 新增 */
+  /* 新增：名稱、代號、內容 zip。上傳後是草稿 */
   var box = document.getElementById('la-newbox');
-  var pageList = document.getElementById('la-page');
-  function pickedSlug() { var r = pageList.querySelector('input:checked'); return r ? r.value : ''; }
   var nameInp = document.getElementById('la-name');
-  function unused() {
-    return Object.keys(LA.PAGES).filter(function (slug) {
-      return !data.assistants.some(function (a) { return a.slug === slug; });
-    });
+  var slugInp = document.getElementById('la-slugin');
+  var zipInp = document.getElementById('la-zip');
+  var createBtn = document.getElementById('la-create');
+  var SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])$/;
+  function slugErr(v) {
+    if (!v) return '請填代號';
+    if (!SLUG_RE.test(v) || v.indexOf('--') >= 0) return '只能用小寫英數與「-」，2–64 字，頭尾不能是「-」';
+    if (LA.PAGES[v]) return '這個代號已經被使用';
+    return '';
   }
+  function field(id, bad) { document.getElementById(id).classList.toggle('is-bad', bad); }
   function openNew() {
-    var list = unused();
-    pageList.innerHTML = list.length
-      ? list.map(function (slug) {
-          var p = LA.PAGES[slug];
-          return '<label class="la-pick__item"><input type="radio" name="la-pick" value="' + slug + '">' +
-            (p.launcher ? '<img class="la-pick__img" src="' + p.launcher + '" alt="">' : '<span class="la-pick__img"></span>') +
-            '<span class="la-pick__body"><span class="la-pick__t">' + esc(p.title) + '<span class="ap-slug">' + slug + '</span></span>' +
-            '<span class="la-pick__m" style="display:block">' + (p.pub ? '已發布' : '草稿') + '・上下架 ' + (p.start ? LA.fmt(LA.ts(p.start)) : '已上架') + ' ～ ' + (p.end ? LA.fmt(LA.ts(p.end)) : '不下架') + '</span></span></label>';
-        }).join('')
-      : '<div class="la-pick__empty"><b>沒有可以用的活動頁</b>活動頁上傳時附上右下角按鈕圖，才能做成小幫手' +
-        '<div><a class="btn btn-default btn-sm" href="https://greenbox.tw/GoX/ActivityPage" target="_blank" rel="noopener">到活動LDP管理上傳</a></div></div>';
-    document.getElementById('la-create').disabled = !list.length;
-    nameInp.value = '';
-    document.getElementById('la-f-page').classList.remove('is-bad');
-    document.getElementById('la-f-name').classList.remove('is-bad');
+    nameInp.value = ''; slugInp.value = ''; zipInp.value = '';
+    document.getElementById('la-zip-n').textContent = '還沒選檔案';
+    document.getElementById('la-slug-url').textContent = 'greenbox.tw/campaign/…/';
+    ['la-f-name', 'la-f-slug', 'la-f-zip'].forEach(function (id) { field(id, false); });
+    createBtn.disabled = false; createBtn.textContent = '上傳並建立';
     box.classList.add('open');
-    var first = pageList.querySelector('input'); if (first) first.focus();
+    nameInp.focus();
   }
   function closeNew() { box.classList.remove('open'); }
-  // 選了活動頁、名稱還空著，就先帶活動頁標題
-  // 換選另一個活動頁時，名稱如果還是上一個帶進來的標題，就跟著換
-  var autoName = '';
-  pageList.addEventListener('change', function () {
-    var slug = pickedSlug();
-    if (slug && (!nameInp.value.trim() || nameInp.value === autoName)) {
-      nameInp.value = autoName = LA.PAGES[slug].title;
-      document.getElementById('la-f-name').classList.remove('is-bad');
-    }
-    document.getElementById('la-f-page').classList.toggle('is-bad', !slug);
+  nameInp.addEventListener('input', function () { field('la-f-name', false); });
+  slugInp.addEventListener('input', function () {
+    var v = slugInp.value.trim();
+    document.getElementById('la-slug-url').textContent = 'greenbox.tw/campaign/' + (v || '…') + '/';
+    var err = v ? slugErr(v) : '';
+    document.getElementById('la-slug-err').textContent = err;
+    field('la-f-slug', !!err);
   });
-  nameInp.addEventListener('input', function () { document.getElementById('la-f-name').classList.remove('is-bad'); });
-  document.getElementById('la-create').addEventListener('click', function () {
-    var slug = pickedSlug(), name = nameInp.value.trim();
-    var nameErr = !name ? '請填小幫手名稱'
+  zipInp.addEventListener('change', function () {
+    var f = zipInp.files[0];
+    document.getElementById('la-zip-n').textContent = f ? f.name + '　' + Math.max(1, Math.round(f.size / 1024)) + ' KB' : '還沒選檔案';
+    field('la-f-zip', false);
+  });
+  createBtn.addEventListener('click', function () {
+    var name = nameInp.value.trim(), slug = slugInp.value.trim(), f = zipInp.files[0];
+    var nameErr = !name ? '請填名稱'
       : data.assistants.some(function (a) { return a.name === name; }) ? '已經有同名的小幫手' : '';
-    document.getElementById('la-f-page').classList.toggle('is-bad', !slug);
-    document.getElementById('la-f-name').classList.toggle('is-bad', !!nameErr);
+    var sErr = slugErr(slug);
     document.getElementById('la-name-err').textContent = nameErr;
-    if (!slug || nameErr) return;
-    data.assistants.push({ slug: slug, name: name, display: true });
-    LA.save(data);
-    location.href = SETTINGS + slug;
+    document.getElementById('la-slug-err').textContent = sErr;
+    field('la-f-name', !!nameErr); field('la-f-slug', !!sErr); field('la-f-zip', !f);
+    if (nameErr || sErr || !f) return;
+    // 上傳加審查要十幾秒：按鈕先鎖住
+    createBtn.disabled = true; createBtn.textContent = '上傳中…';
+    setTimeout(function () {
+      LA.addPage(data, slug, { title: name, uploadedAt: data.now, review: '通過', launcher: '', hasLauncher: true,
+        preview: '', pub: false, draftAt: null, start: null, end: null, hosts: [] });
+      data.assistants.push({ slug: slug, name: name, display: true });
+      LA.save(data);
+      location.href = SETTINGS + slug;
+    }, 1200);
   });
   document.getElementById('la-new').addEventListener('click', openNew);
   box.addEventListener('click', function (e) {
@@ -3410,6 +3412,18 @@ window.LA = (function () {
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && box.classList.contains('open')) closeNew();
+  });
+
+  /* 刪除：只有還沒發布的可以刪，內容與排序一起刪掉 */
+  document.getElementById('la-lines').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-del]');
+    if (!b) return;
+    var slug = b.getAttribute('data-del');
+    if (!window.confirm('刪除「' + LA.nameOf(data, slug) + '」？小幫手的內容與排序會一起刪掉，不能復原')) return;
+    LA.removeAssistant(data, slug);
+    LA.save(data);
+    render();
+    window.gox && window.gox.toast('已刪除');
   });
 
   /* demo 面板：切情境＝整組資料換掉（今天是哪一天、有哪些小幫手、各產線怎麼排） */
