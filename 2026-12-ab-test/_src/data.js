@@ -1,4 +1,4 @@
-/* A/B 實驗後台 demo 共用的假資料與計算（列表、編輯、會員查詢三頁共用，改動存在這個瀏覽器的 localStorage）。
+/* A/B 實驗後台 demo 共用的假資料與計算（列表、編輯兩頁共用，改動存在這個瀏覽器的 localStorage）。
    分組算法照規格：會員編號＋實驗專屬參數做雜湊落到 0–99 的桶。抽不抽中、分 A 還是 B 是兩次獨立的雜湊。 */
 window.AB = (function () {
   var KEY = 'gb-ab-experiment-demo-v2';
@@ -53,7 +53,7 @@ window.AB = (function () {
   function rand(s) { return mix(hash(s)) / 4294967296; }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
 
-  // 會員屬性快照：由會員編號決定，三頁看到的同一位會員屬性一致
+  // 會員屬性快照：由會員編號決定，兩頁看到的同一位會員屬性一致
   var MEMBER_CACHE = {};
   function member(id) {
     if (MEMBER_CACHE[id]) return MEMBER_CACHE[id];
@@ -151,7 +151,7 @@ window.AB = (function () {
     return errs;
   }
 
-  // 歷史實驗的分組紀錄（未參與過指定實驗、會員查詢共用）
+  // 歷史實驗的分組紀錄（未參與過指定實驗用）
   function ymd(d) {
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());

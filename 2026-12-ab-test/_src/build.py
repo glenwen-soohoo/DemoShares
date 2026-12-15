@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""把三頁 content 片段包進 GoX 後台殼（antd 內嵌，可離線開），輸出到上一層 demo/。"""
+"""把兩頁 content 片段包進 GoX 後台殼（antd 內嵌，可離線開），輸出到上一層 demo/。"""
 import os
 import sys
 
@@ -26,8 +26,6 @@ PAGES = [
     ('list.html', LIST, 'A/B 實驗 — 後台 demo', [('網頁管理', None), ('A/B 實驗', None)]),
     ('edit.html', 'ab-experiment-edit(new).html', 'A/B 實驗設定 — 後台 demo',
      [('網頁管理', None), ('A/B 實驗', LIST), ('實驗設定', None)]),
-    ('lookup.html', 'ab-member-lookup(new).html', 'A/B 會員查詢 — 後台 demo',
-     [('網頁管理', None), ('A/B 實驗', LIST), ('會員查詢', None)]),
 ]
 
 with open(os.path.join(SRC, 'data.js'), encoding='utf-8') as f:

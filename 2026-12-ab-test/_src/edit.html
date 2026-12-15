@@ -93,11 +93,32 @@
   .ab-ratio { display:flex; align-items:center; gap:12px; }
 
   .ab-dev { position:fixed; left:16px; bottom:16px; z-index:1000; display:flex; align-items:center; gap:8px; padding:8px 12px; background:#32323a; color:#fff; border-radius:var(--gox-radius-lg); font-size:12px; }
+  .ab-dev select { border:1px solid #666; background:#32323a; color:#fff; border-radius:var(--gox-radius); padding:2px 4px; font-family:inherit; font-size:12px; }
   .ab-dev button { border:1px solid #666; background:transparent; color:#fff; border-radius:var(--gox-radius); padding:2px 8px; cursor:pointer; font-family:inherit; font-size:12px; }
 </style>
 
 <div class="gox-toolbox is-wide"><div id="gox-app"></div></div>
-<div class="ab-dev">示範資料 <button type="button" onclick="AB.reset(); location.href='ab-experiment-list(new).html'">重設</button></div>
+<div class="ab-dev">示範資料
+  <select id="ab-dev-switch" aria-label="切換範例實驗">
+    <option value="AB2612-05">草稿・商品頁資訊排序 第二輪</option>
+    <option value="AB2612-04">草稿・產地直送商品頁改版</option>
+    <option value="AB2612-01">進行中・結帳頁免運差額提示</option>
+    <option value="AB2612-03">已暫停・購物車小幫手入口</option>
+    <option value="AB2611-02">已結束・購物車提示文案測試</option>
+  </select>
+  <button type="button" onclick="AB.reset(); location.href='ab-experiment-list(new).html'">重設</button></div>
+<script>
+(function () {
+  var sel = document.getElementById('ab-dev-switch');
+  var id = new URLSearchParams(location.search).get('id');
+  if (id && !Array.prototype.some.call(sel.options, function (o) { return o.value === id; })) {
+    var o = document.createElement('option'); o.value = id; o.textContent = '目前：' + id; sel.insertBefore(o, sel.firstChild);
+  }
+  if (!id) { var n = document.createElement('option'); n.value = ''; n.textContent = '目前：新增實驗'; sel.insertBefore(n, sel.firstChild); }
+  sel.value = id || '';
+  sel.addEventListener('change', function () { location.href = 'ab-experiment-edit(new).html?id=' + sel.value; });
+})();
+</script>
 
 <script type="text/babel">
 const { ConfigProvider, App: AntApp, Button, Input, InputNumber, Select, DatePicker, Radio, Segmented, Slider, Modal, Tag, Table, Checkbox, AutoComplete, Alert, Dropdown, Empty } = antd;
