@@ -23,6 +23,7 @@ const photoModal = document.querySelector('#photo-modal');                // 拍
 const photoImg = document.querySelector('#photo-img');
 const photoShare = document.querySelector('#photo-share');               // 唯一的分享按鈕：怎麼分享依裝置決定
 const photoDone = document.querySelector('#photo-done');                 // 下載好照片之後的那一句
+const avoidEls = [...document.querySelectorAll('main .btn, main button')].filter((el) => !el.closest('#sheep-shear'));   // 羊在走道上不能擋住的按鈕（拍照牆那些本來就是給羊用的，不算）
 const machine = document.querySelector('#machine');                      // 拉霸機：走道上看得到它時，羊轉過去看它
 
 if (sheep && sheep.walk && stage) {
@@ -43,6 +44,7 @@ if (sheep && sheep.walk && stage) {
   const REST_AFTER = 0.45;     // 停下來多久之後，身體轉過來朝著畫面（秒）
   const REST_TURN = 0.35;      // 休息時朝畫面轉多少（弧度）
   const TURN_RATE = 9;         // 轉身的快慢
+  const AVOID_GAP = 12;        // 讓按鈕時，羊跟按鈕之間至少留多少（px）
   const LEAD_TAPS = 2;         // 在 hero 點牠幾下，牠就帶路
   const LEAD_WAIT = 1.6;       // 最後一下之後，最多等牠把動作做完多久就出發（秒）
   const LEAD_SECONDS = 1.8;    // 帶路捲到第一個區塊花多久（秒）
@@ -57,6 +59,8 @@ if (sheep && sheep.walk && stage) {
 
   const state = {
     x: null, dir: 1, yaw: 0, gait: 0, still: REST_AFTER,
+    heading: 1,    // 最後一次真的在走時往哪走（dir 是臉朝哪，停下來會被別的規則轉向，不能拿來判斷要往哪走）
+    duck: 0,       // 讓按鈕：往視窗下緣外沉多少（px）。旁邊沒地方站時才沉
     odo: 0,        // 在走道上已經走了多遠（px）。位置由它來回折出來，所以捲動中羊是沿著路走、到邊才掉頭
     wLane: 0,      // 離開 hero 的比重：0 = 還站在 hero，1 = 已經在走道上
     wShear: 0,     // 進拍照牆的比重：0 = 還在走道，1 = 已經站進拍照牆
@@ -397,16 +401,54 @@ if (sheep && sheep.walk && stage) {
       ? lane.min                                                       // 使用者要求減少動態：待在左下角不來回走
       : lane.min + lane.len * pingpong(0.5 + state.odo / lane.len);    // 從正中間出發，先往右
 
+    // 走道上不擋按鈕：按鈕落在羊身高那一條帶子裡時，羊站到旁邊沒按鈕的地方；左右都沒地方（手機上按鈕常常比空位寬）就往下沉到按鈕底下，按鈕捲過去再起來
+    let laneGoal = laneX;
+    let duckGoal = 0;
+    if (state.wShear < 0.1) {
+      const sr = stage.getBoundingClientRect();
+      const half = lane.size * sheep.walk.metrics.halfWidthRatio;
+      const bandTop = lane.footY - lane.size * 0.95;
+      const blocks = [];
+      let lowest = -Infinity;
+      for (const el of avoidEls) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;                         // 藏起來的按鈕
+        const top = r.top - sr.top, bottom = r.bottom - sr.top;
+        if (bottom <= bandTop || top >= lane.footY) continue;        // 不在羊那一條
+        blocks.push([r.left - sr.left - half - AVOID_GAP, r.right - sr.left + half + AVOID_GAP, el.id || el.textContent.trim().slice(0, 6)]);
+        lowest = Math.max(lowest, bottom);
+      }
+      const inside = (x) => blocks.some(([a, b]) => x > a && x < b);
+      const crosses = (x0, x1) => blocks.some(([a, b]) => Math.max(Math.min(x0, x1), a) < Math.min(Math.max(x0, x1), b));
+      const at = state.x === null ? laneX : state.x;
+      const deepIn = (x) => blocks.some(([a, b]) => x > a + 4 && x < b - 4);   // 站在讓開的位置會剛好貼著邊，貼邊不算擋到
+      state.avoidBlocks = blocks.map(([a, b, n]) => [Math.round(a), Math.round(b), n]);   // 給檢查用
+      if (blocks.length && (inside(laneGoal) || crosses(at, laneGoal))) {
+        const lo = lane.min, hi = lane.min + Math.max(lane.len, 0);
+        const spots = blocks.flatMap(([a, b]) => [a, b]).filter((x) => x >= lo && x <= hi && !inside(x));
+        const nearest = (list, to) => list.reduce((best, x) => (Math.abs(x - to) < Math.abs(best - to) ? x : best));
+        // 選站的地方不能害羊掉頭：已經擋在按鈕前面就照原本走的方向走出去；站在按鈕旁邊就留在這一側，不穿過按鈕
+        const ahead = spots.filter((x) => (x - at) * state.heading > 0);
+        const sameSide = spots.filter((x) => !deepIn(x) && !blocks.some(([a, b]) => Math.max(Math.min(at, x), a + 4) < Math.min(Math.max(at, x), b - 4)));
+        const pool = deepIn(at) ? (ahead.length ? ahead : spots) : (sameSide.length ? sameSide : spots);
+        if (pool.length) laneGoal = nearest(pool, deepIn(at) ? at : laneX);
+        else duckGoal = clamp(lowest - bandTop + AVOID_GAP, 0, lane.size + 40);
+      }
+    }
+    state.avoid = { laneX: Math.round(laneX), goal: Math.round(laneGoal), duck: duckGoal };   // 給檢查用
+    const duck0 = state.duck;
+    state.duck += (duckGoal - state.duck) * (first ? 1 : 1 - Math.exp(-dt * 6));
+
     // 三個位置照比重混起來
     const wLane0 = state.wLane;
     const wShear0 = state.wShear;
     const ease = first ? 1 : 1 - Math.exp(-dt * BLEND_RATE);
     state.wLane += (smooth(leave) - state.wLane) * ease;
     state.wShear += (smooth(enter) - state.wShear) * ease;
-    let goalX = laneX;
-    let footY = lane.footY;
+    let goalX = laneGoal;
+    let footY = lane.footY + state.duck;
     let size = lane.size;
-    let lift = 0;                        // 這一格因為換位置，在畫面上直向移動了多少（算腳步用）
+    let lift = Math.abs(state.duck - duck0) * state.wLane;   // 這一格因為換位置，在畫面上直向移動了多少（算腳步用）
     if (hero) {
       lift += Math.abs(state.wLane - wLane0) * Math.abs(lane.footY - hero.footY);
       goalX = mix(hero.x, goalX, state.wLane);
@@ -453,7 +495,7 @@ if (sheep && sheep.walk && stage) {
     const travelled = Math.hypot(moved, lift);
     const pace = dt > 0 ? travelled / dt : 0;
     const moving = pace > size * 0.15;
-    if (Math.abs(speed) > size * 0.1) state.dir = speed > 0 ? 1 : -1;
+    if (Math.abs(speed) > size * 0.1) state.dir = state.heading = speed > 0 ? 1 : -1;
     if (moving) {
       state.still = 0;
       sheep.walk.advance(Math.min(travelled, topSpeed * dt), dt);   // 換位置時移動得再快，腳也只照最快的走路速度踩
