@@ -4,14 +4,14 @@
 <!--
   DemoShares 交接對照 | A/B 實驗設定（新增／編輯）
   全新頁面：正式站無對應（新建）。GoX 網頁管理 > A/B 實驗 > 編輯，權限沿用網頁管理 fun_id 3036
-  規格：0_開發文件 資料夾，從 0_開發文件/00_README.md 讀起。跟這個 demo 不同時以 0_開發文件 為準，差別見 0_開發文件/04_後台兩頁.md 第九節
+  規格：0_開發文件 資料夾，從 0_開發文件/01_需求、核心概念與完整流程.md 讀起。跟這個 demo 不同時以 0_開發文件 為準，差別見 0_開發文件/03_後台兩頁.md 第九節
   這次要動的檔（改既有 0 支 ／ 新建 4 項 ／ 延後 1 項）：
-    [新建] GoX A/B 實驗編輯頁：Razor 殼 HuashanCRM/Areas/GoX/Views/AbExperiment/Edit.cshtml＋react-component-export 島   見 0_開發文件/04_後台兩頁.md 第五、九節（React 島或純 Razor 待拍板，見 0_開發文件/00_README.md 第五節）
-    [新建] 實驗設定的讀寫 API：AbExperimentController 的 Get、Meta、SaveDraft、SaveRunning、SaveNotes、Start、Pause、Resume、End、Copy、DeleteDraft、HistoryCandidates、Products   路由見 0_開發文件/04_後台兩頁.md 第二節，JSON 欄位見第三節
-    [新建] 匯出會員分組 API（Export）：讀分群結果表 AbAssignment 輸出 xlsx（專案已有的 EPPlus）   見 0_開發文件/04_後台兩頁.md 第七節
-    [新建] 資料表：AbExperiment、AbExperimentVariant、AbExperimentCondition、AbExperimentStratum、AbAssignment、AbMemberSnapshot、AbExperimentChangeLog（表一到七：實驗登錄、組別、參加條件、分層設定、分群結果、會員屬性快照、設定異動紀錄）與 AbSnapshotRun（快照運轉紀錄）   見 0_開發文件/01_資料表.md
-    [延後] 分配試算 API：不在這一輪，草稿時人數格顯示「—」，說明寫「開始後顯示實際分組人數」   見 0_開發文件/00_README.md 第三節
-  頁面行為：狀態與可改欄位見 0_開發文件/02_分群規則與核心.md 第十一節；開始前的驗證見 0_開發文件/04_後台兩頁.md 第六節；設定異動紀錄的 FieldKey 見 0_開發文件/01_資料表.md 第九節
+    [新建] GoX A/B 實驗編輯頁：Razor 殼 HuashanCRM/Areas/GoX/Views/AbExperiment/Edit.cshtml＋react-component-export 島   見 0_開發文件/03_後台兩頁.md 第三、八節（React 島或純 Razor 待拍板，見 0_開發文件/01_需求、核心概念與完整流程.md 第七節）
+    [新建] 實驗設定的讀寫 API：AbExperimentController 的 Get、Meta、SaveDraft、SaveRunning、SaveNotes、Start、Pause、Resume、End、Copy、DeleteDraft、HistoryCandidates、Products   動作與路由見 0_開發文件/03_後台兩頁.md 第七節
+    [新建] 匯出會員分組 API（Export）：讀分群結果表 AbAssignment 輸出 xlsx（專案已有的 EPPlus）   見 0_開發文件/03_後台兩頁.md 第五節
+    [新建] 資料表：AbExperiment、AbExperimentVariant、AbExperimentCondition、AbExperimentStratum、AbAssignment、AbMemberSnapshot、AbExperimentChangeLog（表一到七：實驗登錄、組別、參加條件、分層設定、分群結果、會員屬性快照、設定異動紀錄）與 AbSnapshotRun（快照運轉紀錄）   見 0_開發文件/02_分群核心與資料.md 第一節
+    [延後] 分配試算 API：不在這一輪，草稿時人數格顯示「—」，說明寫「開始後顯示實際分組人數」   見 0_開發文件/01_需求、核心概念與完整流程.md 第四節
+  頁面行為：狀態與可改欄位見 0_開發文件/02_分群核心與資料.md 第十節；開始前的驗證見 0_開發文件/03_後台兩頁.md 第四節；設定異動紀錄的 FieldKey 見 0_開發文件/02_分群核心與資料.md 第一節
   可以參考的既有寫法：
     [只參考] fruit_web HuashanCRM/Areas/GoX/Controllers/SearchHealthController.cs   沿用 fun_id 3036 不另建權限列的寫法
     [只參考] fruit_web GreenBox.Infrastructure/Constants/Constant.cs VipLevel         會員等級：一般會員／VIP／VVIP／SVIP

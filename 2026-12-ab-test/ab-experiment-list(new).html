@@ -4,12 +4,12 @@
 <!--
   DemoShares 交接對照 | A/B 實驗列表
   全新頁面：正式站無對應（新建）。入口掛在 GoX 網頁管理（/GoX/Setting/Index），權限沿用網頁管理 fun_id 3036
-  規格：0_開發文件 資料夾，從 0_開發文件/00_README.md 讀起。跟這個 demo 不同時以 0_開發文件 為準，差別見 0_開發文件/04_後台兩頁.md 第九節
+  規格：0_開發文件 資料夾，從 0_開發文件/01_需求、核心概念與完整流程.md 讀起。跟這個 demo 不同時以 0_開發文件 為準，差別見 0_開發文件/03_後台兩頁.md 第九節
   這次要動的檔（改既有 1 支 ／ 新建 2 項）：
-    [改既有] fruit_web HuashanCRM/Areas/GoX/Views/Setting/Index.cshtml   「營運工具」欄加一個「A/B 實驗」連結   見 0_開發文件/04_後台兩頁.md 第一節（放哪一欄待拍板，見 0_開發文件/00_README.md 第五節）
-    [新建]   GoX A/B 實驗列表頁：Razor 殼 HuashanCRM/Areas/GoX/Views/AbExperiment/Index.cshtml＋react-component-export 島   見 0_開發文件/04_後台兩頁.md 第四、九節（React 島或純 Razor 待拍板，見 0_開發文件/00_README.md 第五節）
-    [新建]   列表查詢 API：AbExperimentController 的 List，讀實驗登錄 AbExperiment（表一），各組人數從分群結果表 AbAssignment（表五）彙總   路由見 0_開發文件/04_後台兩頁.md 第二節，JSON 欄位見第三節
-  資料表：AbExperiment、AbExperimentVariant、AbExperimentCondition、AbExperimentStratum、AbAssignment、AbMemberSnapshot、AbExperimentChangeLog（表一到七）與 AbSnapshotRun，見 0_開發文件/01_資料表.md
+    [改既有] fruit_web HuashanCRM/Areas/GoX/Views/Setting/Index.cshtml   「營運工具」欄加一個「A/B 實驗」連結   見 0_開發文件/03_後台兩頁.md 第一節（放哪一欄待拍板，見 0_開發文件/01_需求、核心概念與完整流程.md 第七節）
+    [新建]   GoX A/B 實驗列表頁：Razor 殼 HuashanCRM/Areas/GoX/Views/AbExperiment/Index.cshtml＋react-component-export 島   見 0_開發文件/03_後台兩頁.md 第二、八節（React 島或純 Razor 待拍板，見 0_開發文件/01_需求、核心概念與完整流程.md 第七節）
+    [新建]   列表查詢 API：AbExperimentController 的 List，讀實驗登錄 AbExperiment（表一），各組人數從分群結果表 AbAssignment（表五）彙總   動作與路由見 0_開發文件/03_後台兩頁.md 第七節
+  資料表：AbExperiment、AbExperimentVariant、AbExperimentCondition、AbExperimentStratum、AbAssignment、AbMemberSnapshot、AbExperimentChangeLog（表一到七）與 AbSnapshotRun，見 0_開發文件/02_分群核心與資料.md 第一節
   可以參考的既有寫法：
     [只參考] fruit_web HuashanCRM/Areas/GoX/Controllers/SearchHealthController.cs   沿用 fun_id 3036 不另建權限列的寫法
 -->
