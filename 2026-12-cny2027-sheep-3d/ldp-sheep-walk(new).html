@@ -53,7 +53,7 @@
   <link rel="stylesheet" href="ldp/css/style.css">
   <!-- 新增：本次需求。綿羊的畫布、hero 與拍照牆留給羊的位置 -->
   <link rel="stylesheet" href="css/sheep-walk.css?v=20261214i">
-  <link rel="stylesheet" href="css/ldp-invite.css?v=20261215d">
+  <link rel="stylesheet" href="css/ldp-invite.css?v=20261215k">
   <!-- 新增：本次需求。各區塊換成剪紙風的圖（hero、拉霸機、票卡、求籤、區塊裝飾、拍照牆） -->
   <link rel="stylesheet" href="css/ldp-art.css?v=20261214b">
   <script src="/js/campaign-auth.js" defer></script>
@@ -64,7 +64,7 @@
   <!-- 新增：本次需求。熟客、新客同一頁：依有沒有登入，換掉拉霸的幾行字。要排在 services.js 後面、main.js 前面 -->
   <script src="js/ldp-guest.js?v=20261215a" defer></script>
   <!-- 好友邀請：分享的人帶自己的邀請碼；朋友進來看歡迎面板、認識無毒農、註冊。要排在 ldp-guest.js 後面、main.js 前面 -->
-  <script src="js/ldp-invite.js?v=20261215e" defer></script>
+  <script src="js/ldp-invite.js?v=20261215f" defer></script>
   <script src="ldp/js/main.js?v=20261214c" defer></script>
   <!-- 新增：本次需求。點籤筒與拉霸機、求籤動畫的狀態、累積天數的蔬果與竹籃。要排在 main.js 後面 -->
   <script src="js/ldp-extra.js?v=20261211u" defer></script>
@@ -283,11 +283,10 @@
       <p class="iv-from"><b data-inviter></b> 邀請你一起過羊年</p>
       <h3 class="iv-title" id="iv-title">天天拉霸搶折價券</h3>
       <p class="iv-play">每日求籤領紅利，會員都能玩</p>
-      <p class="iv-gift">第一次加入無毒農<br>你和 <b data-inviter></b> 再各得一張<br><strong>好友分享券</strong></p>
-      <p class="iv-note">這份邀請到 <span data-invite-exp></span> 前有效</p>
       <div class="m-actions iv-actions">
-        <button class="btn btn-gold" type="button" data-go="about" data-focus>先認識無毒農</button>
-        <button class="btn btn-line" type="button" data-login>我已經是會員，直接登入</button>
+        <button class="btn btn-gold iv-btn2" type="button" data-go="about" data-focus>認識並加入無毒農會員<small><span data-invite-exp></span> 前加入會員即可獲得 <span data-inviter></span> 的好友分享券</small></button>
+        <button class="btn btn-line" type="button" data-login>我是會員，直接登入</button>
+        <button class="iv-skip" type="button" data-start>不登入，直接看活動</button>
       </div>
     </section>
 
@@ -318,6 +317,10 @@
 
     <section data-step="register" hidden>
       <h3 class="iv-title">加入會員</h3>
+      <div id="iv-reg-gift">
+        <p class="iv-gift">加入就送你和 <b data-inviter></b> 各一張<br><strong>好友分享券</strong></p>
+        <p class="iv-note">這份邀請到 <span data-invite-exp></span> 前有效</p>
+      </div>
       <form class="iv-form" id="iv-form" novalidate>
         <label class="iv-field"><span>手機號碼</span><input id="iv-mobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="09xxxxxxxx" data-focus></label>
         <div class="iv-exists" id="iv-exists" hidden>
