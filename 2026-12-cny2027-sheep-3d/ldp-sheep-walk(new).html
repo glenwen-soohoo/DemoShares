@@ -53,7 +53,7 @@
   <link rel="stylesheet" href="ldp/css/style.css">
   <!-- 新增：本次需求。綿羊的畫布、hero 與拍照牆留給羊的位置 -->
   <link rel="stylesheet" href="css/sheep-walk.css?v=20261214i">
-  <link rel="stylesheet" href="css/ldp-invite.css?v=20261215a">
+  <link rel="stylesheet" href="css/ldp-invite.css?v=20261215d">
   <!-- 新增：本次需求。各區塊換成剪紙風的圖（hero、拉霸機、票卡、求籤、區塊裝飾、拍照牆） -->
   <link rel="stylesheet" href="css/ldp-art.css?v=20261214b">
   <script src="/js/campaign-auth.js" defer></script>
@@ -64,7 +64,7 @@
   <!-- 新增：本次需求。熟客、新客同一頁：依有沒有登入，換掉拉霸的幾行字。要排在 services.js 後面、main.js 前面 -->
   <script src="js/ldp-guest.js?v=20261215a" defer></script>
   <!-- 好友邀請：分享的人帶自己的邀請碼；朋友進來看歡迎面板、認識無毒農、註冊。要排在 ldp-guest.js 後面、main.js 前面 -->
-  <script src="js/ldp-invite.js?v=20261215b" defer></script>
+  <script src="js/ldp-invite.js?v=20261215e" defer></script>
   <script src="ldp/js/main.js?v=20261214c" defer></script>
   <!-- 新增：本次需求。點籤筒與拉霸機、求籤動畫的狀態、累積天數的蔬果與竹籃。要排在 main.js 後面 -->
   <script src="js/ldp-extra.js?v=20261211u" defer></script>
@@ -281,21 +281,35 @@
 
     <section data-step="welcome">
       <p class="iv-from"><b data-inviter></b> 邀請你一起過羊年</p>
-      <h3 class="iv-title" id="iv-title">加入無毒農會員</h3>
-      <p class="iv-gift">你和 <b data-inviter></b> 各得一張<br><strong>好友分享券</strong></p>
+      <h3 class="iv-title" id="iv-title">天天拉霸搶折價券</h3>
+      <p class="iv-play">每日求籤領紅利，會員都能玩</p>
+      <p class="iv-gift">第一次加入無毒農<br>你和 <b data-inviter></b> 再各得一張<br><strong>好友分享券</strong></p>
       <p class="iv-note">這份邀請到 <span data-invite-exp></span> 前有效</p>
       <div class="m-actions iv-actions">
         <button class="btn btn-gold" type="button" data-go="about" data-focus>先認識無毒農</button>
-        <button class="btn btn-line" type="button" data-login>我已經是會員</button>
+        <button class="btn btn-line" type="button" data-login>我已經是會員，直接登入</button>
       </div>
     </section>
 
     <section data-step="about" hidden>
       <h3 class="iv-title">無毒農是誰</h3>
+      <!-- 文字取自官網「關於無毒農」（/Home/AboutNew）與三個自家品牌頁，宣稱跟官網一致，改時對照原頁 -->
+      <p class="iv-lead">連結產地與餐桌，向 400 多位農友直接採購</p>
+      <ul class="iv-values">
+        <li><strong>逐批檢驗</strong><span>自有實驗室，超標一律銷毀</span></li>
+        <li><strong>走進產地</strong><span>看檢驗結果，也看耕作過程</span></li>
+        <li><strong>食安保險</strong><span>投保食品安全責任險</span></li>
+      </ul>
+      <h4 class="iv-sub">新年主打</h4>
       <ul class="iv-about">
         <li><img src="img/market/fruit.webp" alt="" width="800" height="600"><div><strong>產地直送</strong><span>農友採收後，從產地直接寄到你家</span></div></li>
         <li><img src="img/market/meal.webp" alt="" width="800" height="600"><div><strong>冷凍超市</strong><span>年菜、海鮮、肉品，冷凍宅配</span></div></li>
-        <li><img src="img/art/sym-goat.webp" alt="" width="200" height="200"><div><strong>羊年行大運</strong><span>天天拉霸搶折價券，每日求籤領紅利</span></div></li>
+      </ul>
+      <h4 class="iv-sub">旗下品牌</h4>
+      <ul class="iv-brands">
+        <li><img src="img/brand/zhoubaobao.svg" alt="" width="287" height="122"><strong>粥寶寶</strong><span>寶寶副食品</span></li>
+        <li><img src="img/brand/lushiguang.webp" alt="" width="427" height="102"><strong>綠時光</strong><span>即飲綠拿鐵</span></li>
+        <li><img src="img/brand/yiguobao.webp" alt="" width="360" height="132"><strong>益菓保</strong><span>全家保健食品</span></li>
       </ul>
       <div class="m-actions iv-actions">
         <button class="btn btn-gold" type="button" data-go="register" data-focus>加入會員</button>
@@ -307,8 +321,8 @@
       <form class="iv-form" id="iv-form" novalidate>
         <label class="iv-field"><span>手機號碼</span><input id="iv-mobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="09xxxxxxxx" data-focus></label>
         <div class="iv-exists" id="iv-exists" hidden>
-          <p>這支手機已經是會員囉。好友分享券只送給新加入的朋友，直接登入就能玩。</p>
-          <button class="btn btn-line" type="button" data-login>改用密碼登入</button>
+          <p><strong>歡迎回來！</strong>這支手機已經是會員，登入就能拉霸。</p>
+          <button class="btn btn-gold" type="button" data-login>直接登入</button>
         </div>
         <div id="iv-code-row" hidden>
           <label class="iv-field"><span>簡訊驗證碼</span><input id="iv-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位數"></label>

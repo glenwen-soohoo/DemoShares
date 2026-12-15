@@ -99,7 +99,8 @@ window.CNY_INVITE = (function () {
     sheet.querySelectorAll('.iv-dots i').forEach(function (d, i) { d.classList.toggle('on', i <= n); });
     sheet.querySelector('.iv-dots').hidden = step === 'done';
     var focusEl = sheet.querySelector('[data-step="' + step + '"] [data-focus]') || sheet.querySelector('.modal-x');
-    if (focusEl) focusEl.focus();
+    if (focusEl) focusEl.focus({ preventScroll: true });   // 換一步從頭讀起：焦點給按鈕，但不讓長內容自己捲到底
+    sheet.querySelector('.invite-card').scrollTop = 0;
   }
   function fillNames() {
     var s = readStore();
@@ -132,6 +133,7 @@ window.CNY_INVITE = (function () {
     $('iv-code-row').hidden = true;
     $('iv-pass-row').hidden = true;
     $('iv-exists').hidden = true;
+    $('iv-submit').hidden = false;
     $('iv-submit').textContent = '取得驗證碼';
     setMsg('');
   }
@@ -140,7 +142,7 @@ window.CNY_INVITE = (function () {
     if (!reg.codeSent) {
       var mobile = $('iv-mobile').value.replace(/\D/g, '');
       if (!/^09\d{8}$/.test(mobile)) { setMsg('請輸入 09 開頭的 10 碼手機號碼'); return; }
-      if (mobile === EXISTING_MOBILE) { $('iv-exists').hidden = false; return; }
+      if (mobile === EXISTING_MOBILE) { $('iv-exists').hidden = false; $('iv-submit').hidden = true; return; }   // 舊會員只留「直接登入」一顆，不讓他繼續往註冊走
       reg.mobile = mobile;
       reg.codeSent = true;
       $('iv-mobile').readOnly = true;
@@ -160,13 +162,13 @@ window.CNY_INVITE = (function () {
     loadMine();
     show('done');
   }
-  /* 已經是會員：登入，不發好友分享券 */
+  /* 已經是會員：登入後直接去拉霸，不發好友分享券 */
   function loginInstead() {
     patchStore({ joined: true });
     if (PREVIEW) { if (G() && G().demo) G().demo.login(); }
     else if (window.GB && window.GB.campaign && typeof window.GB.campaign.requireLogin === 'function') window.GB.campaign.requireLogin();
     loadMine();
-    close();
+    startBrowsing();
   }
   function startBrowsing() {
     close();
@@ -213,7 +215,7 @@ window.CNY_INVITE = (function () {
       if (e.target.closest('[data-start]')) startBrowsing();
     });
     $('iv-form').addEventListener('submit', function (e) { e.preventDefault(); submitRegister(); });
-    $('iv-mobile').addEventListener('input', function () { $('iv-exists').hidden = true; setMsg(''); });   // 改了手機號碼，上一支的提示就收掉
+    $('iv-mobile').addEventListener('input', function () { $('iv-exists').hidden = true; $('iv-submit').hidden = false; setMsg(''); });   // 改了手機號碼，上一支的提示就收掉
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) close(); });
     if (G()) G().onChange(function () { loadMine(); });
     var panel = $('demo');

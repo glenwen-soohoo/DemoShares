@@ -10,8 +10,9 @@
 .iv-from{ margin:0 0 4px; color:var(--muted); font-size:15px; }
 .iv-from b{ color:var(--red-d); }
 .iv-title{ margin:0 0 16px; color:var(--red); font-size:24px; font-weight:900; }
-.iv-gift{ margin:0 0 12px; color:var(--red-d); font-size:16px; line-height:1.6; }
-.iv-gift strong{ display:inline-block; margin-top:4px; color:var(--red); font-size:28px; font-weight:900; }
+.iv-play{ margin:0 0 16px; color:var(--ink); font-size:15px; }
+.iv-gift{ margin:0 0 12px; padding-top:16px; border-top:1px dashed #f0d9b0; color:var(--red-d); font-size:15px; line-height:1.6; }
+.iv-gift strong{ display:inline-block; margin-top:4px; color:var(--red); font-size:24px; font-weight:900; }
 .iv-note{ margin:0 0 20px; color:var(--muted); font-size:14px; }
 .iv-actions{ flex-direction:column; align-items:stretch; }
 .iv-actions .btn{ width:100%; }
@@ -36,9 +37,21 @@
 .iv-agree input{ width:16px; height:16px; }
 .iv-msg{ margin:0; color:var(--red); font-size:14px; font-weight:700; }
 .iv-submit{ width:100%; margin-top:4px; }
-.iv-exists{ padding:12px; border-radius:8px; background:#fff3f0; font-size:14px; line-height:1.6; color:var(--red-d); }
+.iv-exists{ padding:12px; border-radius:8px; background:#fff8e6; font-size:14px; line-height:1.6; color:var(--red-d); }
 .iv-exists p{ margin:0 0 8px; }
 .iv-exists .btn{ width:100%; }
+
+/* 認識無毒農：品牌主張與買得到什麼 */
+.iv-lead{ margin:0 0 12px; color:var(--ink); font-size:15px; line-height:1.6; text-align:left; }
+.iv-values{ list-style:none; margin:0 0 20px; padding:0; display:grid; gap:8px; text-align:left; }
+.iv-values li{ display:grid; grid-template-columns:72px 1fr; gap:8px; align-items:baseline; font-size:14px; line-height:1.5; }
+.iv-values strong{ color:var(--red); font-size:15px; }
+.iv-sub{ margin:0 0 8px; color:var(--red-d); font-size:16px; text-align:left; }
+.iv-brands{ list-style:none; margin:0 0 20px; padding:0; display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+.iv-brands li{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 4px; border-radius:12px; background:#fff; border:1px solid #f0d9b0; }
+.iv-brands img{ width:auto; max-width:100%; height:28px; object-fit:contain; margin-bottom:4px; }
+.iv-brands strong{ color:var(--red-d); font-size:14px; }
+.iv-brands span{ color:var(--ink); font-size:12px; }
 
 /* 拍照彈窗：已登入的人分享的是自己的邀請連結 */
 .photo-invite{ margin:12px 0 0; color:var(--red-d); font-size:14px; }
