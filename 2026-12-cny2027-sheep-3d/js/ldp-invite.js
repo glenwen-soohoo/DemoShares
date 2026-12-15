@@ -1,10 +1,11 @@
-/* 好友邀請：分享的人拿自己的邀請碼，被邀請的朋友在活動頁上看歡迎面板、認識無毒農、註冊，再開始逛。
+/* 好友邀請：分享的人拿自己的邀請碼，被邀請的朋友在活動頁上看歡迎面板、註冊，再開始逛。
 
    兩支主站 API（API 網址留空 = 預覽模式，前端模擬）：
      GET  shareCode  已登入會員取得自己的邀請碼
                      回 { code: 'GB7K2P', link: 'https://greenbox.tw/campaign/goat-year-2027/?invite=GB7K2P' }；沒登入回 401
-     POST apply      帶入邀請碼 { code }。主站把邀請碼記在這個瀏覽器 30 天，30 天內在任何地方註冊都算這位朋友邀請的
-                     回 { valid: true, inviterName: '王○明', expiresAt: '2027-02-04' }
+     POST apply      帶入邀請碼 { code }。主站把邀請碼記在這個瀏覽器，記到活動頁下架那一刻（2027-02-16 23:59），這段時間內在任何地方註冊都算這位朋友邀請的
+                     回 { valid: true, inviterName: '王○明', expiresAt: '2027-02-16T23:59:59+08:00' }
+                     期限跟著活動頁走，不是固定天數：頁面下架後連結也沒地方點，記更久沒有意義；畫面上不顯示這個日期
                      或 { valid: false, reason: 'invalid' | 'self' | 'member' }（邀請碼不存在／自己的碼／已經是會員）
    註冊：正式版用活動頁共用登入視窗的註冊（campaign-auth.js），主站註冊時讀 apply 記下的邀請碼，
          發好友分享券給雙方（一位朋友只算一次）。預覽模式在面板裡模擬同樣三步：手機、驗證碼、設密碼。
@@ -12,8 +13,8 @@
    流程：
      1. 已登入：載入時取得自己的邀請碼，拍照分享的連結與 QR code 帶上它（js/ldp-guest.js 的 shareLink）
      2. 網址帶 ?invite= 進來、沒登入：呼叫 apply，有效就開歡迎面板；網址上的參數拿掉，重新整理不會再跳
-     3. 面板：歡迎（誰邀請你、你們各得什麼）→ 認識無毒農 → 註冊 → 完成，按「開始逛活動」捲到拉霸
-     4. 關掉面板以後 30 天內，按任何需要登入的按鈕都會再開這個面板（js/ldp-guest.js 的 login）
+     3. 面板：歡迎（誰邀請你、你們各得什麼）→ 註冊 → 完成，按「開始逛活動」捲到拉霸
+     4. 關掉面板以後、活動頁下架以前，按任何需要登入的按鈕都會再開這個面板（js/ldp-guest.js 的 login）
 
    預覽模式的狀態記在 localStorage（cny2027:invite），試作面板可以「用好友邀請開啟」「清除邀請」。
    要排在 ldp-guest.js 後面、main.js 前面。 */
@@ -23,7 +24,7 @@ window.CNY_INVITE = (function () {
     apply: ''        // 例：'/api/MemberInvite/Apply'
   };
   var PREVIEW = !API.shareCode;
-  var VALID_DAYS = 30;
+  var INVITE_UNTIL = '2027-02-16T23:59:59+08:00';   // 活動頁下架時間；換活動時跟著頁面排程改
   var KEY = 'cny2027:invite';
   var EXISTING_MOBILE = '0912345678';   // 預覽模式：用這支手機註冊會被當成已經是會員
 
@@ -65,8 +66,7 @@ window.CNY_INVITE = (function () {
       else if (G() && G().loggedIn()) r = { valid: false, reason: 'member' };
       else if (!/^GB[0-9A-Z]{4}$/.test(code)) r = { valid: false, reason: 'invalid' };
       else {
-        var exp = new Date(Date.now() + VALID_DAYS * 86400000);
-        r = { valid: true, inviterName: '王○明', expiresAt: exp.toISOString().slice(0, 10) };
+        r = { valid: true, inviterName: '王○明', expiresAt: INVITE_UNTIL };
       }
       return Promise.resolve(r);
     }
@@ -78,17 +78,17 @@ window.CNY_INVITE = (function () {
       .catch(function () { return { valid: false, reason: 'invalid' }; });
   }
 
-  /* 這個瀏覽器有沒有一筆還在 30 天內、還沒用掉的邀請 */
+  /* 這個瀏覽器有沒有一筆活動還沒結束、還沒用掉的邀請 */
   function invite() {
     var s = readStore();
     if (!s.code || s.joined) return null;
-    if (s.expiresAt && s.expiresAt < new Date().toISOString().slice(0, 10)) return null;
+    if (s.expiresAt && new Date(s.expiresAt) < new Date()) return null;
     return s;
   }
   function pending() { return !!invite() && !(G() && G().loggedIn()); }
 
   /* ───────── 面板 ───────── */
-  var STEPS = ['welcome', 'about', 'register', 'done'];
+  var STEPS = ['welcome', 'register', 'done'];
   var reg = { mobile: '', codeSent: false };
 
   function show(step) {
@@ -105,7 +105,6 @@ window.CNY_INVITE = (function () {
   function fillNames() {
     var s = readStore();
     document.querySelectorAll('[data-inviter]').forEach(function (el) { el.textContent = s.inviterName || '你的朋友'; });
-    document.querySelectorAll('[data-invite-exp]').forEach(function (el) { el.textContent = (s.expiresAt || '').replace(/^\d{4}-0?(\d+)-0?(\d+)$/, '$1/$2'); });
   }
   function open(step) {
     var sheet = $('invite');

@@ -17,17 +17,12 @@
 .iv-btn2 small{ font-size:12px; font-weight:400; letter-spacing:0; white-space:nowrap; opacity:.85; }
 @media (max-width:359px){ .iv-btn2 small{ white-space:normal; text-wrap:balance; } }   /* 小手機放不下一行才折，折成兩行等長 */
 .iv-skip{ border:0; background:none; padding:8px; color:var(--muted); font:inherit; font-size:14px; text-decoration:underline; cursor:pointer; }
-.iv-gift{ margin:0 0 4px; padding:12px; border-radius:12px; background:#fff8e6; color:var(--red-d); font-size:15px; line-height:1.6; }
+.iv-gift{ margin:0 0 16px; padding:12px; border-radius:12px; background:#fff8e6; color:var(--red-d); font-size:15px; line-height:1.6; }
 .iv-gift strong{ display:inline-block; margin-top:4px; color:var(--red); font-size:24px; font-weight:900; }
 .iv-note{ margin:8px 0 16px; color:var(--muted); font-size:14px; }
 .iv-actions{ flex-direction:column; align-items:stretch; }
 .iv-actions .btn{ width:100%; }
 
-.iv-about{ list-style:none; margin:0 0 20px; padding:0; display:grid; gap:12px; text-align:left; }
-.iv-about li{ display:flex; align-items:center; gap:12px; padding:8px; border-radius:12px; background:#fff; border:1px solid #f0d9b0; }
-.iv-about img{ flex:none; width:72px; height:72px; object-fit:cover; border-radius:8px; }
-.iv-about strong{ display:block; color:var(--red-d); font-size:16px; }
-.iv-about span{ display:block; margin-top:4px; color:var(--ink); font-size:14px; line-height:1.5; }
 
 .iv-form{ display:grid; gap:12px; text-align:left; }
 .iv-field{ display:grid; gap:4px; font-size:14px; color:var(--muted); }
@@ -42,22 +37,11 @@
 .iv-agree{ display:flex; align-items:center; gap:8px; font-size:14px; color:var(--ink); }
 .iv-agree input{ width:16px; height:16px; }
 .iv-msg{ margin:0; color:var(--red); font-size:14px; font-weight:700; }
-.iv-submit{ width:100%; margin-top:4px; }
 .iv-exists{ padding:12px; border-radius:8px; background:#fff8e6; font-size:14px; line-height:1.6; color:var(--red-d); }
 .iv-exists p{ margin:0 0 8px; }
 .iv-exists .btn{ width:100%; }
 
 /* 認識無毒農：品牌主張與買得到什麼 */
-.iv-lead{ margin:0 0 12px; color:var(--ink); font-size:15px; line-height:1.6; text-align:left; }
-.iv-values{ list-style:none; margin:0 0 20px; padding:0; display:grid; gap:8px; text-align:left; }
-.iv-values li{ display:grid; grid-template-columns:72px 1fr; gap:8px; align-items:baseline; font-size:14px; line-height:1.5; }
-.iv-values strong{ color:var(--red); font-size:15px; }
-.iv-sub{ margin:0 0 8px; color:var(--red-d); font-size:16px; text-align:left; }
-.iv-brands{ list-style:none; margin:0 0 20px; padding:0; display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
-.iv-brands li{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 4px; border-radius:12px; background:#fff; border:1px solid #f0d9b0; }
-.iv-brands img{ width:auto; max-width:100%; height:28px; object-fit:contain; margin-bottom:4px; }
-.iv-brands strong{ color:var(--red-d); font-size:14px; }
-.iv-brands span{ color:var(--ink); font-size:12px; }
 
 /* 拍照彈窗：已登入的人分享的是自己的邀請連結 */
 .photo-invite{ margin:12px 0 0; color:var(--red-d); font-size:14px; }

@@ -11,7 +11,7 @@
       ldp-sheep-walk(new).html      活動頁本體（試作的 index.html 改了檔案路徑，加了上面兩塊與綿羊的畫布）
       ldp/css/style.css、ldp/js/    活動頁試作的樣式與程式，沒有改過
       css/sheep-walk.css            新增：綿羊的畫布、hero 與拍照牆留給羊的位置（羊多大，改各處的 sheep-size）、拍照牆底下的控制與照片彈窗
-      js/sheep-walk.js              新增：羊現在該站哪、多大、面朝哪；點三下帶路；拍照牆的三個模式與拍照分享
+      js/sheep-walk.js              新增：羊現在該站哪、多大、面朝哪；點兩下帶路；拍照牆的三個模式與拍照分享
       js/sheep.js                   立體綿羊本體（跟 sheep-3d(new).html 共用同一支）
       js/sheep-glyphs.js            羊身上的字：八個字畫好存成一張圖，寫在這支 JS 裡（不用載字型、沒有圖片路徑）
       css/ldp-art.css               新增：把各區塊從「用樣式畫」換成圖（hero、拉霸機、賠率表票卡、求籤、區塊裝飾、下訂抽、活動辦法、彈窗、拍照牆）
@@ -23,7 +23,7 @@
                                     拉霸的七個圖案（sym-*.webp）是比較精緻的紙雕畫法，其餘是簡化的剪紙
       vendor/three.module.min.js    three.js 0.180.0（MIT），跟 three.core.min.js 成對
     綿羊的三段路：
-      1. 一打開站在 hero 留給牠的位置，最大隻。點牠三下，牠帶著頁面捲到第一個區塊（自己往下捲也一樣會跟來）。
+      1. 一打開站在 hero 留給牠的位置，最大隻。點牠兩下，牠帶著頁面捲到第一個區塊（自己往下捲也一樣會跟來）。
       2. 離開 hero 後縮小、貼在視窗下緣，頁面捲動時左右來回走；往回捲牠照原路走回去。
       3. 最後一個區塊（拍照牆）進到畫面時，牠走進去站在牆前面。牆底下兩個大按鈕切模式：
          剃羊毛：牠一定轉回正側面，游標變成電剪，把側面中間的毛剃掉會露出一個字
@@ -53,7 +53,7 @@
   <link rel="stylesheet" href="ldp/css/style.css">
   <!-- 新增：本次需求。綿羊的畫布、hero 與拍照牆留給羊的位置 -->
   <link rel="stylesheet" href="css/sheep-walk.css?v=20261214i">
-  <link rel="stylesheet" href="css/ldp-invite.css?v=20261215k">
+  <link rel="stylesheet" href="css/ldp-invite.css?v=20261215m">
   <!-- 新增：本次需求。各區塊換成剪紙風的圖（hero、拉霸機、票卡、求籤、區塊裝飾、拍照牆） -->
   <link rel="stylesheet" href="css/ldp-art.css?v=20261214b">
   <script src="/js/campaign-auth.js" defer></script>
@@ -63,14 +63,14 @@
   <script src="ldp/js/services.js" defer></script>
   <!-- 新增：本次需求。熟客、新客同一頁：依有沒有登入，換掉拉霸的幾行字。要排在 services.js 後面、main.js 前面 -->
   <script src="js/ldp-guest.js?v=20261215a" defer></script>
-  <!-- 好友邀請：分享的人帶自己的邀請碼；朋友進來看歡迎面板、認識無毒農、註冊。要排在 ldp-guest.js 後面、main.js 前面 -->
-  <script src="js/ldp-invite.js?v=20261215f" defer></script>
+  <!-- 好友邀請：分享的人帶自己的邀請碼；朋友進來看歡迎面板、註冊。要排在 ldp-guest.js 後面、main.js 前面 -->
+  <script src="js/ldp-invite.js?v=20261215h" defer></script>
   <script src="ldp/js/main.js?v=20261214c" defer></script>
   <!-- 新增：本次需求。點籤筒與拉霸機、求籤動畫的狀態、累積天數的蔬果與竹籃。要排在 main.js 後面 -->
   <script src="js/ldp-extra.js?v=20261211u" defer></script>
   <!-- 新增：本次需求。立體綿羊本體，以及「站哪、多大、帶路、剃毛」的控制。
        不直接放 sheep.js：先等主視覺底圖載完再載羊，主視覺才不會被羊拖慢（js/sheep-boot.js） -->
-  <script type="module" src="js/sheep-boot.js?v=20261215a"></script>
+  <script type="module" src="js/sheep-boot.js?v=20261215b"></script>
 </head>
 <body>
 
@@ -88,7 +88,7 @@
   </div>
   <!-- 新增：本次需求。hero 留給綿羊站的位置；羊本身畫在最下面那張畫布裡，這裡只留空間與提示 -->
   <div class="sheep-spot sheep-spot-hero" id="sheep-hero">
-    <p class="sheep-cue" id="sheep-cue">點我三下，帶你去拉霸<span class="sheep-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
+    <p class="sheep-cue" id="sheep-cue">點我兩下，帶你去拉霸<span class="sheep-dots" aria-hidden="true"><i></i><i></i></span></p>
   </div>
 </header>
 
@@ -277,41 +277,16 @@
 <div class="modal invite" id="invite" hidden>
   <div class="modal-card invite-card" role="dialog" aria-modal="true" aria-labelledby="iv-title">
     <button class="modal-x" type="button" aria-label="關閉">×</button>
-    <div class="iv-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="iv-dots" aria-hidden="true"><i></i><i></i></div>
 
     <section data-step="welcome">
       <p class="iv-from"><b data-inviter></b> 邀請你一起過羊年</p>
       <h3 class="iv-title" id="iv-title">天天拉霸搶折價券</h3>
       <p class="iv-play">每日求籤領紅利，會員都能玩</p>
       <div class="m-actions iv-actions">
-        <button class="btn btn-gold iv-btn2" type="button" data-go="about" data-focus>認識並加入無毒農會員<small><span data-invite-exp></span> 前加入會員即可獲得 <span data-inviter></span> 的好友分享券</small></button>
+        <button class="btn btn-gold iv-btn2" type="button" data-go="register" data-focus>加入無毒農會員<small>加入會員即可獲得 <span data-inviter></span> 的好友分享券</small></button>
         <button class="btn btn-line" type="button" data-login>我是會員，直接登入</button>
         <button class="iv-skip" type="button" data-start>不登入，直接看活動</button>
-      </div>
-    </section>
-
-    <section data-step="about" hidden>
-      <h3 class="iv-title">無毒農是誰</h3>
-      <!-- 文字取自官網「關於無毒農」（/Home/AboutNew）與三個自家品牌頁，宣稱跟官網一致，改時對照原頁 -->
-      <p class="iv-lead">連結產地與餐桌，向 400 多位農友直接採購</p>
-      <ul class="iv-values">
-        <li><strong>逐批檢驗</strong><span>自有實驗室，超標一律銷毀</span></li>
-        <li><strong>走進產地</strong><span>看檢驗結果，也看耕作過程</span></li>
-        <li><strong>食安保險</strong><span>投保食品安全責任險</span></li>
-      </ul>
-      <h4 class="iv-sub">新年主打</h4>
-      <ul class="iv-about">
-        <li><img src="img/market/fruit.webp" alt="" width="800" height="600"><div><strong>產地直送</strong><span>農友採收後，從產地直接寄到你家</span></div></li>
-        <li><img src="img/market/meal.webp" alt="" width="800" height="600"><div><strong>冷凍超市</strong><span>年菜、海鮮、肉品，冷凍宅配</span></div></li>
-      </ul>
-      <h4 class="iv-sub">旗下品牌</h4>
-      <ul class="iv-brands">
-        <li><img src="img/brand/zhoubaobao.svg" alt="" width="287" height="122"><strong>粥寶寶</strong><span>寶寶副食品</span></li>
-        <li><img src="img/brand/lushiguang.webp" alt="" width="427" height="102"><strong>綠時光</strong><span>即飲綠拿鐵</span></li>
-        <li><img src="img/brand/yiguobao.webp" alt="" width="360" height="132"><strong>益菓保</strong><span>全家保健食品</span></li>
-      </ul>
-      <div class="m-actions iv-actions">
-        <button class="btn btn-gold" type="button" data-go="register" data-focus>加入會員</button>
       </div>
     </section>
 
@@ -319,7 +294,6 @@
       <h3 class="iv-title">加入會員</h3>
       <div id="iv-reg-gift">
         <p class="iv-gift">加入就送你和 <b data-inviter></b> 各一張<br><strong>好友分享券</strong></p>
-        <p class="iv-note">這份邀請到 <span data-invite-exp></span> 前有效</p>
       </div>
       <form class="iv-form" id="iv-form" novalidate>
         <label class="iv-field"><span>手機號碼</span><input id="iv-mobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="09xxxxxxxx" data-focus></label>

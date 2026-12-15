@@ -1,6 +1,6 @@
 // 活動頁上的綿羊：決定「現在該站在哪、多大、面朝哪、腳步多大」。模型與姿勢在 sheep.js。
 // 三段路：
-//   1. hero   ：站在 #sheep-hero 留給牠的位置，最大隻。點牠三下，牠帶著頁面捲到第一個區塊。
+//   1. hero   ：站在 #sheep-hero 留給牠的位置，最大隻。點牠兩下，牠帶著頁面捲到第一個區塊。
 //   2. 走道   ：離開 hero 後貼在視窗下緣，頁面捲動時左右來回走；往回捲照原路走回去。
 //               整頁捲完固定走 CROSSINGS 趟。捲得比牠走得快時，牠照自己的速度走、整趟整趟略過；
 //               捲動一停，剩下的路不補，直接走去該站的位置。
@@ -26,7 +26,7 @@ const photoDone = document.querySelector('#photo-done');                 // 下�
 
 if (sheep && sheep.walk && stage) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  // 羊出場：畫布淡入，hero 的「點我三下」也這時才出現
+  // 羊出場：畫布淡入，hero 的「點我兩下」也這時才出現
   const showSheep = () => { stage.classList.add('is-ready'); document.documentElement.classList.add('sheep-ready'); };
   setTimeout(showSheep, 3000);                                  // 保險：不管什麼原因三秒內沒站好，也要讓羊露出來
 
@@ -42,7 +42,7 @@ if (sheep && sheep.walk && stage) {
   const REST_AFTER = 0.45;     // 停下來多久之後，身體轉過來朝著畫面（秒）
   const REST_TURN = 0.35;      // 休息時朝畫面轉多少（弧度）
   const TURN_RATE = 9;         // 轉身的快慢
-  const LEAD_TAPS = 3;         // 在 hero 點牠幾下，牠就帶路
+  const LEAD_TAPS = 2;         // 在 hero 點牠幾下，牠就帶路
   const LEAD_WAIT = 1.6;       // 最後一下之後，最多等牠把動作做完多久就出發（秒）
   const LEAD_SECONDS = 1.8;    // 帶路捲到第一個區塊花多久（秒）
 
@@ -86,7 +86,7 @@ if (sheep && sheep.walk && stage) {
   }
   new ResizeObserver(() => { dims = null; }).observe(stage);
 
-  // ---------- hero：點三下帶路 ----------
+  // ---------- hero：點兩下帶路 ----------
   const lead = { taps: 0, armedAt: null, t: -1, from: 0, to: 0 };
   const dots = heroSpot ? [...heroSpot.querySelectorAll('.sheep-dots i')] : [];
   function drawTaps() { dots.forEach((el, i) => el.classList.toggle('is-on', i < lead.taps)); }
@@ -419,7 +419,7 @@ if (sheep && sheep.walk && stage) {
     }
     sheep.walk.size(size, footY);
     if (lift > 0.5) sheep.fadeDrops();   // 羊要換地方站了：掉在原地的錢幣紅包收掉，不要跟著牠走
-    // 羊離開 hero 之後，「點我三下」那行字跟著收起來，不要留在原地指著空位
+    // 羊離開 hero 之後，「點我兩下」那行字跟著收起來，不要留在原地指著空位
     const away = state.wLane > 0.35;
     if (heroSpot && away !== cueAway) { cueAway = away; heroSpot.classList.toggle('is-away', away); }
 
@@ -487,7 +487,7 @@ if (sheep && sheep.walk && stage) {
       if (regrowBtn.disabled === canRegrow) regrowBtn.disabled = !canRegrow;
     }
 
-    // 帶路：三下點滿、等牠把動作做完，就把頁面捲到第一個區塊（羊會照上面的規則自己跟過去）
+    // 帶路：兩下點滿、等牠把動作做完，就把頁面捲到第一個區塊（羊會照上面的規則自己跟過去）
     if (lead.t < 0 && lead.armedAt === null && lead.taps && state.wLane > 0.5) resetLead();   // 自己捲走了：點過的不算
     if (lead.armedAt !== null && ((now - lead.armedAt >= 0.4 && !sheep.current) || now - lead.armedAt >= LEAD_WAIT)) startLead();
     if (lead.t >= 0) {
