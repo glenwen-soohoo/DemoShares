@@ -6,7 +6,7 @@
     改的是既有介面：結帳頁／確認訂單（前台）  route /Orders/ConfirmOrder  view HuashanCRM/Views/Orders/ConfirmOrder.cshtml
     金額區有兩個方案，開發面板「金額區方案」切換；比較與建議見需求資料夾 1210_結帳頁金額與運費：前後端計算盤點.md：
       A 正式站現況：四種優惠排一排、金額區不改；只上改上限 PR 時客人看到的就是這樣，撞到上限的折抵直接變少、畫面沒有說明
-      C 優惠方案分左右兩半，金額區一列一項、不列運費；用了券或碼時，總金額下面列每一格的免運狀態
+      C 優惠方案分左右兩半，金額區一列一項、不列運費；總金額下面列每一格的免運狀態（沒用券也列）
     A 不用改畫面：卡片「最高折抵X元」與折抵封頂都由改上限 PR 的 CouponDiscountCapRules 帶出來
     C 要動的檔：
       [只參考] fruit_web GreenBox.Persistence/Data/CouponDiscountCapRules.cs   全站唯一一份券名對照（三張月券＋8 種好友券），GetCap(券名) 回上限；在改上限 PR 新建，本頁只呼叫
@@ -27,9 +27,11 @@
         N、M 取各溫層最高，D＝M − 各溫層用券前金額合計（同 SameDayMergeRule.Porridge 的合併算法）；合計已滿就不顯示。只有一個溫層、或不是混溫層配時，照舊一個溫層一行；
         提示裡的產線名稱改用標題的「粥寶寶/綠時光」（標題 :313 已經這樣換）；尚差改 ToString("#,0")，現在 decimal 相減會印成「300.0」
     幫我湊免運（下一個需求的按鈕樣子，開發面板「幫我湊免運」切「顯示按鈕」才出現；需求見 Obsidian 02_一般需求/202612_幫我湊免運/1214_原始需求：幫我湊免運.md）
-      按鈕放兩處、功能相同：購物車粥寶寶小計下面（紅字運費說明下方）、金額區「用券後的免運狀態」沒免運那一行下面（A 案是「折扣後小計」那一行）
+      按鈕放兩處、打開同一個視窗：購物車小計下面（紅字運費說明下方）、金額區「用券後的免運狀態」沒免運那一行下面（A 案是「折扣後小計」那一行）
+      購物車那顆看用券前購物車自己有沒有達免運（跟紅字同一個數字）：沒達才出現；這一區有分攤到券或折扣碼時不寫金額，只寫「幫我湊免運 ›」，免得跟紅字的用券前差額對不上
+      金額區那顆看用券後差額（FreeShippingDifference），一律寫金額；視窗標題有分攤時寫「用券後再買 X 元就免運」，副標開頭寫「已扣優惠券 Y 元，」
       按鈕顏色跟著產線：粥寶寶用產線主題色粉紅 #E0797F（ConfirmOrder.scss .cp-theme-cat9），其他產線綠色 #4ba83b
-      差額用 FreeShippingDifference（折後），兩處數字一樣；按下去開視窗列 2～3 組，整組放入後留在本頁，達免運按鈕就消失
+      按下去開視窗列 2～3 組，整組放入後留在本頁，用券後達免運兩顆都消失
       視窗裡的商品是真站粥寶寶、冷凍超市商品的名稱、圖、價格（2026-12-14 抓），庫存與溫層是假資料；組合規則只做「超出差額越少越前、件數少、庫存多」與「放入後真的免運才列」
     真相來源：fruit_web origin/master e9f4abfbb（2026-12-10）；本頁用到的檔案跟 01bdd473d（2026-12-08）相同，行號通用
     對應正式站：
@@ -115,7 +117,7 @@
     .cpsum-row.is-total .v{ font-size:18px; font-weight:700; }
     /* 有一格沒達免運時，總金額數字下面的灰字；總金額本來就不含運費，沒免運時客人才會在意 */
     .cpsum-noship{ display:block; margin-top:2px; color:#8a8a8a; font-size:13px; font-weight:400; }
-    /* C 案：用了券或碼時，總金額下面列每一格的免運狀態；沒達標的那格產線名稱與差額紅字加粗、折後金額紅字 */
+    /* C 案：總金額下面列每一格的免運狀態（沒用券也列）；沒達標的那格產線名稱與差額紅字加粗、折後金額紅字 */
     .cpsum-free{ margin-top:8px; padding-top:8px; border-top:1px solid #dbdbdb; color:#33435a; font-size:13px; }
 
     /* ▼ 選項：幫我湊免運（下一個需求，開發面板切「顯示按鈕」才出現） */
@@ -159,11 +161,13 @@
     .cpfill-foot .sum span{ margin-left:8px; font-size:13px; font-weight:400; color:#8a8a8a; }
     .cpfill-foot .save{ color:#4ba83b; }
     .cpfill-add{ flex:none; padding:8px 16px; background:#4ba83b; color:#fff; border:0; border-radius:4px; font-family:inherit; font-size:14px; cursor:pointer; }
-    /* 手機：視窗滿版，組合由上往下排，每組一列三張圖 */
-    @media (max-width:941px){
-      #cpfill-modal .modal-dialog{ width:100% !important; max-width:none !important; margin:0 !important; }
-      #cpfill-modal .modal-content{ min-height:100vh; border-radius:0; border:0; }
-      #cpfill-modal .modal-body{ padding:16px; }
+    /* 手機：維持彈窗，四周只留 12px 看得到後面的頁面；內容比畫面長時整個視窗跟著捲，組合由上往下排，每組一列三張圖 */
+    /* 平板（551～941px）照桌機 520px 置中 */
+    @media (max-width:550px){
+      #cpfill-modal .modal-dialog{ width:auto !important; max-width:none !important; margin:12px !important; }
+      #cpfill-modal .modal-header{ padding:12px 48px 12px 16px !important; font-size:16px; }
+      #cpfill-modal .cpfill-x{ top:8px; right:8px; }
+      #cpfill-modal .modal-body{ padding:12px 16px 16px; }
       .cpfill-items{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
       .cpfill-foot{ flex-direction:column; align-items:stretch; }
       .cpfill-add{ width:100%; }
@@ -596,7 +600,7 @@
     <div class="modal-content">
       <div class="modal-header"><span id="cpfillTitle"></span><button type="button" class="cpfill-x" id="cpfillClose" aria-label="關閉">✕</button></div>
       <div class="modal-body">
-        <p class="cpfill-sub">幫你挑了幾組剛好湊到免運的商品，一鍵整組放入購物車，放入後還可以自己調整數量或刪除。</p>
+        <p class="cpfill-sub"><span id="cpfillShare"></span>整組放入就免運，之後還能改數量或刪除。</p>
         <div id="cpfillList"></div>
       </div>
     </div>
@@ -811,7 +815,7 @@
       var fdiff = THRESHOLD_F - state.catF;
       var fnote = fdiff > 0 ? '<div class="col-xs-6"></div><a class="noteFreeFreight" href="javascript:void(0)"><span>冷凍超市(冷凍)運費為' + FEE_F + '元，如滿' + THRESHOLD_F +
         '元可享免運優惠</span><div>(尚差' + (state.hint === 'fix' ? fmt(fdiff) : fdiff.toFixed(1)) + ')</div></a>' : '';
-      var ffill = fillButton(cellOf(7)), fmsg = fillMsg(7);
+      var ffill = fillButton(cellOf(7), 'cart'), fmsg = fillMsg(7);
       $('cpcapFreeNoteF').innerHTML = fnote + (ffill ? '<div class="cpfill-cart">' + ffill + '</div>' : '') + fmsg;
       $('cpcapFreeNoteF').hidden = !fnote && !ffill && !fmsg;
     }
@@ -822,7 +826,7 @@
       $('cpcapAmtBF').textContent = '$' + fmt(state.catBF - addedIn('catBF'));
       $('cpcapSubtotalB').textContent = '$' + fmt(b);
       var notes = porridgeNotes();
-      var fill = fillButton(cellOf(9)), msg = fillMsg(9);
+      var fill = fillButton(cellOf(9), 'cart'), msg = fillMsg(9);
       $('cpcapFreeNoteB').innerHTML = (notes ? '<div class="col-xs-6"></div>' + notes : '') +
         (fill ? '<div class="cpfill-cart">' + fill + '</div>' : '') + msg;
       $('cpcapFreeNoteB').hidden = !notes && !fill && !msg;
@@ -919,7 +923,7 @@
     $('cpcapNoShip').hidden = !cells.some(function(s){ return s.short; });
   }
 
-  // C 案：原價、每一項加減多少、總金額，一列一項；不列運費，總金額不含運費（數字同現在）；用了券或碼時，總金額下面列每一格的免運狀態
+  // C 案：原價、每一項加減多少、總金額，一列一項；不列運費，總金額不含運費（數字同現在）；總金額下面列每一格的免運狀態，沒用券也列
   function row(cls, k, v){ return '<div class="cpsum-row ' + cls + '"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
   function cellLink(cat){ return '<a href="javascript:void(0)">' + cellName(cat) + '</a>'; }
   // 沒免運那一格：「粥寶寶/綠時光專區 差 25 元達免運，1,600元 −125元(分攤優惠券)＝1,475 元」
@@ -949,10 +953,12 @@
     if(pts && state.bonus > 0) h += row('is-minus', '購物金', '−' + fmt(state.bonus) + ' 元');
     var noShip = cells.some(function(s){ return s.short; }) ? '<span class="cpsum-noship">不含運費</span>' : '';
     h += row(lines ? 'is-total' : 'is-total is-only', '<span class="amount_cart-total-title">商品總金額</span>', fmt(total) + ' 元' + noShip);
-    // 資料跟舊版「折扣後小計」同一批（ThresholdDifference，用了券或碼才呼叫），每一格一行，不寫運費金額
+    // 資料跟舊版「折扣後小計」同一批（ThresholdDifference；沒用券時折扣帶 0 也呼叫），每一格一行，不寫運費金額
     // 門檻＝折後金額＋差額（TotalPrice − ShareAmount + FreeShippingDifference），API 回應不用加欄位
-    if(c){
-      h += '<div class="cpsum-free"><p class="cpsum-free-hd">' + (c.code ? '用折扣碼後' : '用券後') + '的免運狀態</p>' + cells.map(function(s){
+    // 沒用券時客人一樣要知道哪一格差多少才免運，標題拿掉「用券後」，沒有分攤的格子寫「目前 N 元」
+    if(cells.length){
+      var hd = !c ? '免運狀態' : (c.code ? '用折扣碼後的免運狀態' : '用券後的免運狀態');
+      h += '<div class="cpsum-free"><p class="cpsum-free-hd">' + hd + '</p>' + cells.map(function(s){
         var fill = s.short ? fillButton(s) : '';
         return s.short ? '<p class="is-short">' + shortText(s, c) + '</p>' + (fill ? '<p class="cpfill-row">' + fill + '</p>' : '')
                        : '<p>' + cellLink(s.cat) + '　已達免運</p>';
@@ -1013,12 +1019,24 @@
     var c = offer(), r = c ? calc(c) : { off:0 };
     return shares(r.off, c).filter(function(s){ return s.cat.line === line; })[0] || null;
   }
+  // 某條產線那一格用券前的差額（購物車紅字那個數字）
+  function cellBefore(line){
+    return shares(0, null).filter(function(s){ return s.cat.line === line; })[0] || null;
+  }
   // 粥寶寶的按鈕是粉紅（產線主題色），其他產線綠色
-  function fillButton(s){
+  // 新增：本次需求　where＝'cart' 是購物車那顆：看用券前有沒有達免運；這一區有分攤到券或碼時不寫金額（購物車那塊看不到分攤，寫用券後的數字會跟紅字對不上），沒分攤到時兩個數字一樣，照寫
+  // 金額區那顆照用券後差額寫金額
+  function fillButton(s, where){
     if(state.fill !== 'on') return '';
     if(!s || !s.short) return '';
     var line = s.cat.line;
-    return '<button type="button" class="cpfill-btn' + (line === 9 ? ' is-porridge' : '') + '" data-line="' + line + '">再買 ' + fmt(s.diff) + ' 元免運・幫我湊免運 ›</button>';
+    var label = '再買 ' + fmt(s.diff) + ' 元免運・幫我湊免運 ›';
+    if(where === 'cart'){
+      var pre = cellBefore(line);
+      if(!pre || !pre.short) return '';
+      label = s.share > 0 ? '幫我湊免運 ›' : '再買 ' + fmt(pre.diff) + ' 元免運・幫我湊免運 ›';
+    }
+    return '<button type="button" class="cpfill-btn' + (line === 9 ? ' is-porridge' : '') + '" data-line="' + line + '">' + label + '</button>';
   }
   // 假設整組放入，重算一次差額：滿額折抵、百分比折扣會讓定價加總不準，放入後真的免運才列
   function diffAfter(set, line){
@@ -1057,7 +1075,11 @@
     if(!s || !s.short) return;
     fillCurrentLine = line;
     fillCurrent = fillSets(s.diff, line);
-    $('cpfillTitle').textContent = '再買 ' + fmt(s.diff) + ' 元就免運';
+    // 新增：本次需求　這一區有分攤到優惠時，標題寫「用券後」、副標寫出分攤金額，跟金額區那行的算式對得上
+    var c = offer(), kind = c && c.code ? '折扣碼' : '優惠券';
+    var after = s.share > 0 ? (c && c.code ? '用折扣碼後' : '用券後') : '';
+    $('cpfillTitle').textContent = after + '再買 ' + fmt(s.diff) + ' 元就免運';
+    $('cpfillShare').textContent = s.share > 0 ? '已扣' + kind + ' ' + fmt(s.share) + ' 元，' : '';
     $('cpfillList').innerHTML = fillCurrent.map(function(set, n){
       return '<div class="cpfill-set"><div class="cpfill-items">' + set.items.map(function(it){
         return '<div class="cpfill-item"><img src="' + it.img + '" alt=""><p class="nm">' + it.name + '</p><p class="pr">$' + fmt(it.price) + '</p></div>';
