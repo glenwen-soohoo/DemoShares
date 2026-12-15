@@ -4,9 +4,9 @@
   這次要動的檔（改既有 0 支 ／ 新建 5 項）：
     [新建] GoX A/B 實驗編輯頁（路由、view）                                  ⚠ 待工程定案：Razor 殼＋react-component-export 島，或純 Razor
     [新建] 實驗設定的讀寫 API：基本資料、測試位置與版本、參加條件與互斥群組、分層、比例、狀態操作（開始／暫停／恢復／結束／複製）   ⚠ 待工程定案
-    [新建] 分配試算 API：近 30 天登入會員套參加條件、參與比例、分層、A/B 比例回傳人數         ⚠ 待工程定案
-    [新建] 匯出會員分組 API：讀分群結果表（規格表五）輸出 CSV                           ⚠ 待工程定案
-    [新建] 規格表一～表四、表七（實驗登錄、組別、參加條件、分層設定、設定異動紀錄）            ⚠ 表名待工程定案
+    [新建] 分配試算 API：近 30 天登入會員套參加條件、參與比例、分層、A/B 比例回傳人數         延後，不在這一輪（草稿時顯示「開始後顯示實際人數」）
+    [新建] 匯出會員分組 API：讀分群結果表（AbAssignment）輸出 xlsx（專案已有的 EPPlus）      見工程規劃第七節
+    [新建] AbExperiment、AbExperimentVariant、AbExperimentCondition、AbExperimentStratum、AbExperimentChangeLog（實驗登錄、組別、參加條件、分層設定、設定異動紀錄）   表名照工程規劃第四節
   可以參考的既有寫法：
     [只參考] fruit_web HuashanCRM/Areas/GoX/Controllers/SearchHealthController.cs   沿用 fun_id 3036 不另建權限列的寫法
     [只參考] fruit_web GreenBox.Infrastructure/Constants/Constant.cs VipLevel         會員等級：一般會員／VIP／VVIP／SVIP
@@ -539,7 +539,7 @@ function Page() {
                 options={['A', 'B'].map((g) => ({ value: g, label: groupName(exp, g) }))} />
             </F>
             <F label="同一次造訪" full note={'一次造訪是從進站到連續 30 分鐘沒有動作為止。' + (exp.visitKeep
-                ? '進站時沒登入、中途才登入的會員，這次造訪都看「' + nonPartName + '」，下次造訪才分組'
+                ? '這次造訪第一次到達測試位置時還沒登入、之後才登入的會員，這次造訪都看「' + nonPartName + '」，下次造訪才分組'
                 : '中途登入的會員，下一次到達測試位置就分組，可能從「' + nonPartName + '」換成另一版')}>
               <Radio.Group value={exp.visitKeep ? 'keep' : 'switch'} onChange={(ev) => set({ visitKeep: ev.target.value === 'keep' })} disabled={!can('visitKeep')}
                 options={[{ value: 'switch', label: '中途登入就分組' }, { value: 'keep', label: '整次造訪維持同一版' }]} />
