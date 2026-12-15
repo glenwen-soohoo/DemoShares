@@ -25,7 +25,6 @@ window.AB = (function () {
     purchased: { label: '是否買過', kind: 'enum', ops: ['等於'], options: ['買過', '從未買過'] },
     tenure: { label: '入會天數', kind: 'number', ops: ['小於等於', '大於等於', '介於'] },
     firstOrder: { label: '首購後天數', kind: 'number', ops: ['小於等於', '大於等於', '介於'] },
-    lineBought: { label: '近 N 天買過指定產線', kind: 'line', ops: ['買過', '沒買過'] },
     tier: { label: '會員等級', kind: 'multi', ops: ['為任一項', '排除任一項'], options: TIERS },
     history: { label: '未參與過指定實驗', kind: 'history', ops: ['排除 A、B 兩組', '只排除 A 組', '只排除 B 組'] }
   };
@@ -45,9 +44,6 @@ window.AB = (function () {
     tier: { label: '會員等級', kind: 'enum', options: TIERS, templates: [
       { name: '四層：每個等級一層', layers: TIERS.map(function (t) { return { name: t, values: [t] }; }) },
       { name: '兩層：一般會員／VIP 以上', layers: [{ name: '一般會員', values: ['一般會員'] }, { name: 'VIP 以上', values: ['VIP', 'VVIP', 'SVIP'] }] }
-    ] },
-    lineBought: { label: '近 N 天買過指定產線', kind: 'enum', options: ['買過', '沒買過'], templates: [
-      { name: '兩層：買過／沒買過', layers: [{ name: '買過', values: ['買過'] }, { name: '沒買過', values: ['沒買過'] }] }
     ] }
   };
 

@@ -737,7 +737,6 @@ window.AB = (function () {
     purchased: { label: '是否買過', kind: 'enum', ops: ['等於'], options: ['買過', '從未買過'] },
     tenure: { label: '入會天數', kind: 'number', ops: ['小於等於', '大於等於', '介於'] },
     firstOrder: { label: '首購後天數', kind: 'number', ops: ['小於等於', '大於等於', '介於'] },
-    lineBought: { label: '近 N 天買過指定產線', kind: 'line', ops: ['買過', '沒買過'] },
     tier: { label: '會員等級', kind: 'multi', ops: ['為任一項', '排除任一項'], options: TIERS },
     history: { label: '未參與過指定實驗', kind: 'history', ops: ['排除 A、B 兩組', '只排除 A 組', '只排除 B 組'] }
   };
@@ -757,9 +756,6 @@ window.AB = (function () {
     tier: { label: '會員等級', kind: 'enum', options: TIERS, templates: [
       { name: '四層：每個等級一層', layers: TIERS.map(function (t) { return { name: t, values: [t] }; }) },
       { name: '兩層：一般會員／VIP 以上', layers: [{ name: '一般會員', values: ['一般會員'] }, { name: 'VIP 以上', values: ['VIP', 'VVIP', 'SVIP'] }] }
-    ] },
-    lineBought: { label: '近 N 天買過指定產線', kind: 'enum', options: ['買過', '沒買過'], templates: [
-      { name: '兩層：買過／沒買過', layers: [{ name: '買過', values: ['買過'] }, { name: '沒買過', values: ['沒買過'] }] }
     ] }
   };
 
@@ -1243,7 +1239,7 @@ function F({ label, children, full, note }) {
     </div>
   );
 }
-function Count({ n, unit }) { return <span className="ab-count"><strong>{fmt(n)}</strong> {unit || '人'}</span>; }
+function Count({ n, unit }) { if (n == null) return <span className="ab-count"><strong>—</strong></span>; return <span className="ab-count"><strong>{fmt(n)}</strong> {unit || '人'}</span>; }
 
 function ConditionRow({ c, onChange, onRemove, disabled, list, onPick }) {
   const f = AB.FIELDS[c.field];
@@ -1384,7 +1380,7 @@ function Mirror({ exp, data }) {
       <div className="ab-mirror-head">
         {['A', 'B'].map((g) => (
           <div className="ab-group" key={g}>
-            <div className="ab-group-title"><h5>{g} 組・{g === 'A' ? '對照版' : '測試版'}</h5><Count n={g === 'A' ? total.a : total.b} /></div>
+            <div className="ab-group-title"><h5>{g} 組・{g === 'A' ? '對照版' : '測試版'}</h5><Count n={data.blank ? null : (g === 'A' ? total.a : total.b)} /></div>
             <p>{(g === 'A' ? exp.variantA : exp.variantB) || '未命名版本'}</p>
           </div>
         ))}
@@ -1393,7 +1389,7 @@ function Mirror({ exp, data }) {
         <div className="ab-mirror-row" key={r.label}>
           {['a', 'b'].map((g) => {
             const bar = <div className="ab-track"><span className="ab-bar" style={{ width: (r[g] / max * 100) + '%', background: g === 'a' ? BAR_A : BAR_B }} /></div>;
-            const num = <span className="ab-arm-num">{fmt(r[g])} 人</span>;
+            const num = <span className="ab-arm-num">{data.blank ? '—' : fmt(r[g]) + ' 人'}</span>;
             return <div className={'ab-arm is-' + g} key={g}>{g === 'a' ? <>{num}{bar}</> : <>{bar}{num}</>}</div>;
           })}
           <div className="ab-layer-label">{r.label}</div>
@@ -1443,7 +1439,9 @@ function Page() {
   const draft = exp.status === 'draft';
   const live = exp.status === 'running' || exp.status === 'paused';
   const dirty = JSON.stringify(exp) !== saved;
-  const data = draft ? AB.preview(exp, list) : AB.actual(exp);
+  const data = draft
+    ? { blank: true, eligible: null, enrolled: null, unselected: null, rows: AB.layerNames(exp.strata).map((label) => ({ label, a: 0, b: 0 })) }
+    : AB.actual(exp);
   const nonPartName = groupName(exp, exp.nonParticipant);
 
   const persist = (next, msg) => {
@@ -1550,7 +1548,7 @@ function Page() {
 
   const setCondition = (i, c) => set({ conditions: exp.conditions.map((x, j) => (j === i ? c : x)) });
   const mutexOptions = [...new Set(list.map((e) => e.mutex).filter(Boolean))].map((m) => ({ value: m }));
-  const caption = draft ? '依近 30 天登入的 ' + fmt(data.pool) + ' 位會員試算'
+  const caption = draft ? '開始後顯示實際分組人數'
     : '實際分組人數，統計到 ' + md(exp.endedAt || exp.pausedAt || AB.TODAY) + (exp.status === 'ended' ? ' 結束時' : exp.status === 'paused' ? ' 暫停時' : '');
   const liveNote = live ? '只影響之後第一次進來的人，已分組的會員不會換組' : null;
 

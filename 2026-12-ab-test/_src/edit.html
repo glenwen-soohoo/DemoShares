@@ -141,7 +141,7 @@ function F({ label, children, full, note }) {
     </div>
   );
 }
-function Count({ n, unit }) { return <span className="ab-count"><strong>{fmt(n)}</strong> {unit || '人'}</span>; }
+function Count({ n, unit }) { if (n == null) return <span className="ab-count"><strong>—</strong></span>; return <span className="ab-count"><strong>{fmt(n)}</strong> {unit || '人'}</span>; }
 
 function ConditionRow({ c, onChange, onRemove, disabled, list, onPick }) {
   const f = AB.FIELDS[c.field];
@@ -282,7 +282,7 @@ function Mirror({ exp, data }) {
       <div className="ab-mirror-head">
         {['A', 'B'].map((g) => (
           <div className="ab-group" key={g}>
-            <div className="ab-group-title"><h5>{g} 組・{g === 'A' ? '對照版' : '測試版'}</h5><Count n={g === 'A' ? total.a : total.b} /></div>
+            <div className="ab-group-title"><h5>{g} 組・{g === 'A' ? '對照版' : '測試版'}</h5><Count n={data.blank ? null : (g === 'A' ? total.a : total.b)} /></div>
             <p>{(g === 'A' ? exp.variantA : exp.variantB) || '未命名版本'}</p>
           </div>
         ))}
@@ -291,7 +291,7 @@ function Mirror({ exp, data }) {
         <div className="ab-mirror-row" key={r.label}>
           {['a', 'b'].map((g) => {
             const bar = <div className="ab-track"><span className="ab-bar" style={{ width: (r[g] / max * 100) + '%', background: g === 'a' ? BAR_A : BAR_B }} /></div>;
-            const num = <span className="ab-arm-num">{fmt(r[g])} 人</span>;
+            const num = <span className="ab-arm-num">{data.blank ? '—' : fmt(r[g]) + ' 人'}</span>;
             return <div className={'ab-arm is-' + g} key={g}>{g === 'a' ? <>{num}{bar}</> : <>{bar}{num}</>}</div>;
           })}
           <div className="ab-layer-label">{r.label}</div>
@@ -341,7 +341,9 @@ function Page() {
   const draft = exp.status === 'draft';
   const live = exp.status === 'running' || exp.status === 'paused';
   const dirty = JSON.stringify(exp) !== saved;
-  const data = draft ? AB.preview(exp, list) : AB.actual(exp);
+  const data = draft
+    ? { blank: true, eligible: null, enrolled: null, unselected: null, rows: AB.layerNames(exp.strata).map((label) => ({ label, a: 0, b: 0 })) }
+    : AB.actual(exp);
   const nonPartName = groupName(exp, exp.nonParticipant);
 
   const persist = (next, msg) => {
@@ -448,7 +450,7 @@ function Page() {
 
   const setCondition = (i, c) => set({ conditions: exp.conditions.map((x, j) => (j === i ? c : x)) });
   const mutexOptions = [...new Set(list.map((e) => e.mutex).filter(Boolean))].map((m) => ({ value: m }));
-  const caption = draft ? '依近 30 天登入的 ' + fmt(data.pool) + ' 位會員試算'
+  const caption = draft ? '開始後顯示實際分組人數'
     : '實際分組人數，統計到 ' + md(exp.endedAt || exp.pausedAt || AB.TODAY) + (exp.status === 'ended' ? ' 結束時' : exp.status === 'paused' ? ' 暫停時' : '');
   const liveNote = live ? '只影響之後第一次進來的人，已分組的會員不會換組' : null;
 
