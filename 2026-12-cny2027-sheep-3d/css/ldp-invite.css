@@ -1,0 +1,45 @@
+/* 好友邀請的面板（js/ldp-invite.js）。外框沿用活動頁彈窗的 .modal / .modal-card */
+.invite[hidden], .invite [hidden]{ display:none; }
+.invite{ z-index:110; }
+.invite-card{ width:min(100%, 420px); max-height:calc(100vh - 40px); overflow-y:auto; padding:32px 24px 24px; }
+
+.iv-dots{ display:flex; justify-content:center; gap:8px; margin:0 0 16px; }
+.iv-dots i{ width:24px; height:4px; border-radius:2px; background:#ecd9b4; }
+.iv-dots i.on{ background:var(--red); }
+
+.iv-from{ margin:0 0 4px; color:var(--muted); font-size:15px; }
+.iv-from b{ color:var(--red-d); }
+.iv-title{ margin:0 0 16px; color:var(--red); font-size:24px; font-weight:900; }
+.iv-gift{ margin:0 0 12px; color:var(--red-d); font-size:16px; line-height:1.6; }
+.iv-gift strong{ display:inline-block; margin-top:4px; color:var(--red); font-size:28px; font-weight:900; }
+.iv-note{ margin:0 0 20px; color:var(--muted); font-size:14px; }
+.iv-actions{ flex-direction:column; align-items:stretch; }
+.iv-actions .btn{ width:100%; }
+
+.iv-about{ list-style:none; margin:0 0 20px; padding:0; display:grid; gap:12px; text-align:left; }
+.iv-about li{ display:flex; align-items:center; gap:12px; padding:8px; border-radius:12px; background:#fff; border:1px solid #f0d9b0; }
+.iv-about img{ flex:none; width:72px; height:72px; object-fit:cover; border-radius:8px; }
+.iv-about strong{ display:block; color:var(--red-d); font-size:16px; }
+.iv-about span{ display:block; margin-top:4px; color:var(--ink); font-size:14px; line-height:1.5; }
+
+.iv-form{ display:grid; gap:12px; text-align:left; }
+.iv-field{ display:grid; gap:4px; font-size:14px; color:var(--muted); }
+.iv-field input{
+  width:100%; box-sizing:border-box; padding:12px; border:1px solid #d9c4a0; border-radius:8px;
+  font:inherit; font-size:16px; color:var(--ink); background:#fff;
+}
+.iv-field input:focus{ outline:2px solid var(--gold); border-color:var(--gold-d); }
+.iv-field input[readonly]{ background:#f6efe2; }
+#iv-code-row, #iv-pass-row{ display:grid; gap:12px; }
+#iv-code-row[hidden], #iv-pass-row[hidden]{ display:none; }
+.iv-agree{ display:flex; align-items:center; gap:8px; font-size:14px; color:var(--ink); }
+.iv-agree input{ width:16px; height:16px; }
+.iv-msg{ margin:0; color:var(--red); font-size:14px; font-weight:700; }
+.iv-submit{ width:100%; margin-top:4px; }
+.iv-exists{ padding:12px; border-radius:8px; background:#fff3f0; font-size:14px; line-height:1.6; color:var(--red-d); }
+.iv-exists p{ margin:0 0 8px; }
+.iv-exists .btn{ width:100%; }
+
+/* 拍照彈窗：已登入的人分享的是自己的邀請連結 */
+.photo-invite{ margin:12px 0 0; color:var(--red-d); font-size:14px; }
+.photo-invite[hidden]{ display:none; }

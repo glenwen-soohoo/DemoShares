@@ -52,7 +52,8 @@
   <meta property="og:type" content="website">
   <link rel="stylesheet" href="ldp/css/style.css">
   <!-- 新增：本次需求。綿羊的畫布、hero 與拍照牆留給羊的位置 -->
-  <link rel="stylesheet" href="css/sheep-walk.css?v=20261214h">
+  <link rel="stylesheet" href="css/sheep-walk.css?v=20261214i">
+  <link rel="stylesheet" href="css/ldp-invite.css?v=20261215a">
   <!-- 新增：本次需求。各區塊換成剪紙風的圖（hero、拉霸機、票卡、求籤、區塊裝飾、拍照牆） -->
   <link rel="stylesheet" href="css/ldp-art.css?v=20261214b">
   <script src="/js/campaign-auth.js" defer></script>
@@ -60,14 +61,16 @@
   <!-- 新增：本次需求。拉霸轉輪的圖案換成圖片，要排在 data.js 後面、main.js 前面 -->
   <script src="js/ldp-art.js?v=20261211m" defer></script>
   <script src="ldp/js/services.js" defer></script>
-  <!-- 新增：本次需求。熟客、新客同一頁：依登入、是不是朋友邀請進來，換掉主視覺與拉霸的幾行字。要排在 services.js 後面、main.js 前面 -->
-  <script src="js/ldp-guest.js?v=20261214c" defer></script>
+  <!-- 新增：本次需求。熟客、新客同一頁：依有沒有登入，換掉拉霸的幾行字。要排在 services.js 後面、main.js 前面 -->
+  <script src="js/ldp-guest.js?v=20261215a" defer></script>
+  <!-- 好友邀請：分享的人帶自己的邀請碼；朋友進來看歡迎面板、認識無毒農、註冊。要排在 ldp-guest.js 後面、main.js 前面 -->
+  <script src="js/ldp-invite.js?v=20261215b" defer></script>
   <script src="ldp/js/main.js?v=20261214c" defer></script>
   <!-- 新增：本次需求。點籤筒與拉霸機、求籤動畫的狀態、累積天數的蔬果與竹籃。要排在 main.js 後面 -->
   <script src="js/ldp-extra.js?v=20261211u" defer></script>
   <!-- 新增：本次需求。立體綿羊本體，以及「站哪、多大、帶路、剃毛」的控制。
        不直接放 sheep.js：先等主視覺底圖載完再載羊，主視覺才不會被羊拖慢（js/sheep-boot.js） -->
-  <script type="module" src="js/sheep-boot.js?v=20261214k"></script>
+  <script type="module" src="js/sheep-boot.js?v=20261215a"></script>
 </head>
 <body>
 
@@ -81,8 +84,6 @@
     <h1 class="hero-title">羊年行大運</h1>
     <p class="hero-sub">天天拉霸搶好康・每日求籤領紅利・下訂再抽 2027 點</p>
     <p class="hero-date">2027/1/2（六）～ 2/1（一）</p>
-    <!-- 新增：本次需求。只有從朋友的邀請連結進來、還沒登入的人看得到（js/ldp-guest.js） -->
-    <p class="hero-invite" id="hero-invite" hidden>朋友送你一張折價券<span>註冊就能領</span></p>
     <p class="hero-note">主視覺待設計</p>
   </div>
   <!-- 新增：本次需求。hero 留給綿羊站的位置；羊本身畫在最下面那張畫布裡，這裡只留空間與提示 -->
@@ -264,11 +265,72 @@
     <h3 class="photo-title" id="photo-title">拍好了</h3>
     <img class="photo-img" id="photo-img" alt="小羊站在新春拍照牆前面">
     <!-- 只有一個按鈕，依裝置決定怎麼分享：能分享檔案就叫出分享選單、LINE 裡面開 LINE 分享、電腦一律直接下載（js/sheep-walk.js） -->
-    <p class="photo-perk" id="photo-perk" hidden>分享出去，朋友註冊<b>你們各得一張折價券</b></p>
     <div class="photo-acts">
       <button class="btn btn-gold" id="photo-share" type="button">分享給朋友</button>
     </div>
     <p class="photo-done" id="photo-done" role="status" hidden></p>
+    <p class="photo-invite" id="photo-invite" hidden>朋友用你分享的連結加入會員，你們各得一張好友分享券</p>
+  </div>
+</div>
+
+<!-- 好友邀請的面板：帶著邀請連結進來、還沒登入的人才會看到（js/ldp-invite.js） -->
+<div class="modal invite" id="invite" hidden>
+  <div class="modal-card invite-card" role="dialog" aria-modal="true" aria-labelledby="iv-title">
+    <button class="modal-x" type="button" aria-label="關閉">×</button>
+    <div class="iv-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <section data-step="welcome">
+      <p class="iv-from"><b data-inviter></b> 邀請你一起過羊年</p>
+      <h3 class="iv-title" id="iv-title">加入無毒農會員</h3>
+      <p class="iv-gift">你和 <b data-inviter></b> 各得一張<br><strong>好友分享券</strong></p>
+      <p class="iv-note">這份邀請到 <span data-invite-exp></span> 前有效</p>
+      <div class="m-actions iv-actions">
+        <button class="btn btn-gold" type="button" data-go="about" data-focus>先認識無毒農</button>
+        <button class="btn btn-line" type="button" data-login>我已經是會員</button>
+      </div>
+    </section>
+
+    <section data-step="about" hidden>
+      <h3 class="iv-title">無毒農是誰</h3>
+      <ul class="iv-about">
+        <li><img src="img/market/fruit.webp" alt="" width="800" height="600"><div><strong>產地直送</strong><span>農友採收後，從產地直接寄到你家</span></div></li>
+        <li><img src="img/market/meal.webp" alt="" width="800" height="600"><div><strong>冷凍超市</strong><span>年菜、海鮮、肉品，冷凍宅配</span></div></li>
+        <li><img src="img/art/sym-goat.webp" alt="" width="200" height="200"><div><strong>羊年行大運</strong><span>天天拉霸搶折價券，每日求籤領紅利</span></div></li>
+      </ul>
+      <div class="m-actions iv-actions">
+        <button class="btn btn-gold" type="button" data-go="register" data-focus>加入會員</button>
+      </div>
+    </section>
+
+    <section data-step="register" hidden>
+      <h3 class="iv-title">加入會員</h3>
+      <form class="iv-form" id="iv-form" novalidate>
+        <label class="iv-field"><span>手機號碼</span><input id="iv-mobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="09xxxxxxxx" data-focus></label>
+        <div class="iv-exists" id="iv-exists" hidden>
+          <p>這支手機已經是會員囉。好友分享券只送給新加入的朋友，直接登入就能玩。</p>
+          <button class="btn btn-line" type="button" data-login>改用密碼登入</button>
+        </div>
+        <div id="iv-code-row" hidden>
+          <label class="iv-field"><span>簡訊驗證碼</span><input id="iv-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位數"></label>
+        </div>
+        <div id="iv-pass-row" hidden>
+          <label class="iv-field"><span>設定密碼</span><input id="iv-pass" type="password" autocomplete="new-password" placeholder="至少 8 碼，英文加數字"></label>
+          <label class="iv-field"><span>再輸入一次</span><input id="iv-pass2" type="password" autocomplete="new-password"></label>
+          <label class="iv-agree"><input id="iv-agree" type="checkbox"> 我同意隱私權政策與使用者條款</label>
+        </div>
+        <p class="iv-msg" id="iv-msg" role="alert" hidden></p>
+        <button class="btn btn-red iv-submit" id="iv-submit" type="submit">取得驗證碼</button>
+      </form>
+    </section>
+
+    <section data-step="done" hidden>
+      <h3 class="iv-title">歡迎加入無毒農</h3>
+      <p class="iv-gift">好友分享券已經放進你的帳戶<br><b data-inviter></b> 也收到一張</p>
+      <p class="iv-note">現在就去拉霸，再拿一張新年折價券</p>
+      <div class="m-actions iv-actions">
+        <button class="btn btn-gold" type="button" data-start data-focus>開始逛活動</button>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -281,12 +343,14 @@
   <button type="button" data-demo="reset">重置今天</button>
   <button type="button" data-demo="sold">模擬搶完</button>
   <button type="button" data-demo="member">換一位會員</button>
-  <!-- 新增：本次需求。登入狀態與「朋友邀請進來」（js/ldp-guest.js） -->
+  <!-- 新增：本次需求。登入狀態（js/ldp-guest.js） -->
   <b>登入</b>
   <button type="button" data-demo="logout">未登入</button>
   <button type="button" data-demo="login">已登入</button>
-  <button type="button" data-demo="invited">朋友邀請進來</button>
   <!-- 新增：本次需求。累積天數直接指定（js/ldp-extra.js）。指定後今天還沒求籤，求一次就多一天 -->
+  <b>好友邀請</b>
+  <button type="button" data-demo="inviteOpen">用好友邀請開啟</button>
+  <button type="button" data-demo="inviteClear">清除邀請</button>
   <b>累積天數</b>
   <button type="button" data-demo="days" data-days="0">0</button>
   <button type="button" data-demo="days" data-days="3">3</button>

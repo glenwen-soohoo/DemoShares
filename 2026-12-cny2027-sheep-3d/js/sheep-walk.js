@@ -22,7 +22,6 @@ const wallShareBtn = document.querySelector('#wall-share');               // 拍
 const photoModal = document.querySelector('#photo-modal');                // 拍好的照片（彈窗）
 const photoImg = document.querySelector('#photo-img');
 const photoShare = document.querySelector('#photo-share');               // 唯一的分享按鈕：怎麼分享依裝置決定
-const photoPerk = document.querySelector('#photo-perk');                 // 登入的人才看得到的那句好處
 const photoDone = document.querySelector('#photo-done');                 // 下載好照片之後的那一句
 
 if (sheep && sheep.walk && stage) {
@@ -179,14 +178,14 @@ if (sheep && sheep.walk && stage) {
   // 背景圖用寫死的完整路徑載：活動頁系統會把圖搬到 CDN，路徑不能用程式拼。
   const narrowWall = window.matchMedia('(max-width:600px)');     // 跟 css/ldp-art.css 換手機版背景的寬度一致
   const photo = { url: null, file: null, busy: false, how: 'save' };
-  const guest = () => window.CNY_GUEST;                          // 登入狀態與邀請碼（js/ldp-guest.js）
+  const guest = () => window.CNY_GUEST;                          // 登入狀態與活動頁網址（js/ldp-guest.js）
 
   // 照片下面只有一顆按鈕，做法依裝置決定：
   //   save ：電腦（滑鼠操作的裝置）一律直接下載。電腦上的分享選單、複製到剪貼簿都不直覺，下載最好懂
   //   share：手機能分享檔案就叫出分享選單，LINE、IG、FB 都在裡面，照片和文字一起送
   //   line ：在 LINE 裡打開、又不能分享檔案，就開 LINE 的分享（只能帶文字與連結，照片上的 QR code 不會跟著去）
   //   都不行的手機（少數舊瀏覽器）也是下載
-  // 下載的照片下方印著 QR code，登入的人那個 QR code 帶自己的邀請碼，所以下載後自己轉傳一樣算邀請
+  // 下載的照片下方印著 QR code，轉傳出去看到照片的人掃了就能來玩
   const SHARE_LABEL = { share: '分享給朋友', line: '分享到 LINE', save: '下載圖片' };
   const isDesktop = window.matchMedia('(hover: hover) and (pointer: fine)');
   const shareHow = (file) => {
@@ -204,13 +203,10 @@ if (sheep && sheep.walk && stage) {
     a.remove();
     if (photoDone) { photoDone.textContent = '照片存好了，傳給朋友，掃照片上的 QR code 就能來玩'; photoDone.hidden = false; }
   };
-  // 分享出去的文字：有登入（連結帶邀請碼）就多講一句註冊各拿券
-  const shareText = (link) => (guest() && guest().loggedIn()
-    ? '我跟小羊拍了一張新年照，你也來玩！用我的連結註冊，我們各拿一張折價券 '
-    : '我跟小羊拍了一張新年照，你也來玩！無毒農羊年活動，天天拉霸搶折價券 ') + link;
+  const shareText = (link) => '我跟小羊拍了一張新年照，你也來玩！無毒農羊年活動，天天拉霸搶折價券 ' + link;
 
   // 照片下面接一條無毒農的資訊：照片被轉傳、文字掉了，看到圖的人還找得到我們。
-  // 左邊品牌與活動，右邊 QR code（連到活動頁，有登入就帶邀請碼）
+  // 左邊品牌與活動，右邊 QR code（連到活動頁正式網址）
   // 單色白 logo 分兩張：圖案是官方單色版（線稿，不是把彩色版塗白），字是官網 logo 的「無毒農」三個字改白
   const LOGO_ICON = 'img/logo-white-icon.webp';   // webp：活動頁系統會把 png 轉 webp 改名，JS 寫死的路徑改不到
   const LOGO_TEXT = 'img/logo-white-text.svg';
@@ -308,7 +304,7 @@ if (sheep && sheep.walk && stage) {
         import('./vendor/qrcodegen.js'),
         Promise.all([loadImage(LOGO_ICON), loadImage(LOGO_TEXT)]).then(([icon, text]) => ({ icon, text }), () => null),
       ]);
-      const out = withBrandBand(canvas, guest() ? guest().qrLink() : location.origin + location.pathname, QrCode, Ecc, logo);
+      const out = withBrandBand(canvas, guest() ? guest().shareLink() : location.origin + location.pathname, QrCode, Ecc, logo);
       const blob = await new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', 0.92));
       if (!blob) return;
       photo.file = new File([blob], 'goat-year-photo.jpg', { type: 'image/jpeg' });
@@ -318,7 +314,9 @@ if (sheep && sheep.walk && stage) {
       photo.how = shareHow(photo.file);
       photoShare.textContent = SHARE_LABEL[photo.how];
       if (photoDone) photoDone.hidden = true;
-      if (photoPerk) photoPerk.hidden = !(guest() && guest().loggedIn());
+      // 已登入的人分享出去的是自己的邀請連結，告訴他朋友加入有什麼好處（js/ldp-invite.js）
+      const inviteNote = document.querySelector('#photo-invite');
+      if (inviteNote) inviteNote.hidden = !(guest() && guest().loggedIn() && window.CNY_INVITE && window.CNY_INVITE.myLink());
       photoModal.hidden = false;
       photoModal.querySelector('.modal-x').focus();
     } finally {
