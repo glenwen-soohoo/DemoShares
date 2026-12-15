@@ -18,5 +18,5 @@ await Promise.all([
   import('../vendor/three.module.min.js'),
   import('./sheep-glyphs.js'),
 ]);
-await import('./sheep.js?v=20261214f');
-await import('./sheep-walk.js?v=20261215b');
+await import('./sheep.js?v=20261215a');
+await import('./sheep-walk.js?v=20261215c');

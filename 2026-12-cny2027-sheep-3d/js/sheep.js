@@ -1546,10 +1546,11 @@ function applyPose(time, dt) {
   if (lookOverride) {
     look.targetYaw = lookOverride.yaw;
     look.targetPitch = lookOverride.pitch;
-  } else if (hasPointer || pose.lookCam > 0) {
-    // 看游標；擺拍照姿勢時改看鏡頭（照比重混）
-    lookLocal.copy(hasPointer ? lookPoint : camera.position);
-    if (hasPointer && pose.lookCam > 0) lookLocal.lerp(camera.position, pose.lookCam);
+  } else if (hasFocus || hasPointer || pose.lookCam > 0) {
+    // 頁面指定要看的東西優先（例如走道上看拉霸機），其次看游標；擺拍照姿勢時改看鏡頭（照比重混）
+    const target = hasFocus ? focusPoint : hasPointer ? lookPoint : null;
+    lookLocal.copy(target || camera.position);
+    if (target && pose.lookCam > 0) lookLocal.lerp(camera.position, pose.lookCam);
     torso.worldToLocal(lookLocal).sub(head.position);
     look.targetYaw = clamp(Math.atan2(-lookLocal.z, lookLocal.x), -LOOK_YAW_MAX, LOOK_YAW_MAX);
     look.targetPitch = clamp(Math.atan2(lookLocal.y, Math.hypot(lookLocal.x, lookLocal.z)), -LOOK_DOWN_MAX, LOOK_UP_MAX);
@@ -1597,6 +1598,15 @@ window.addEventListener('pointermove', (ev) => {
   hasPointer = raycaster.ray.intersectPlane(lookPlane, lookPoint) !== null;
 });
 document.documentElement.addEventListener('pointerleave', () => { hasPointer = false; });
+
+// 頁面指定羊要看的地方（畫面座標）。有設就壓過游標；給 null 收回，回到看游標
+const focusPoint = new THREE.Vector3();
+let hasFocus = false;
+function focusAt(clientX, clientY) {
+  if (clientX == null) { hasFocus = false; return; }
+  raycaster.setFromCamera(toNdc({ clientX, clientY }), camera);
+  hasFocus = raycaster.ray.intersectPlane(lookPlane, focusPoint) !== null;
+}
 
 /** 被點到：隨機做一個動作 */
 const POKE_ACTIONS = ['jump', 'spin', 'shake', 'rear'];
@@ -1771,6 +1781,8 @@ window.sheepDemo = {
   },
   /** 強制頭轉到 yaw / pitch（弧度）；不帶參數＝恢復跟著游標 */
   look(yaw, pitch = 0) { lookOverride = yaw === undefined ? null : { yaw, pitch }; },
+  /** 頭轉去看畫面上某一點（clientX, clientY）；不給參數就收回 */
+  focus(clientX, clientY) { focusAt(clientX, clientY); },
   /** 被點到時的反應（隨機一個動作） */
   poke,
   /** 做這個動作並定格在最有戲的那一刻；release() 解除，動作接著播完（傳 2 是兩倍速收尾） */

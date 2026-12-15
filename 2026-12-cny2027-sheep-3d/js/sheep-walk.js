@@ -23,6 +23,7 @@ const photoModal = document.querySelector('#photo-modal');                // 拍
 const photoImg = document.querySelector('#photo-img');
 const photoShare = document.querySelector('#photo-share');               // 唯一的分享按鈕：怎麼分享依裝置決定
 const photoDone = document.querySelector('#photo-done');                 // 下載好照片之後的那一句
+const machine = document.querySelector('#machine');                      // 拉霸機：走道上看得到它時，羊轉過去看它
 
 if (sheep && sheep.walk && stage) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -345,6 +346,7 @@ if (sheep && sheep.walk && stage) {
   }
   let poseShown = null;
   let shearShown = false;
+  let focusing = false;            // 上一格有沒有叫羊看拉霸機（看不到時要收回一次）
   let cueAway = false;
 
   // ---------- 每格：算出羊該在哪 ----------
@@ -430,6 +432,17 @@ if (sheep && sheep.walk && stage) {
       state.yaw = restYaw(state.dir);
       lift = 0;
     }
+    // 拉霸機在不在畫面裡（只在走道上算；hero 與拍照牆各有自己要看的東西）
+    let machineX = null, machineCX = 0, machineCY = 0;
+    if (machine && state.wLane > 0.9 && state.wShear < 0.1) {
+      const mr = machine.getBoundingClientRect();
+      const sr = stage.getBoundingClientRect();
+      if (mr.bottom > sr.top + 40 && mr.top < sr.top + footY - size * 0.6) {
+        machineCX = mr.left + mr.width / 2;
+        machineCY = mr.top + Math.min(mr.height * 0.4, Math.max(0, sr.top + footY - mr.top) * 0.5);
+        machineX = machineCX - sr.left;
+      }
+    }
     const gap = goalX - state.x;
     const topSpeed = size * TOP_SPEED * 1.15;
     let speed = clamp(gap * FOLLOW * 1.25, -topSpeed, topSpeed);
@@ -450,7 +463,12 @@ if (sheep && sheep.walk && stage) {
       if (state.wLane < 0.1) state.dir = 1;                                         // 回到 hero：面朝標題那一邊
       else if (onLane && state.x <= lane.min + 1) state.dir = 1;                    // 停在最邊邊時面朝畫面裡
       else if (onLane && state.x >= lane.min + lane.len - 1) state.dir = -1;
+      if (onLane && machineX !== null && Math.abs(machineX - state.x) > size * 0.3) state.dir = machineX > state.x ? 1 : -1;   // 停下來時臉朝拉霸機那一側
     }
+    // 走道上看得到拉霸機：頭一路看著它（走過去、停下來都看）；看不到就交還給游標
+    if (machineX !== null) sheep.focus(machineCX, machineCY); else if (focusing) sheep.focus();
+    focusing = machineX !== null;
+
     // 走得越快腳步越大
     const gaitGoal = moving ? Math.min(0.45 + pace / (size * 3.2), 1.2) : 0;
     state.gait += (gaitGoal - state.gait) * (1 - Math.exp(-dt * 12));
