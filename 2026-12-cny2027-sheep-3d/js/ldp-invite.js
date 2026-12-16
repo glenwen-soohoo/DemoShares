@@ -4,7 +4,7 @@
      GET  shareCode  已登入會員取得自己的邀請碼
                      回 { code: 'GB7K2P', link: 'https://greenbox.tw/campaign/goat-year-2027/?invite=GB7K2P' }；沒登入回 401
      POST apply      帶入邀請碼 { code }。主站把邀請碼記在這個瀏覽器，記到活動頁下架那一刻（2027-02-16 23:59），這段時間內在任何地方註冊都算這位朋友邀請的
-                     回 { valid: true, inviterName: '王○明', expiresAt: '2027-02-16T23:59:59+08:00' }
+                     回 { valid: true, inviterName: '王*明', expiresAt: '2027-02-16T23:59:59+08:00' }
                      期限跟著活動頁走，不是固定天數：頁面下架後連結也沒地方點，記更久沒有意義；畫面上不顯示這個日期
                      或 { valid: false, reason: 'invalid' | 'self' | 'member' }（邀請碼不存在／自己的碼／已經是會員）
    註冊：正式版用活動頁共用登入視窗的註冊（campaign-auth.js），主站註冊時讀 apply 記下的邀請碼，
@@ -66,7 +66,7 @@ window.CNY_INVITE = (function () {
       else if (G() && G().loggedIn()) r = { valid: false, reason: 'member' };
       else if (!/^GB[0-9A-Z]{4}$/.test(code)) r = { valid: false, reason: 'invalid' };
       else {
-        r = { valid: true, inviterName: '王○明', expiresAt: INVITE_UNTIL };
+        r = { valid: true, inviterName: '王*明', expiresAt: INVITE_UNTIL };
       }
       return Promise.resolve(r);
     }
