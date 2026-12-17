@@ -46,3 +46,7 @@ body[data-bg="gray"] :is(#stage, .sheet img) { background: #999999; }
 .sheet figure { margin: 0; }
 .sheet img { width: 100%; display: block; border-radius: 4px; }
 .sheet figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; text-align: center; }
+
+/* 回所有動物的連結 */
+.crumb { padding: 16px 16px 0; font-size: 14px; }
+.crumb a { color: var(--muted); }

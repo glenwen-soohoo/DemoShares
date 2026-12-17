@@ -1,5 +1,5 @@
-// 台灣藍鵲：布偶風範例之三，兩隻腳的鳥。照 3d-character skill 的骨架卡從頭設計，不沿用羊與熊的比例、腿與動作。
-// 另外兩個布偶風範例：character.js（綿羊，四腳站、頭身分開）、character-plush-bear.js（黑熊，頭身一體、會站會坐）。挑骨架最接近的那個起手。
+// 台灣藍鵲：粗線條布偶風範例之三，兩隻腳的鳥。照 3d-character skill 的骨架卡從頭設計，不沿用羊與熊的比例、腿與動作。
+// 另外兩個粗線條布偶風範例：character.js（綿羊，四腳站、頭身分開）、character-plush-bear.js（黑熊，頭身一體、會站會坐）。挑骨架最接近的那個起手。
 //
 // 骨架卡
 //   輪廓：頭和身體是同一顆蛋形（跟黑熊同一個做法），身體往前傾一點，後面拖一條比身體還長的尾巴
@@ -287,42 +287,50 @@ const eyes = [1, -1].map((side) => {
   return { g, open: [iris, pupil, glint], lid };
 });
 
-// ---------- 翅膀：收起來像一片葉子貼在身體側面，前寬後尖，翅尖白色 ----------
-// 不能直接用一顆扁橢球：它是平的、身體是圓的，前半段會在肩膀翹起來，看起來像黏上去的一片板子。
-// 所以前端埋進身體、往後越來越窄，邊緣往身體那側彎，翅尖越過屁股搭在尾巴根上。
-// 原點在肩膀；張開時先繞 Y 往外轉到側面，再繞 X 往上抬
-const WING = { len: 0.5, h: 0.24, t: 0.09, cup: 0.07 };
+// ---------- 翅膀：收起來平貼在背的兩側，前寬後尖，兩邊翅尖在尾巴根上方靠攏 ----------
+// 翅膀不能做成一片直立的板子：身體越往後越窄，板子的後半段會離開身體、往兩側豎起來。
+// 所以翅膀的每一點都照身體表面的形狀貼上去：沿著一條從肩膀斜斜繞到背後的路線，
+// 往兩邊展開成寬度，再往外長出一點厚度。原點在肩膀，張開時先繞 Y 往外轉到側面，再繞 X 往上抬
+const WING = { y0: 0.88, y1: 0.56, th0: 1.35, th1: 2.92, h: 0.22, t: 0.075 };   // th 是繞身體的角度：0 正前方、π 正後方
 const wingWhite = C(COLOR.white);
 const wingBlue = C(COLOR.wing);
+function wingPoint(side, u, v, out) {
+  const th = side * (WING.th0 + (WING.th1 - WING.th0) * u);
+  const y = WING.y0 + (WING.y1 - WING.y0) * u;
+  const rm = R(y);
+  const dTh = (WING.th1 - WING.th0) * rm;      // 路線往後走的弧長
+  const dY = WING.y1 - WING.y0;
+  const len = Math.hypot(dTh, dY);
+  const h = WING.h * (0.3 + 0.7 * Math.sqrt(1 - u));   // 前寬後尖
+  const yy = y + v * h * (dTh / len);
+  const tt = th - side * v * h * (dY / len) / rm;
+  return onBody(tt, yy, 1 + out / R(yy));
+}
 function wingGeo(side, e) {
-  const g = new THREE.SphereGeometry(1, 24, 40).rotateZ(Math.PI / 2);   // 長軸在 X，-X 是翅尖
+  const g = new THREE.SphereGeometry(1, 24, 40).rotateZ(Math.PI / 2);   // x：1 前端、-1 翅尖；y：寬；z：厚
   const pos = g.attributes.position;
   const col = new Float32Array(pos.count * 3);
+  const P0 = wingPoint(side, 0, 0, 0);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const t = (x + 1) / 2;                                        // 0 翅尖、1 前端
-    const h = WING.h * (0.3 + 0.7 * Math.sqrt(t));                 // 前寬後尖
-    const Y = (h + e) * y;
-    const Z = (WING.t + e) * z - WING.cup * (y * y) - 0.07 * (1 - t) * (1 - t);   // 上下兩緣往身體彎，越往後越貼進去
-    pos.setXYZ(i, (WING.len + e) * x - WING.len * 0.72, Y, side * Z);
-    const c = x < -0.78 ? wingWhite : wingBlue;
+    const u = (1 - x) / 2 * (1 + e) - e * 0.5;   // 描邊頭尾各多一點
+    const out = -0.03 + (WING.t + 0.03) * 0.5 * (1 + z) + e * z;   // 內面埋進身體，外面長出厚度
+    const p = wingPoint(side, Math.min(1, Math.max(-0.08, u)), y * (1 + e / WING.h), out).sub(P0);
+    pos.setXYZ(i, p.x, p.y, p.z);
+    const c = u > 0.88 ? wingWhite : wingBlue;
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
-  if (side < 0) g.index.array.reverse();   // 鏡像之後面要翻回來，不然光影和描邊會反
+  if (side < 0) g.index.array.reverse();   // 右邊是鏡像，面要翻回來，光影和描邊才不會反
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
   return g;
 }
-const WING_Y = 0.84;
 const wings = {};
 [['L', 1], ['R', -1]].forEach(([k, side]) => {
   const pivot = new THREE.Group();
-  pivot.position.set(0.02, WING_Y, side * 0.52);
-  const shape = new THREE.Group();
-  shape.rotation.z = 0.34;                     // 翅尖往後下方
-  shape.add(new THREE.Mesh(wingGeo(side, 0), MAT.painted));
-  shape.add(new THREE.Mesh(wingGeo(side, OUTLINE * 0.9), MAT.outline));
-  pivot.add(shape);
+  pivot.position.copy(wingPoint(side, 0, 0, 0));
+  pivot.add(new THREE.Mesh(wingGeo(side, 0), MAT.painted));
+  pivot.add(new THREE.Mesh(wingGeo(side, OUTLINE * 0.9), MAT.outline));
   root.add(pivot);
   wings[k] = pivot;
 });
