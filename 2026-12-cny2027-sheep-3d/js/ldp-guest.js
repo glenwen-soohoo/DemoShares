@@ -44,7 +44,10 @@ window.CNY_GUEST = (function () {
   var listeners = [];
   function render() {
     var guest = document.getElementById('slot-guest');
-    if (guest) guest.hidden = loggedIn();
+    if (guest) {
+      guest.textContent = '還沒有帳號？註冊送新會員券';
+      guest.hidden = loggedIn();
+    }
     listeners.forEach(function (fn) { fn(); });
   }
   function onChange(fn) { listeners.push(fn); }

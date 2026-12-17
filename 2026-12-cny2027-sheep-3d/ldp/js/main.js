@@ -119,13 +119,14 @@
     var st = S.slotState(), ph = S.phase(), btn = $('slot-btn'), lever = $('lever'), hint = $('slot-hint');
     btn.classList.remove('is-done', 'is-off');
     var off = false;
+    var used = st.used && (!G || G.loggedIn());   // 登出後不沿用上一個人的「今天拉過了」
     if (ph === 'before') { btn.textContent = '1/2 中午 12 點開搶'; off = true; }
     else if (ph === 'after') { btn.textContent = '活動已結束'; off = true; }
-    else if (st.used) { btn.textContent = '今天拉過了！點我看優惠'; btn.classList.add('is-done'); }
+    else if (used) { btn.textContent = '今天拉過了！點我看優惠'; btn.classList.add('is-done'); }
     else if (st.soldOut) { btn.textContent = '今天搶完了，明天 12 點再來'; off = true; }
     else btn.textContent = G && !G.loggedIn() ? '登入拉一把' : '拉一把！';   // 新增：本次需求。沒登入時直接寫在按鈕上
     if (off) btn.classList.add('is-off');
-    lever.disabled = off || st.used;
+    lever.disabled = off || used;
     hint.textContent = ph === 'after' ? '活動已結束，謝謝參加！' : '每天中午 12 點開搶！每人每天 1 次';
     // 新增：本次需求。註冊、登入的那行只在還能拉的時候出現；活動結束後拉不了，留著反而像在叫人去拉
     var guestBtn = $('slot-guest');
