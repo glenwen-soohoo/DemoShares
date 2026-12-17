@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>台灣藍鵲 角色預覽</title>
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body data-bg="theme">
+  <div class="layout">
+    <section class="viewer">
+      <div id="stage"></div>
+      <div class="timeline">
+        <button id="play-toggle" class="btn" type="button">暫停</button>
+        <input id="scrub" type="range" min="0" max="1" step="0.01" value="0" disabled>
+        <span id="time" class="time">沒有在播動作</span>
+      </div>
+      <div class="row">
+        <span class="label">速度</span>
+        <div class="seg" data-group="speed">
+          <button class="btn" type="button" data-speed="0.25">0.25 倍</button>
+          <button class="btn" type="button" data-speed="0.5">0.5 倍</button>
+          <button class="btn is-on" type="button" data-speed="1">1 倍</button>
+        </div>
+        <button id="to-peak" class="btn" type="button" disabled>停在最有戲的那一刻</button>
+        <button id="save" class="btn" type="button">存這一格</button>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h2>一次性動作</h2>
+      <p class="hint">按一下播一次，播完回站姿</p>
+      <div id="actions" class="grid"></div>
+
+      <h2>拍照姿勢</h2>
+      <p class="hint">擺好之後一直維持，再按一次放下</p>
+      <div id="stills" class="grid"></div>
+
+      <h2>視角</h2>
+      <p class="hint">也可以在角色身上按住左右拖</p>
+      <div class="seg" data-group="view">
+        <button class="btn" type="button" data-view="side">正側面</button>
+        <button class="btn is-on" type="button" data-view="default">預設</button>
+        <button class="btn" type="button" data-view="front">正面</button>
+        <button class="btn" type="button" data-view="back">背面</button>
+      </div>
+
+      <h2>背景</h2>
+      <div class="seg" data-group="bg">
+        <button class="btn is-on" type="button" data-bg="theme">主視覺色</button>
+        <button class="btn" type="button" data-bg="white">白</button>
+        <button class="btn" type="button" data-bg="gray">灰</button>
+      </div>
+
+      <h2>總覽</h2>
+      <p class="hint">每個動作的開始、最有戲的那一刻、結束，與每個姿勢擺好的樣子，排成一張</p>
+      <button id="sheet-btn" class="btn btn-wide" type="button">產生總覽</button>
+    </aside>
+  </div>
+
+  <section id="sheet" class="sheet" hidden></section>
+
+  <script type="module" src="character.js"></script>
+  <script type="module" src="preview.js"></script>
+</body>
+</html>

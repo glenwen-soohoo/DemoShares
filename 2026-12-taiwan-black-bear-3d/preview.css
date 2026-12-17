@@ -1,0 +1,48 @@
+/* 預覽頁：給看模型與動作的人用，不是活動頁。主視覺色改 --theme */
+:root {
+  --theme: #a6cfb1;
+  --text: #1a1a1a;
+  --muted: #595757;
+  --line: #dcdcdc;
+  --panel: #ffffff;
+  --on: #1a1a1a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Noto Sans TC', sans-serif; color: var(--text); background: #ecf0f1; }
+body[data-bg="theme"] :is(#stage, .sheet img) { background: var(--theme); }
+body[data-bg="white"] :is(#stage, .sheet img) { background: #ffffff; outline: 1px solid var(--line); }
+body[data-bg="gray"] :is(#stage, .sheet img) { background: #999999; }
+
+.layout { display: grid; grid-template-columns: 1fr 320px; gap: 16px; padding: 16px; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+.viewer { background: var(--panel); border-radius: 8px; padding: 16px; }
+#stage { height: 60vh; min-height: 320px; border-radius: 4px; overflow: hidden; touch-action: none; }
+#stage canvas { display: block; width: 100%; height: 100%; }
+
+.timeline { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.timeline input { flex: 1; }
+.time { min-width: 160px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.label { font-size: 14px; color: var(--muted); }
+
+.panel { background: var(--panel); border-radius: 8px; padding: 16px; align-self: start; }
+.panel h2 { font-size: 16px; margin: 20px 0 4px; }
+.panel h2:first-child { margin-top: 0; }
+.hint { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+.btn { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--text); cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.btn:disabled { color: #999; cursor: default; border-color: var(--line); }
+.btn.is-on, .btn[aria-pressed="true"] { background: var(--on); border-color: var(--on); color: #fff; }
+.btn-wide { width: 100%; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.sheet { margin: 0 16px 16px; background: var(--panel); border-radius: 8px; padding: 16px; }
+.sheet h2 { font-size: 16px; margin: 0 0 12px; }
+.sheet-row { display: grid; grid-template-columns: 120px repeat(3, 1fr); gap: 8px; align-items: center; margin-bottom: 12px; }
+.sheet-row .name { font-size: 14px; }
+.sheet figure { margin: 0; }
+.sheet img { width: 100%; display: block; border-radius: 4px; }
+.sheet figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; text-align: center; }
