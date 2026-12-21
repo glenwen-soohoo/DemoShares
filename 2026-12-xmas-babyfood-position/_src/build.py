@@ -1,6 +1,6 @@
 # 產生 xmas-babyfood-position(Kitchenette).html：
 # 底稿 kitchenette-live.html 是 2026-12-21 正式站 /Products/Kitchenette 的渲染結果（1440 寬、拿掉 script），
-# 這支在它上面加回小幫手入口、回頂端、聖誕粥寶寶與 demo 面板。重抓底稿後重跑：python -I build.py
+# 這支在它上面加回小幫手入口、回頂端、下雪、聖誕粥寶寶與 demo 面板。重抓底稿後重跑：python -I build.py
 import pathlib, re
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -8,18 +8,18 @@ HERE = pathlib.Path(__file__).resolve().parent
 PAGES = [('kitchenette-live.html', 'xmas-babyfood-position(Kitchenette).html')]
 
 HEADER = '''<!--
-  DemoShares 交接對照 | 聖誕粥寶寶與小幫手的版位比較
+  DemoShares 交接對照 | 聖誕粥寶寶（左下、待機接歡呼）
   改的是既有介面：粥寶產線頁（前台）  route /Products/Kitchenette
-  這次要動的檔（改既有 2 支 ／ 新建 0 項）：
-    [改既有] fruit_web HuashanCRM/Views/Shared/_XmasBabyFood.cshtml   粥寶寶位置的樣式（B 版改成 left／bottom；767px 以下不顯示）
-    [改既有] fruit_web HuashanCRM/Scripts/Web/XmasBabyFood.js         位置計算（B 版改成對齊商品欄左緣，見 demo 的 placeLeft；右下角按鈕的避讓整段可拿掉）
+  這次要動的檔（改既有 2 支 ／ 新建 3 項）：
+    [改既有] fruit_web HuashanCRM/Views/Shared/_XmasBabyFood.cshtml   粥寶寶樣式：left 24／bottom 24、170×208；767px 以下不顯示；傳三張圖的網址
+    [改既有] fruit_web HuashanCRM/Scripts/Web/XmasBabyFood.js         站到商品欄左邊、待機 5 輪接一次歡呼（demo 直接用複本 assets/XmasBabyFood.js）
+    [新建]   fruit_web HuashanCRM/Images/babyfood/xmas-idle.webp      待機動圖，30 格 × 80ms，無限循環
+    [新建]   fruit_web HuashanCRM/Images/babyfood/xmas-cheer.webp     歡呼動圖，90 格 × 80ms，最後幾格接回待機第一格的姿勢
+    [新建]   fruit_web HuashanCRM/Images/babyfood/xmas-still.webp     減少動態效果時用的靜止圖
     [只參考] 正式站小幫手入口樣式 .gb-la-launcher／.gb-la-panel        版位照正式站，不用改（demo 下方 <style> 照抄）
-    [只參考] fruit_web HuashanCRM/Scripts/Web/WinterSnow.js          冬季下雪，DEV-4137 已做好，demo 用複本 assets/WinterSnow.js
-  兩版：
-    A 設計指定：右下，站在小幫手按鈕左邊。電腦 right 118／bottom 24（沒有按鈕時 right 92），小幫手打開時讓到框的左邊 right 514
-    B 改到左下：bottom 24。商品欄（.product-category .container-tw 的內容區，寬 1070 置中）左邊的空白放得下時，
-              站在商品欄左邊、右緣離商品 16；放不下時退回 left 24。視窗約 1460px 以上才會離開角落，不用避讓任何按鈕
-  尺寸兩版相同 155×208，z-index 80（低於小幫手 10000）。手機版（767px 以下）不顯示粥寶寶
+    [只參考] fruit_web HuashanCRM/Scripts/Web/WinterSnow.js          冬季下雪，demo 用複本 assets/WinterSnow.js
+  位置：bottom 24。商品卡左邊的空白放得下時，站在商品欄左邊、右緣離商品卡 16；放不下（視窗約 1460px 以下）時留在 left 24
+  動作：待機 5 輪（12 秒）接一次歡呼（7.2 秒），一直重複；點不到、沒有 hover 效果。手機版（767px 以下）不放
 -->
 '''
 
@@ -49,10 +49,8 @@ body.gb-la-p-ProductList.gb-la-n1 #All-Page-BackTop{bottom:162px!important;right
   html.gb-la-lock .gb-la-launcher,html.gb-la-lock #All-Page-BackTop{visibility:hidden}
 }
 
-/* 新增：本次需求。聖誕粥寶寶，兩版位置 */
-.gb-xmas-babyfood{position:fixed;bottom:24px;width:155px;height:208px;z-index:80;pointer-events:none}
-.gb-xmas-babyfood.pos-right{right:92px}
-.gb-xmas-babyfood.pos-left{left:24px}
+/* 新增：本次需求。聖誕粥寶寶（同 _XmasBabyFood.cshtml） */
+.gb-xmas-babyfood{position:fixed;left:24px;bottom:24px;width:170px;height:208px;z-index:80;pointer-events:none;user-select:none}
 @media (max-width:767px){.gb-xmas-babyfood{display:none}}
 
 /* demo 面板（不是正式站的東西） */
@@ -76,20 +74,16 @@ BODY = '''
 <!-- 既有區塊：小幫手入口（正式站由 LayoutOpt 非同步建立；框裡的內容 demo 用截圖） -->
 <button type="button" class="gb-la-launcher" aria-label="粥寶寶小幫手" aria-expanded="false"><img src="assets/launcher.webp" alt="粥寶寶小幫手"><span class="gb-la-x" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"></path></svg></span></button>
 <div class="gb-la-panel" role="dialog" aria-label="粥寶寶小幫手"><img class="demo-shot" src="assets/helper-panel.png" alt="粥寶寶小幫手"><button type="button" class="demo-close" aria-label="關閉"></button></div>
-<!-- 新增：本次需求。聖誕粥寶寶（正式站由 XmasBabyFood.js 建立） -->
-<img class="gb-xmas-babyfood pos-right" src="assets/xmas-idle.webp" alt="" aria-hidden="true" width="155" height="208" draggable="false">
+<!-- 新增：本次需求。聖誕粥寶寶（_XmasBabyFood.cshtml 載入 XmasBabyFood.js，demo 用同一支的複本） -->
+<script src="assets/XmasBabyFood.js" data-idle="assets/xmas-idle.webp" data-cheer="assets/xmas-cheer.webp" data-still="assets/xmas-still.webp" defer></script>
 
 <!-- 既有區塊：冬季下雪（DEV-4137 的 _SeasonalDecoration.cshtml 載入 WinterSnow.js，demo 用同一支的複本） -->
 <script src="assets/WinterSnow.js" defer></script>
 
 <!-- demo 面板 -->
 <div class="demo-panel">
-  <div class="hd"><span>版位比較</span><span>收合</span></div>
+  <div class="hd"><span>demo 面板</span><span>收合</span></div>
   <div class="bd">
-    <div class="grp"><div class="lbl">聖誕粥寶寶</div><div class="seg" data-key="pos">
-      <button type="button" class="opt" data-val="right">A 設計指定：右下</button>
-      <button type="button" class="opt" data-val="left">B 改到左下</button>
-    </div></div>
     <div class="grp"><div class="lbl">粥寶寶小幫手</div><div class="seg" data-key="panel">
       <button type="button" class="opt" data-val="0">收起</button>
       <button type="button" class="opt" data-val="1">打開</button>
@@ -100,43 +94,11 @@ BODY = '''
 <script>
 (function () {
   var q = new URLSearchParams(location.search);
-  var state = { pos: q.get('pos') === 'left' ? 'left' : 'right', panel: q.get('panel') === '1' ? '1' : '0' };
+  var state = { panel: q.get('panel') === '1' ? '1' : '0' };
   var launcher = document.querySelector('.gb-la-launcher');
   var panel = document.querySelector('.gb-la-panel');
-  var baby = document.querySelector('.gb-xmas-babyfood');
   var backTop = document.getElementById('All-Page-BackTop');
-  var GAP = 16;
-
-  // A 版的避讓，邏輯同 XmasBabyFood.js 的 place()：右緣跟最左邊那個按鈕或小幫手框保持 16
-  // B 版：商品欄左邊的空白放得下就站在那裡，右緣離商品 16；放不下才退回左下角 left 24
-  var products = document.querySelector('.product-category .container-tw');
-  function placeLeft() {
-    if (!products) return;
-    var r = products.getBoundingClientRect(), cs = getComputedStyle(products);
-    var edge = r.left + (parseFloat(cs.paddingLeft) || 0);
-    var base = parseFloat(getComputedStyle(baby).left) || 0;
-    var w = baby.getBoundingClientRect().width;
-    var want = edge - GAP - w;
-    if (want > base) baby.style.left = want + 'px';
-  }
-  function place() {
-    baby.style.right = '';
-    baby.style.left = '';
-    if (state.pos === 'left') { placeLeft(); return; }
-    var base = parseFloat(getComputedStyle(baby).right) || 0;
-    var w = baby.getBoundingClientRect().width;
-    var vw = document.documentElement.clientWidth;
-    var need = base;
-    [launcher, panel, backTop].forEach(function (el) {
-      if (getComputedStyle(el).display === 'none' || getComputedStyle(el).visibility === 'hidden') return;
-      var r = el.getBoundingClientRect();
-      if (!r.width) return;
-      need = Math.max(need, vw - r.left + GAP);
-    });
-    if (need > base && need + w <= vw) baby.style.right = need + 'px';
-  }
   function render() {
-    baby.className = 'gb-xmas-babyfood pos-' + state.pos;
     var open = state.panel === '1';
     launcher.classList.toggle('is-open', open);
     launcher.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -144,13 +106,11 @@ BODY = '''
     document.querySelectorAll('.demo-panel .seg').forEach(function (seg) {
       seg.querySelectorAll('.opt').forEach(function (b) { b.classList.toggle('on', b.dataset.val === state[seg.dataset.key]); });
     });
-    place();
     var u = new URL(location.href);
-    u.searchParams.set('pos', state.pos); u.searchParams.set('panel', state.panel);
+    u.searchParams.delete('pos'); u.searchParams.set('panel', state.panel);
     history.replaceState(null, '', u);
   }
   window.demoSet = function (s) { Object.assign(state, s); render(); };
-
   document.querySelectorAll('.demo-panel .opt').forEach(function (b) {
     b.addEventListener('click', function () { state[b.parentNode.dataset.key] = b.dataset.val; render(); });
   });
@@ -161,9 +121,8 @@ BODY = '''
   launcher.addEventListener('click', function () { state.panel = state.panel === '1' ? '0' : '1'; render(); });
   panel.querySelector('.demo-close').addEventListener('click', function () { state.panel = '0'; render(); });
   backTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
-  function onScroll() { var show = window.scrollY > 300; if ((backTop.style.display !== 'none') !== show) { backTop.style.display = show ? 'block' : 'none'; place(); } }
+  function onScroll() { var show = window.scrollY > 300; backTop.style.display = show ? 'block' : 'none'; }
   window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', render);
   onScroll(); render();
 })();
 </script>
