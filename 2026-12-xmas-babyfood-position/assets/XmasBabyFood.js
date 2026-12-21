@@ -68,41 +68,44 @@
     }
   }
 
-  // 動作：待機 5 輪（一輪 30 格 × 80ms = 2.4 秒）接一次歡呼（90 格 × 80ms = 7.2 秒，最後幾格已經接回待機第一格的姿勢），再回到待機，一直重複。
-  // 兩段是兩張動圖輪流換 src。換的時候都用新的 blob 網址：同一個網址換回來，瀏覽器會從上次停的那格接著播，姿勢會跳；新網址一定從第一格開始。
-  // 計時從圖片 load 起算，跟動圖自己的時鐘對齊。分頁在背景時動圖不播，切回來從待機第一格重新開始。
-  // 歡呼圖拿不到（網路錯誤、瀏覽器沒有 fetch）就一直待機，不影響頁面。
-  var LOOP_MS = 30 * 80, IDLE_MS = 5 * LOOP_MS, CHEER_MS = 90 * 80;
-  var blobs = null, blobUrl = '', firstLoadAt = 0;
-  function show(blob, ms, next) {
-    var old = blobUrl;
-    blobUrl = URL.createObjectURL(blob);
-    img.onload = function () { img.onload = null; clearTimeout(cycleTimer); cycleTimer = setTimeout(next, ms); };
-    img.src = blobUrl;
-    if (old) URL.revokeObjectURL(old);
+  // 動作：先播待機（一輪 30 格 × 80ms = 2.4 秒），播到一輪結束時換成歡呼（90 格 × 80ms = 7.2 秒，最後幾格已經接回待機第一格的姿勢），
+  // 之後換回待機一直循環，整頁只歡呼一次。需求方要客人進來 3～5 秒內看到歡呼。
+  // 換圖直接改 src、不用 fetch：直接用瀏覽器開本機 html 檔（file://）時 fetch 讀不到同資料夾的檔案，demo 會一直待機。
+  // 動圖要到第一次顯示才從第一格開始播，所以兩張圖先用不放進畫面的 Image 下載好。換回待機時用加了參數的網址，瀏覽器當成另一張圖、
+  // 從第一格播，才接得上歡呼的最後一格；用原網址會接著原本待機圖播到的那格，姿勢會跳。代價是待機圖多下載一次。
+  // 計時從圖片 load 起算。分頁在背景時不排歡呼，切回來還沒歡呼就排到下一輪結束。歡呼圖抓不到就一直待機，不影響頁面。
+  var LOOP_MS = 30 * 80, CHEER_MS = 90 * 80;
+  var firstLoadAt = 0, ready = 0, cheered = false, idleAgainSrc = '';
+  function scheduleCheer() {
+    if (!alive || cheered || ready < 2 || document.hidden) return;
+    var since = firstLoadAt ? Date.now() - firstLoadAt : 0;
+    clearTimeout(cycleTimer);
+    cycleTimer = setTimeout(playCheer, LOOP_MS - (since % LOOP_MS)); // 接在待機一輪的邊界上，畫面不會跳
   }
-  function playIdle() { show(blobs.idle, IDLE_MS, playCheer); }
-  function playCheer() { show(blobs.cheer, CHEER_MS, playIdle); }
-  function getBlob(src) {
-    return fetch(src).then(function (res) { if (!res.ok) throw new Error(String(res.status)); return res.blob(); });
+  function playCheer() {
+    cheered = true;
+    img.onload = function () {
+      img.onload = null;
+      cycleTimer = setTimeout(function () { img.src = idleAgainSrc; }, CHEER_MS);
+    };
+    img.src = cheerSrc;
+  }
+  function preload(src) {
+    var pre = new Image();
+    pre.onload = function () { ready++; scheduleCheer(); };
+    pre.src = src;
   }
   function loadCheer() {
-    if (still || !cheerSrc || typeof fetch !== 'function' || !window.URL || typeof URL.createObjectURL !== 'function') return;
-    Promise.all([getBlob(idleSrc), getBlob(cheerSrc)]).then(function (b) {
-      if (!alive) return;
-      blobs = { idle: b[0], cheer: b[1] };
-      if (document.hidden) return;
-      // 第一次不換圖：等一開始那張待機圖播滿 5 輪（從它 load 起算的下一個 5 輪邊界）才接歡呼，畫面不會跳
-      var since = firstLoadAt ? Date.now() - firstLoadAt : 0;
-      clearTimeout(cycleTimer);
-      cycleTimer = setTimeout(playCheer, IDLE_MS - (since % IDLE_MS));
-    }, function () {});
+    if (still || !cheerSrc) return;
+    idleAgainSrc = idleSrc + (idleSrc.indexOf('?') < 0 ? '?' : '&') + 'again=1';
+    preload(cheerSrc);
+    preload(idleAgainSrc);
   }
   function onVisibility() {
     check();
-    if (!alive || !blobs) return;
-    clearTimeout(cycleTimer);
-    if (!document.hidden) playIdle();
+    if (!alive || cheered) return;
+    if (document.hidden) clearTimeout(cycleTimer);
+    else scheduleCheer();
   }
 
   // 頁面開著跨過結束時間：計時器排到剛過結束的那一毫秒；背景分頁的計時器會被瀏覽器延後，所以切回前景時再補查一次。
@@ -125,7 +128,6 @@
     if (resizeObserver) resizeObserver.disconnect();
     img.onload = null;
     img.remove();
-    if (blobUrl) URL.revokeObjectURL(blobUrl);
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('resize', requestPlace);
     window.removeEventListener('load', requestPlace);

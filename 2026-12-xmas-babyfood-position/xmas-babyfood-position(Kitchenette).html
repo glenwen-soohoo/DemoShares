@@ -5,14 +5,14 @@
   改的是既有介面：粥寶產線頁（前台）  route /Products/Kitchenette
   這次要動的檔（改既有 2 支 ／ 新建 3 項）：
     [改既有] fruit_web HuashanCRM/Views/Shared/_XmasBabyFood.cshtml   粥寶寶樣式：left 24／bottom 24、170×208；767px 以下不顯示；傳三張圖的網址
-    [改既有] fruit_web HuashanCRM/Scripts/Web/XmasBabyFood.js         站到商品欄左邊、待機 5 輪接一次歡呼（demo 直接用複本 assets/XmasBabyFood.js）
+    [改既有] fruit_web HuashanCRM/Scripts/Web/XmasBabyFood.js         站到商品欄左邊、進來約 3 秒歡呼一次、之後待機（demo 直接用複本 assets/XmasBabyFood.js）
     [新建]   fruit_web HuashanCRM/Images/babyfood/xmas-idle.webp      待機動圖，30 格 × 80ms，無限循環
     [新建]   fruit_web HuashanCRM/Images/babyfood/xmas-cheer.webp     歡呼動圖，90 格 × 80ms，最後幾格接回待機第一格的姿勢
     [新建]   fruit_web HuashanCRM/Images/babyfood/xmas-still.webp     減少動態效果時用的靜止圖
     [只參考] 正式站小幫手入口樣式 .gb-la-launcher／.gb-la-panel        版位照正式站，不用改（demo 下方 <style> 照抄）
     [只參考] fruit_web HuashanCRM/Scripts/Web/WinterSnow.js          冬季下雪，demo 用複本 assets/WinterSnow.js
   位置：bottom 24。商品卡左邊的空白放得下時，站在商品欄左邊、右緣離商品卡 16；放不下（視窗約 1460px 以下）時留在 left 24
-  動作：待機 5 輪（12 秒）接一次歡呼（7.2 秒），一直重複；點不到、沒有 hover 效果。手機版（767px 以下）不放
+  動作：進頁面待機 1 輪就歡呼一次（約 3 秒，7.2 秒），之後一直待機；點不到、沒有 hover 效果。手機版（767px 以下）不放
 -->
 <style data-rc-order="prependQueue" data-rc-priority="-999" data-css-hash="1j9z6kd" data-token-hash="1v6ea8b">:where(.css-5oxn3q) a { color: rgb(22, 119, 255); text-decoration: none; background-color: transparent; outline: none; cursor: pointer; transition: color 0.3s; }
 :where(.css-5oxn3q) a:hover { color: rgb(105, 177, 255); }
@@ -6099,10 +6099,10 @@ body.gb-la-p-ProductList.gb-la-n1 #All-Page-BackTop{bottom:162px!important;right
 <button type="button" class="gb-la-launcher" aria-label="粥寶寶小幫手" aria-expanded="false"><img src="assets/launcher.webp" alt="粥寶寶小幫手"><span class="gb-la-x" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"></path></svg></span></button>
 <div class="gb-la-panel" role="dialog" aria-label="粥寶寶小幫手"><img class="demo-shot" src="assets/helper-panel.png" alt="粥寶寶小幫手"><button type="button" class="demo-close" aria-label="關閉"></button></div>
 <!-- 新增：本次需求。聖誕粥寶寶（_XmasBabyFood.cshtml 載入 XmasBabyFood.js，demo 用同一支的複本） -->
-<script src="assets/XmasBabyFood.js" data-idle="assets/xmas-idle.webp" data-cheer="assets/xmas-cheer.webp" data-still="assets/xmas-still.webp" defer></script>
+<script src="assets/XmasBabyFood.js?v=20261221c" data-idle="assets/xmas-idle.webp?v=20261221c" data-cheer="assets/xmas-cheer.webp?v=20261221c" data-still="assets/xmas-still.webp?v=20261221c" defer></script>
 
 <!-- 既有區塊：冬季下雪（DEV-4137 的 _SeasonalDecoration.cshtml 載入 WinterSnow.js，demo 用同一支的複本） -->
-<script src="assets/WinterSnow.js" defer></script>
+<script src="assets/WinterSnow.js?v=20261221c" defer></script>
 
 <!-- demo 面板 -->
 <div class="demo-panel">
