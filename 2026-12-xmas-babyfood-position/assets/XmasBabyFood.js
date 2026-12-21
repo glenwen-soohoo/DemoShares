@@ -70,10 +70,11 @@
 
   // 動作：先播待機（一輪 30 格 × 80ms = 2.4 秒），播到一輪結束時換成歡呼（90 格 × 80ms = 7.2 秒，最後幾格已經接回待機第一格的姿勢），
   // 之後換回待機一直循環，整頁只歡呼一次。需求方要客人進來 3～5 秒內看到歡呼。
-  // 換圖直接改 src、不用 fetch：直接用瀏覽器開本機 html 檔（file://）時 fetch 讀不到同資料夾的檔案，demo 會一直待機。
+  // 換圖直接改 src、不用 fetch：直接開本機 html 檔（file://）時 fetch 讀不到同資料夾的檔案，離線檢視會一直待機。
   // 動圖要到第一次顯示才從第一格開始播，所以兩張圖先用不放進畫面的 Image 下載好。換回待機時用加了參數的網址，瀏覽器當成另一張圖、
   // 從第一格播，才接得上歡呼的最後一格；用原網址會接著原本待機圖播到的那格，姿勢會跳。代價是待機圖多下載一次。
-  // 計時從圖片 load 起算。分頁在背景時不排歡呼，切回來還沒歡呼就排到下一輪結束。歡呼圖抓不到就一直待機，不影響頁面。
+  // 計時從圖片 load 起算。分頁在背景時不排歡呼，切回來還沒歡呼就排到下一輪結束。歡呼圖抓不到就一直待機，不影響頁面；
+  // 換上去才失敗就馬上換回待機，歡呼動圖本身會無限循環，不換回去會一直歡呼。
   var LOOP_MS = 30 * 80, CHEER_MS = 90 * 80;
   var firstLoadAt = 0, ready = 0, cheered = false, idleAgainSrc = '';
   function scheduleCheer() {
@@ -85,9 +86,10 @@
   function playCheer() {
     cheered = true;
     img.onload = function () {
-      img.onload = null;
+      img.onload = img.onerror = null;
       cycleTimer = setTimeout(function () { img.src = idleAgainSrc; }, CHEER_MS);
     };
+    img.onerror = function () { img.onload = img.onerror = null; img.src = idleAgainSrc; };
     img.src = cheerSrc;
   }
   function preload(src) {
@@ -126,7 +128,7 @@
     clearTimeout(cycleTimer);
     cancelAnimationFrame(frame);
     if (resizeObserver) resizeObserver.disconnect();
-    img.onload = null;
+    img.onload = img.onerror = null;
     img.remove();
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('resize', requestPlace);
