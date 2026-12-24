@@ -38,20 +38,20 @@ var BP = (function () {
     return x;
   }
   function seed() {
-    var s = { v: 3, now: '2027/08/20 10:30', api: true, ecpay: 'ok', seq: 100, dons: [], alerts: [] };
+    var s = { v: 4, now: '2027/08/20 10:30', api: true, ecpay: 'ok', seq: 100, dons: [], alerts: [] };
     s.dons = [
       donation('270310100001', '陳建宏', '0912000101', '一般捐款', 599, UNLIMITED, '2027/03/10 08:12', 5, { skipAt: 4 }),
-      donation('270505100002', '林雅婷', '0912000102', '一般捐款', 1000, 12, '2027/05/05 08:20', 4),
+      donation('270505100002', '林雅婷', '0912000102', '一般捐款', 1198, 12, '2027/05/05 08:20', 4),
       donation('250925100003', '吳美玲', '0912000103', '安心蔬果', 599, 30, '2025/09/25 09:05', 23, { mode: 1, shop: '1331211' }),
-      donation('270115100004', '黃志明', '0912000104', '豆漿鮮奶', 500, 24, '2027/01/15 08:31', 6, { streak: 2 }),
+      donation('270115100004', '黃志明', '0912000104', '豆漿鮮奶', 599, 24, '2027/01/15 08:31', 6, { streak: 2 }),
       donation('270212100005', '許淑芬', '0912000105', '一般捐款', 599, UNLIMITED, '2027/02/12 08:44', 6),
       donation('270408100006', '蔡宗翰', '0912000106', '安心蔬果', 1198, UNLIMITED, '2027/04/08 08:02', 5),
-      donation('270518100007', '周家豪', '0912000107', '一般捐款', 300, UNLIMITED, '2027/05/18 08:15', 4, { gap: 3 }),
-      donation('270520100008', '鄭雅文', '0912000108', '一般捐款', 1000, 36, '2027/05/20 08:52', 3),
-      donation('270610100009', '劉俊傑', '0912000109', '豆漿鮮奶', 500, 12, '2027/06/10 08:40', 1),
+      donation('270518100007', '周家豪', '0912000107', '一般捐款', 599, UNLIMITED, '2027/05/18 08:15', 4, { gap: 3 }),
+      donation('270520100008', '鄭雅文', '0912000108', '一般捐款', 1198, 36, '2027/05/20 08:52', 3),
+      donation('270610100009', '劉俊傑', '0912000109', '豆漿鮮奶', 599, 12, '2027/06/10 08:40', 1),
       donation('270401100010', '楊佩珊', '0912000110', '一般捐款', 599, 24, '2027/04/01 08:23', 5),
       donation('270819100011', '楊佩珊', '0912000110', '安心蔬果', 599, UNLIMITED, '2027/08/19 14:06', 1),
-      donation('261014100012', '張文彬', '0912000112', '一般捐款', 600, 24, '2026/10/14 08:36', 4, { streak: 6 })
+      donation('261014100012', '張文彬', '0912000112', '一般捐款', 599, 24, '2026/10/14 08:36', 4, { streak: 6 })
     ];
     var d = {}; s.dons.forEach(function (x) { d[x.no] = x; });
     stopped(d['270212100005'], '2027/08/05 15:20', '2027/08/05 15:20', '綠界回覆已終止', '系統');
@@ -70,21 +70,21 @@ var BP = (function () {
   }
   /* 現況：下單時所有期數一次開好、沒有無限期、沒有停扣，異常只有兩種 */
   function seedNow() {
-    var O = { mode: 1 }, s = { v: 3, now: '2027/08/20 10:30', api: true, ecpay: 'ok', seq: 100, dons: [], alerts: [] };
+    var O = { mode: 1 }, s = { v: 4, now: '2027/08/20 10:30', api: true, ecpay: 'ok', seq: 100, dons: [], alerts: [] };
     function o(k) { var r = { mode: 1 }; for (var i in k) r[i] = k[i]; return r; }
     s.dons = [
       donation('270310100001', '陳建宏', '0912000101', '一般捐款', 599, 24, '2027/03/10 08:12', 5, o({ skipAt: 4 })),
-      donation('270505100002', '林雅婷', '0912000102', '一般捐款', 1000, 12, '2027/05/05 08:20', 4, O),
+      donation('270505100002', '林雅婷', '0912000102', '一般捐款', 1198, 12, '2027/05/05 08:20', 4, O),
       donation('250925100003', '吳美玲', '0912000103', '安心蔬果', 599, 30, '2025/09/25 09:05', 23, o({ shop: '1331211' })),
-      donation('270115100004', '黃志明', '0912000104', '豆漿鮮奶', 500, 24, '2027/01/15 08:31', 6, o({ streak: 2 })),
+      donation('270115100004', '黃志明', '0912000104', '豆漿鮮奶', 599, 24, '2027/01/15 08:31', 6, o({ streak: 2 })),
       donation('270212100005', '許淑芬', '0912000105', '一般捐款', 599, 24, '2027/02/12 08:44', 7, O),
       donation('270408100006', '蔡宗翰', '0912000106', '安心蔬果', 1198, 12, '2027/04/08 08:02', 5, O),
-      donation('270518100007', '周家豪', '0912000107', '一般捐款', 300, 24, '2027/05/18 08:15', 4, o({ gap: 3 })),
-      donation('270520100008', '鄭雅文', '0912000108', '一般捐款', 1000, 36, '2027/05/20 08:52', 3, O),
-      donation('270610100009', '劉俊傑', '0912000109', '豆漿鮮奶', 500, 12, '2027/06/10 08:40', 1, O),
+      donation('270518100007', '周家豪', '0912000107', '一般捐款', 599, 24, '2027/05/18 08:15', 4, o({ gap: 3 })),
+      donation('270520100008', '鄭雅文', '0912000108', '一般捐款', 1198, 36, '2027/05/20 08:52', 3, O),
+      donation('270610100009', '劉俊傑', '0912000109', '豆漿鮮奶', 599, 12, '2027/06/10 08:40', 1, O),
       donation('270401100010', '楊佩珊', '0912000110', '一般捐款', 599, 24, '2027/04/01 08:23', 5, O),
       donation('270819100011', '楊佩珊', '0912000110', '安心蔬果', 599, 12, '2027/08/19 14:06', 1, O),
-      donation('261014100012', '張文彬', '0912000112', '一般捐款', 600, 24, '2026/10/14 08:36', 4, o({ streak: 6 }))
+      donation('261014100012', '張文彬', '0912000112', '一般捐款', 599, 24, '2026/10/14 08:36', 4, o({ streak: 6 }))
     ];
     /* 許淑芬 8/5 來電不想捐了，客服取消第 6 期；綠界沒停，8/12 又扣到，第 7 期照常入帳 */
     s.dons[4].periods[5].st = 'refund'; s.dons[4].upd = '2027/08/05 15:20';
@@ -104,7 +104,7 @@ var BP = (function () {
   }
 
   var S;
-  function load() { try { S = JSON.parse(localStorage.getItem(key())); } catch (e) { S = null; } if (!S || S.v !== 3) { S = VIEW.now ? seedNow() : seed(); save(); } return S; }
+  function load() { try { S = JSON.parse(localStorage.getItem(key())); } catch (e) { S = null; } if (!S || S.v !== 4) { S = VIEW.now ? seedNow() : seed(); save(); } return S; }
   function save() { try { localStorage.setItem(key(), JSON.stringify(S)); } catch (e) { /* 瀏覽器不給存時，這一頁內仍可操作 */ } }
   function reset() { S = VIEW.now ? seedNow() : seed(); save(); }
   function tick(min) { var d = D(S.now); d.setMinutes(d.getMinutes() + (min || 1)); S.now = fmt(d); }
@@ -117,8 +117,9 @@ var BP = (function () {
   function finished(x) { return x.total !== UNLIMITED && maxPaidNo(x) + (x.extra || 0) >= x.total; }
   function autoStopped(x) { return x.streak >= 6; }
   function going(x) { return x.stop === 0 && !finished(x) && !autoStopped(x); }
-  function periodText(x, n) { return x.total === UNLIMITED ? '第 ' + n + ' 期' : n + '／' + x.total; }
-  function paidText(x) { return x.total === UNLIMITED ? paidCount(x) + ' 期（無限期）' : paidCount(x) + '／' + x.total; }
+  /* 每個地方都要看得出是不是無限期，不能只寫第幾期 */
+  function periodText(x, n) { return '第 <span style="color:red">' + n + '</span> 期' + (x.total === UNLIMITED ? '，無限期' : '，共 ' + x.total + ' 期'); }
+  function paidText(x) { return paidCount(x) + ' 期' + (x.total === UNLIMITED ? '，無限期' : '，共 ' + x.total + ' 期'); }
   function openAlert(no, type, n) { return S.alerts.filter(function (a) { return a.no === no && a.type === type && a.status === 0 && (n == null || a.n === n); })[0]; }
   function addAlert(o) { o.id = ++S.seq; o.status = 0; o.note = ''; o.by = ''; o.htime = ''; o.time = o.time || S.now; S.alerts.push(o); return o; }
   function close(a, note, by, status) { a.status = status || 1; a.note = note; a.by = by || '系統'; a.htime = S.now; }
@@ -311,33 +312,38 @@ var BP = (function () {
       } }] });
   }
 
-  /* ---- 情境面板（三頁共用上半部） ---- */
-  function panel(extra, render) {
+  /* ---- 情境面板（三頁共用，僅供預覽） ----
+     extra(b)：這一頁自己的區塊；opt.pick(值)：不換頁就切換；opt.ecpay()：現在要不要顯示綠界回應；opt.btn：會用到綠界回應的按鈕名稱 */
+  var ANS = { ok: ['停成功', '之後不再扣款'], already: ['先前就停了', '一樣算停好'], fail: ['沒停成功', '列到異常訂單頁'], timeout: ['沒有回應', '列到異常訂單頁'], manual: ['不通知綠界', '改由人工到綠界停'] };
+  function opt(attr, on, t, sub) { return '<button type="button" class="op' + (on ? ' on' : '') + '" aria-pressed="' + !!on + '" ' + attr + '><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>'; }
+  function panel(extra, render, o) {
+    o = o || {}; var btn = o.btn || '整筆停扣';
     var el = document.createElement('details'); el.className = 'devp'; el.innerHTML = '<summary>情境切換（僅供預覽）</summary><div class="in"></div>'; document.body.appendChild(el); VIEW.mount(el);
-    function b(k, v, t) { return '<button type="button" data-k="' + k + '" data-v="' + v + '"' + (String(S[k]) === String(v) ? ' class="on"' : '') + '>' + t + '</button>'; }
-    function draw(msg) {
-      el.querySelector('.in').innerHTML = '<div class="k">現在時間 ' + S.now + '</div>' + (extra ? extra() : '') +
-        (VIEW.now ? '' : '<div class="k">按停扣時，綠界怎麼回</div>' + b('ecpay', 'ok', '停成功') + b('ecpay', 'already', '先前就停了') + b('ecpay', 'fail', '沒停成功') + b('ecpay', 'timeout', '沒有回應') +
-        '<div class="k">系統通知綠界停扣</div>' + b('api', true, '開著') + b('api', false, '關掉，改人工停')) +
-        '<div class="k"></div><button type="button" data-reset>資料還原</button><br><a href="flow-guide(new).html">流程說明</a>　<a href="index.html">demo 入口</a>' + (msg ? '<div class="msg">' + msg + '</div>' : '');
+    function draw(msg, at) {
+      var top = el.scrollTop, m = function (k) { return msg && at === k ? '<div class="msg" role="status">' + msg + '</div>' : ''; }, now = S.api ? S.ecpay : 'manual';
+      el.querySelector('.in').innerHTML = (extra ? extra() : '') + m('month') +
+        (VIEW.now || (o.ecpay && !o.ecpay()) ? '' : '<div class="k">按「' + btn + '」後，假裝綠界這樣回</div>' + Object.keys(ANS).map(function (k) { return opt('data-e="' + k + '"', now === k, ANS[k][0], ANS[k][1]); }).join('') + m('e')) +
+        '<div class="k">demo 裡的今天是 ' + day(S.now) + '</div><button type="button" class="rs" data-reset>全部還原，重新操作</button>' + m('reset') + '<div class="lk"><a href="flow-guide(new).html">流程說明</a>　<a href="index.html">demo 入口</a></div>';
+      el.scrollTop = top;
     }
     el.addEventListener('click', function (e) {
       var t = e.target.closest('.in button'); if (!t) return;
-      var msg = '';
-      if (t.hasAttribute('data-reset')) { reset(); msg = '資料已還原'; }
-      else if (t.dataset.k) { S[t.dataset.k] = t.dataset.k === 'api' ? t.dataset.v === 'true' : t.dataset.v; save(); }
-      else if (t.dataset.m) { msg = nextMonth(t.dataset.no, t.dataset.m === '1'); }
+      var msg = '', at = '';
+      if (t.hasAttribute('data-reset')) { reset(); msg = '已還原成一開始的資料'; at = 'reset'; }
+      else if (t.dataset.e) { S.api = t.dataset.e !== 'manual'; if (S.api) S.ecpay = t.dataset.e; save(); msg = '已設定。接著按「' + btn + '」，就會看到這個結果'; at = 'e'; }
+      else if (t.dataset.m) { msg = nextMonth(t.dataset.no, t.dataset.m === '1'); at = 'month'; }
+      else if (t.dataset.pick != null) { o.pick(t.dataset.pick); draw(); return; }
       else if (t.dataset.go) { location.href = VIEW.url(location.pathname + t.dataset.go); return; }
-      render(); draw(msg);
+      render(at === 'reset'); draw(msg, at);
     });
     VIEW.on(function () { load(); render(); draw(); });
     draw(); return draw;
   }
-  function monthButtons(no) { return '<div class="k">時間走到下個扣款日</div><button type="button" data-no="' + no + '" data-m="1">綠界扣到</button><button type="button" data-no="' + no + '" data-m="0">沒扣到</button>'; }
+  function monthButtons(no) { return '<div class="k">讓時間走到這筆的下個扣款日</div><button type="button" class="rs" data-no="' + no + '" data-m="1">這次有扣到</button><button type="button" class="rs" data-no="' + no + '" data-m="0">這次沒扣到</button>'; }
 
   load();
   window.addEventListener('storage', function (e) { if (e.key === key()) location.reload(); });
   return { get s() { return S; }, TYPES: TYPES, REASONS: REASONS, SHOPS: SHOPS, UNLIMITED: UNLIMITED, don: don, per: per, day: day, D: D, money: money, esc: esc, paidText: paidText, periodText: periodText, paidCount: paidCount,
     lastPaid: lastPaid, nextWait: nextWait, going: going, finished: finished, autoStopped: autoStopped, shopText: shopText, info: info, dialog: dialog, err: err, val: val,
-    askCancel: askCancel, askStop: askStop, askConfirmStopped: askConfirmStopped, askMarkPaid: askMarkPaid, retry: retry, stopResult: stopResult, handle: handle, resume: resume, nowCancel: nowCancel, nowCancelAll: nowCancelAll, nowSetPaid: nowSetPaid, save: save, panel: panel, monthButtons: monthButtons };
+    askCancel: askCancel, askStop: askStop, askConfirmStopped: askConfirmStopped, askMarkPaid: askMarkPaid, retry: retry, stopResult: stopResult, handle: handle, resume: resume, nowCancel: nowCancel, nowCancelAll: nowCancelAll, nowSetPaid: nowSetPaid, save: save, panel: panel, opt: opt, monthButtons: monthButtons };
 })();

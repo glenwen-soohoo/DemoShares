@@ -1,0 +1,311 @@
+﻿.success_area {
+    padding: 20px;
+    margin: 50px auto;
+    /*text-align: center;*/
+    background-color: beige;
+    width: 90%;
+    box-shadow: 4px 4px rgba(20%,20%,40%,0.5);
+    border:1px solid #999!important;
+}
+
+.Anniversary {
+    padding: 1%;
+}
+
+.Anniversary_title_text {
+    font-size: 3em;
+    color: black;
+    margin: auto 1%;
+    font-weight: bolder;
+}
+
+.Anniversary_subtitle_text {
+    font-size: 1.5em;
+    color: gray;
+    margin: auto 1%;
+    font-weight: bolder;
+}
+
+
+.circle-close {
+    background: #E56153;
+    height: 2em;
+    width: 2em;
+    border-radius: 50%;
+    color: white;
+    border: 1px solid #E56153;
+    margin: 1% 3% 0 0;
+    padding-left: 1%;
+    box-shadow: 2px 2px 2px #808080;
+    z-index: 800;
+    position: relative;
+    font-size: 1.2em;
+    float: right;
+}
+
+.Anniversary_product_border {
+    border-radius: 10px;
+    border: 1.5px solid;
+    border-color: white;
+    padding: 1%;
+}
+
+    .Anniversary_product_border:hover {
+        border-color: lightgreen;
+    }
+
+
+
+.Anniversary_product_text {
+    text-align: center;
+    padding: 1% 0;
+    color: dimgray;
+    font-size: 1.4em;
+}
+
+.Anniversary_product_Add_Cart_Button {
+    font-size: 1.3333em;
+    background-color: green;
+    color: #fff;
+    letter-spacing: 1px;
+    /*box-shadow: 5px 5px 5px rgba(102, 102, 102, 0.67);*/
+    padding: 12px 35px;
+    border-radius: 10px;
+    display: inline-block;
+    font-weight: bold;
+    cursor: pointer;
+    text-align: center;
+}
+
+
+    .bx-wrapper .bx-controls-direction a {
+        opacity:1;
+        top:66%;
+    }
+
+
+
+@media only screen and (max-width: 1400px) and (min-width: 768px) {
+    .success_area .success_container {
+        vertical-align: middle;
+        margin-left: 1%;
+        margin-top: 120px;
+        display: inline-block;
+        height: 200px;
+    }
+
+    .success_area .success_content span {
+        font-weight: bold;
+        font-size: 38px;
+    }
+
+}
+@media (min-width:993px) {
+      #ProductModal {
+        margin: 7% 5% 0 5%;
+    }
+}
+
+@media screen and (min-width:767px) and (max-width:993px) {
+    #ProductModal {
+        margin: 15% 5% 0 5%;
+    }
+}
+
+@media only screen and (max-width: 767px) and (min-width: 468px) {
+
+    .success_area .success_container {
+        vertical-align: middle;
+        margin-left: 1%;
+        margin-top: 50px;
+        height: 200px;
+    }
+
+    .success_area .success_content span {
+        font-weight: bold;
+        font-size: 40px;
+    }
+
+        #ProductModal {
+        margin: 12% 5% 0 5%;
+    }
+}
+
+@media only screen and (max-width: 467px) {
+    .success_area {
+        width: 100%;
+    }
+
+        .success_area .success_content span {
+            font-weight: bold;
+            font-size: 24px;
+        }
+
+        .success_area .success_container {
+            vertical-align: middle;
+        }
+
+         .Anniversary_title_text {
+        font-size: 2em;
+        color: black;
+        margin: auto 1%;
+        font-weight: bolder;
+    }
+
+    .Anniversary_subtitle_text {
+        font-size: 1.3em;
+        color: gray;
+        margin: auto 1%;
+        font-weight: bolder;
+    }
+
+
+    .circle-close {
+        background: #E56153;
+        height: 2em;
+        width: 2em;
+        border-radius: 50%;
+        color: white;
+        border: 1px solid #E56153;
+        margin: 1% 3% 0 0;
+        padding-left: 1%;
+        box-shadow: 2px 2px 2px #808080;
+        z-index: 800;
+        position: relative;
+        font-size: 1.2em;
+        float: right;
+    }
+
+    .Anniversary_product_text {
+        text-align: center;
+        padding: 1% 0;
+        color: dimgray;
+        font-size: 1.3em;
+    }
+
+    .Anniversary_product_Add_Cart_Button {
+        font-size: 1.3333em;
+        background-color: green;
+        color: #fff;
+        letter-spacing: 1px;
+        /*box-shadow: 5px 5px 5px rgba(102, 102, 102, 0.67);*/
+        padding: 12px 35px;
+        border-radius: 10px;
+        display: inline-block;
+        font-weight: bold;
+        cursor: pointer;
+        text-align: center;
+    }
+}
+
+
+@media (min-width:320px) {
+    .custom-modal {
+        background-color: white;
+        float: left;
+        padding: 3% 1%;
+        margin: 21% 6% 0 4%;
+        font-size:0.8em;
+    }
+}
+
+@media (min-width:375px) {
+
+    .custom-modal {
+        background-color: white;
+        float: left;
+        padding: 3% 2%;
+        margin: 18% 6% 0 6%;
+    }
+
+}
+
+@media (min-width:425px) {
+
+    .custom-modal {
+        background-color: white;
+        float: left;
+        padding: 3% 2%;
+        margin: 15% 6% 0 6%;
+    }
+
+}
+
+@media (min-width:550px) {
+
+    .custom-modal {
+        background-color: white;
+        float: left;
+        padding: 3% 2%;
+        margin: 9% 6% 0 4%;
+    }
+
+}
+
+@media (min-width:767px) {
+
+    .custom-modal {
+        background-color: white;
+        float: left;
+        padding: 3% 2%;
+        margin: 14% 4% 0 4%;
+    }
+
+}
+
+@media (min-width:1024px) {
+
+    .custom-modal {
+        background-color: white;
+        float: left;
+        padding: 3% 2%;
+        margin: 2% 4%;
+    }
+
+}
+
+/* DEV-3963「填寫寶寶生日」入口。主站三頁那一份在 Content/SCSS/Order/OrderFinish.scss 的 #baby-block，
+   全家這三頁是獨立 View、只吃這支手寫 CSS，所以另立一份同外觀的規則。
+   固定 460px 而不是撐滿：這頁內容置中且窄，撐滿會變成一條橫貫左右的綠帶、壓過訂單資訊。 */
+#baby-block-fg {
+    display: inline-block;
+    box-sizing: border-box;
+    width: 460px;
+    max-width: calc(100% - 30px);
+    margin: 8px 0 20px;
+    padding: 22px 24px 18px;
+    border: 1px solid #cfe4c9;
+    border-radius: 8px;
+    background: #f7fbf5;
+    text-align: center;
+}
+
+#baby-block-fg .baby-title {
+    font-size: 23px;
+    font-weight: bold;
+    color: #4ba83b;
+}
+
+#baby-block-fg .baby-note {
+    margin: 6px 0 16px;
+    font-size: 16px;
+    color: #808080;
+}
+
+#baby-block-fg .baby-btn {
+    display: inline-block;
+    box-sizing: border-box;
+    min-width: 240px;
+    padding: 9px 40px;
+    border-radius: 5px;
+    background-color: #4ba83b;
+    color: #fff;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+#baby-block-fg .baby-btn:hover {
+    color: #fff;
+    opacity: .85;
+    text-decoration: none;
+}

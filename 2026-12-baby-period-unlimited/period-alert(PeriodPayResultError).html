@@ -564,7 +564,7 @@ $i('tabs').addEventListener('click',function(e){var b=e.target.closest('[data-t]
 ['ty','hs','d1','d2'].forEach(function(i){$i(i).addEventListener('change',render)});
 $i('f').addEventListener('submit',render);$i('clr').addEventListener('click',function(){clearF();render()});
 clearF();var q=new URLSearchParams(location.search);if(q.get('t'))$i('ty').value=q.get('t');
-BP.panel(null,render);VIEW.on(function(){fillTypes();render()});render();
+BP.panel(null,render,{btn:'再試一次'});VIEW.on(function(){fillTypes();render()});render();
 
 </script>
 </body>

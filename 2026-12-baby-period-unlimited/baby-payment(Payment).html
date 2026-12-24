@@ -4,11 +4,11 @@
 <!--
   DemoShares 交接對照 | 等家贊助頁：無限期選項
   改的是既有介面：等家贊助頁（前台）  route /Baby/Payment?PreSchoolId=&yearMonth=
-  這次要動的檔（改既有 3 支 ／ 新建 0 項）：
-    [改既有] fruit_web HuashanCRM/Views/Baby/Payment.cshtml                 期數欄位上方加「捐贈方式」二選一（demo 的 .ptype 那塊）
+  這次要動的檔（改既有 4 支 ／ 新建 0 項）：
+    [改既有] fruit_web HuashanCRM/Views/Baby/Payment.cshtml                 付款方式選項改樣式（.paylist）、期數欄位上方加「捐贈方式」二選一（.ptype）
     [改既有] fruit_web HuashanCRM/Controllers/BabyController.cs             Payment(POST)、Complete：收無限期旗標，後端換成總期數
     [改既有] fruit_web GreenBox.Infrastructure/Constants/BabyConstant.cs    PeriodDonation 加 UnlimitedPeriod、IsUnlimited
-    [只參考] fruit_web HuashanCRM/Scripts/Baby/Payment.js                   付款方式切換沿用
+    [改既有] fruit_web HuashanCRM/Scripts/Baby/Payment.js                   changepay：選中改用 class（.on），不直接寫背景色
     [只參考] fruit_web HuashanCRM/Views/Shared/BabyLayoutOpt.cshtml         頁首頁尾沿用
   頁面底稿：home4baby.org.tw/Baby/Payment 未登入版（2026-12-23）。對外文字是草稿，等家確認後才定
 -->
@@ -390,7 +390,7 @@
 
 
 
-<link href="https://home4baby.org.tw/Content/Web/OrdersIndex.css" rel="stylesheet">
+<link href="assets/baby/OrdersIndex.css" rel="stylesheet">
 
 
 <link rel="stylesheet" type="text/css" href="https://home4baby.org.tw/Scripts/fancybox/jquery.fancybox.css?v=2.1.5" media="screen" />
@@ -643,6 +643,16 @@
 
 
 <style>
+/* 現況：選中是整格橘色 */
+body.is-now .pay.on{background-color:orange}
+/* 修改後：付款方式。每格等寬，2 個或 3 個都會排滿，不依賴原本的 30% 寬度與手機版 100% 寬度 */
+body.is-new .paylist{display:flex;gap:8px;margin-bottom:16px}
+body.is-new .paylist .pay{flex:1 1 0;width:auto;min-width:0;height:48px;margin:0!important;position:static;padding:0 4px;display:flex;align-items:center;justify-content:center;border:1px solid #ccc;border-radius:4px;background:#fff;box-shadow:none;color:#333;font-family:inherit;font-size:16px;white-space:nowrap;cursor:pointer}
+body.is-new .pay:hover{border-color:#f0ad4e;background:#fff8ec}
+body.is-new .pay.on{border-color:#f0ad4e;background:#f0ad4e;color:#1a1a1a;font-weight:bold}
+body.is-new .pay:focus-visible{outline:2px solid #c77d0a;outline-offset:2px}
+body.is-new .pay[hidden],body.is-now .pay[hidden]{display:none}
+.nw{white-space:nowrap}.ptype-opt input{flex:none;accent-color:#c77d0a}.ptype-opt:hover{border-color:#f0ad4e}
 /* 新增：捐贈方式二選一，框線與強調色沿用同頁期數欄位的 #f0ad4e / #c77d0a / #fff8ec */
 .ptype{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .ptype-opt{display:flex;align-items:flex-start;gap:8px;margin:0;padding:12px;border:1px solid #ddd;border-radius:4px;cursor:pointer;font-weight:normal;background:#fff}
@@ -800,23 +810,26 @@
                             <div class="title2">付款方式</div>
                         </div>
                         <div class="panel-body info" style="min-height: 220px;">
-                            <div class="pay" id="credit" onclick="changepay('信用卡');">
+                            <!-- 既有區塊：付款方式。本次加外層 .paylist 並改樣式；有開放定期捐贈是 3 個，沒開放是 2 個 -->
+                            <div class="paylist" role="radiogroup" aria-label="付款方式">
+                            <div class="pay" id="credit" role="radio" tabindex="0" onclick="changepay('信用卡');">
                                 線上刷卡
                             </div>
 
-                            <div class="pay" id="atm" onclick="changepay('ATM轉帳');">
+                            <div class="pay" id="atm" role="radio" tabindex="0" onclick="changepay('ATM轉帳');">
                                 ATM轉帳
                             </div>
 
-                                <div class="pay" id="creditperiod" onclick="changepay('定期定額');">
+                                <div class="pay" id="creditperiod" role="radio" tabindex="0" onclick="changepay('定期定額');">
                                     定期捐贈
                                 </div>
-                                <br />
+                            </div>
+                                <br class="only-now" />
                             <div class="form-group period-frame">
                                 <!-- 新增：本次需求。先選捐贈方式，選「自己決定期數」才出現原本的期數欄位 -->
                                 <div class="ptype only-new" id="ptype" role="radiogroup" aria-label="捐贈方式">
                                     <label class="ptype-opt"><input type="radio" name="periodType" value="fixed" checked>
-                                        <span><b>自己決定期數</b><small>扣滿期數就結束，6～84 期</small></span></label>
+                                        <span><b>自己決定期數</b><small>扣滿期數就結束，<span class="nw">6～84 期</span></small></span></label>
                                     <label class="ptype-opt" id="ptypeUnlimited" data-copy="1"><input type="radio" name="periodType" value="unlimited">
                                         <span><b>每月持續捐款</b><small>直到您通知我們停止</small></span></label>
                                 </div>
@@ -1399,6 +1412,7 @@
 @media(max-width:991px){.devp{bottom:72px}}
 </style>
 <details class="devp" open><summary>情境切換（僅供預覽）</summary><div class="in">
+<div class="k">付款選項</div><button type="button" data-n="3">3 個</button><button type="button" data-n="2">2 個，沒開放定期捐贈</button>
 <div class="only-new"><div class="k">捐贈方式</div><button type="button" data-d="unlimited">選無限期</button><button type="button" data-d="fixed">自己決定期數</button></div>
 <div class="k"><a href="index.html">回 demo 入口</a></div></div></details>
 <!-- 現況／修改後切換，僅供預覽。only-now 是正式站現在的樣子，only-new 是這次要做的 -->
@@ -1414,8 +1428,8 @@ function resetInvalidClsAndErrorMessage(i,e){$('#'+i).removeClass('invalid');$('
 /* 既有：付款方式切換，來自 Scripts/Baby/Payment.js */
 function changepay(t){
   $('input[name=paytype]').val(t);
-  $('.pay').css('backgroundColor','white');
-  $({'信用卡':'#credit','ATM轉帳':'#atm','定期定額':'#creditperiod'}[t]).css('backgroundColor','orange');
+  $('.pay').removeClass('on').attr('aria-checked','false');
+  $({'信用卡':'#credit','ATM轉帳':'#atm','定期定額':'#creditperiod'}[t]).addClass('on').attr('aria-checked','true');
   var p=t==='定期定額';
   $('.period-frame,#period-mention-words').toggle(p);
   if(p){$('#period').val($('#period').data('default'));onPeriodInput()}
@@ -1464,7 +1478,11 @@ $(function(){
   $('input[name=periodType]').on('change',function(){setPeriodType(this.value)});
   function mark(){var v=$('input[name=periodType]:checked').val();$('.devp [data-d]').each(function(){$(this).toggleClass('on',$(this).data('d')===v)})}
   $('input[name=periodType]').on('change',mark);
-  $('.devp [data-d]').on('click',function(){changepay('定期定額');setPeriodType($(this).data('d'));mark();document.getElementById('creditperiod').scrollIntoView({block:'center'})});
+  function setCount(n){$('#creditperiod').prop('hidden',n===2);$('.devp [data-n]').each(function(){$(this).toggleClass('on',$(this).data('n')===n)})}
+  $('.devp [data-n]').on('click',function(){var n=$(this).data('n');setCount(n);changepay(n===2?'信用卡':'定期定額')});
+  $('.pay').on('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();this.click()}});
+  setCount(3);
+  $('.devp [data-d]').on('click',function(){setCount(3);changepay('定期定額');setPeriodType($(this).data('d'));mark();document.getElementById('creditperiod').scrollIntoView({block:'center'})});
   /* 切換現況／修改後：已填的資料留著，只換捐贈方式這一塊 */
   VIEW.on(function(){unlimitedOpen=!VIEW.now;setPeriodType('fixed');onPeriodInput();mark()});
   changepay('定期定額');setPeriodType('fixed');mark();

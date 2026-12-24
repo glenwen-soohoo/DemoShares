@@ -1,0 +1,43 @@
+﻿/*分頁*/
+.page {
+    margin-top: 15px;
+    margin-left: 30%;
+}
+
+    .page div {
+        position: relative;
+        float: left;
+        padding: 6px 12px;
+        margin-left: -1px;
+        line-height: 1.42857143;
+        color: #337ab7;
+        text-decoration: none;
+        background-color: #fff;
+        border: 1px solid #ccc;
+    }
+
+    .page .current {
+    background-color: #337ab7;
+    color: #fff;
+    }
+
+    .page a, .page a:active {
+        text-decoration: none;
+        color: black;
+    }
+
+    .page div:hover {
+        background-color: #eee;
+    }
+
+    .page .display {
+        background-color: transparent;
+        margin-left: 10px !important;
+        margin-right: 20px !important;
+        border: none 0px !important;
+        width: auto !important;
+    }
+
+#show_number {
+    width: 50px;
+}

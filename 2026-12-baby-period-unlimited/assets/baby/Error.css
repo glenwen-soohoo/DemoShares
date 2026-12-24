@@ -1,0 +1,84 @@
+﻿.error_area {
+    padding:20px;
+    margin:50px auto;
+    text-align: center;
+    background-color: beige;
+    width: 90%;
+    /*box-shadow: 4px 4px rgba(20%,20%,40%,0.5);
+    border-width: 1px;
+    border-color: green;*/
+    border-style: solid;
+}
+
+    .error_area .error_content img {
+        width: 26%;
+        margin-top: 16px;
+        margin-bottom: 41px;
+    }
+
+
+@media only screen and (max-width: 1400px) and (min-width: 768px) {
+    .error_area .error_container {
+        vertical-align: middle;
+        margin-left: 1%;
+        margin-top: 120px;
+        display: inline-block;
+        height: 200px;
+    }
+
+    .error_area .error_content span {
+        font-weight: bold;
+        font-size: 38px;
+    }
+
+    .error_area .error_content img {
+        width: 26%;
+        margin-bottom: 34px;
+    }
+}
+
+@media only screen and (max-width: 767px) and (min-width: 468px) {
+         
+    
+ 
+            .error_area .error_container {
+                vertical-align: middle;
+                margin-left: 1%;
+                margin-top: 50px;
+                height: 200px;
+            }
+
+            .error_area .error_content span {
+                font-weight: bold;
+                font-size: 40px;
+            }
+
+    .error_area .error_content img {
+        width: 50%;
+        margin-top: 16px;
+        margin-bottom: 34px;
+    }
+
+}
+@media only screen and (max-width: 467px) {
+    .error_area {
+        width: 100%;
+    }
+      .error_area .error_content span{
+        font-weight:bold;
+        font-size:24px;
+    }
+
+       .error_area .error_container {
+        vertical-align: middle;
+    }
+        .error_area .error_content img {
+            width: 66%;
+            margin-top: 16px;
+            margin-bottom: 34px;
+        }
+
+}
+
+    
+   

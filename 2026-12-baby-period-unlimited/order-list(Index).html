@@ -10,7 +10,7 @@
     [改既有] fruit_web HuashanCRM/Areas/GoX/Controllers/OrdersController.cs          DeleteOrder、CancelMainOrder、BatchCancelOrders、UpdateIspay
     [改既有] fruit_web HuashanCRM/Areas/GoX/Models/OrdersModel.cs                    DeleteOrderInTransaction：等家定期定額沒有明說只退這一期就擋（主防線）
     [改既有] fruit_web HuashanCRM/Services/OrderUnit/OrderCancelService.cs           BatchCancel：定期定額列為失敗，其他照常取消
-  列表只留跟取消有關的篩選與欄位，其他篩選條件沒有改，這裡省略
+  篩選條件只留跟取消有關的，其他沒有改，這裡省略；訂單表格的欄位與格子內容照 Index.cshtml
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -25,16 +25,18 @@
 <link rel="stylesheet" href="assets/gox/style-responsive.css">
 <link rel="stylesheet" href="assets/gox/rwd-fix.css">
 <link rel="stylesheet" href="assets/gox/Content.css">
+<link rel="stylesheet" href="assets/gox/NewsIndex.css">
+<link rel="stylesheet" href="assets/gox/Page.css">
 <style>
-/* 既有：訂單列表的篩選與表格，照 Index.cshtml */
+/* 篩選區只留用得到的，樣式從簡 */
+.ol-note{padding:8px 12px;border:1px dashed #999;border-radius:4px;background:#fff;color:#555;font-size:14px;line-height:1.6}
 .ol-search{padding:12px 0;line-height:2.4}.ol-search label{font-weight:normal;margin-right:12px}
 .ol-search input[type=text]{width:280px;height:32px;border:1px solid #ccc;border-radius:4px;padding:0 8px}
 .search_button{border:0;border-radius:4px;color:#fff;padding:4px 16px;background:#1fb5ad}
-#ol td{vertical-align:top;font-size:14px;color:#333}#ol th{color:#333}
-#ol .box{border:1px solid;margin:0 0 4px;text-align:center}#ol .no-row td{text-align:center;padding:32px;color:#999}
-#ol a{color:#0066cc}.ol-scroll{overflow-x:auto}#ol{min-width:1000px}
-#ol .resume{margin:4px 0}#ol .pay-sel,#ol .pay-date,#ol .pay-btn{margin-top:4px}#ol .pay-date{width:136px}
-#ol .del{background:none;border:0;padding:0;cursor:pointer}#ol .gone{color:#D21F37}
+/* 訂單表格：照 Index.cshtml 與 NewsIndex.css，畫面太窄時左右捲動 */
+.ol-scroll{overflow-x:auto}#ol{min-width:1200px;margin-top:20px}.showdata th{text-align:center}#ol .no-row td{padding:32px;color:#999}
+.invoice_btn{display:inline-flex;background-color:#e84545;font-weight:bold;font-size:18px;text-shadow:0 -1px 1px #222;padding:4px 16px;margin:7px 15px;border-radius:5px;color:#fff}
+.invoice_btn input{border:0;background-color:#e84545}
 </style>
 <link rel="stylesheet" href="assets/period.css">
 </head>
@@ -472,6 +474,8 @@
     </aside>
         
 <section id="main-content"><section class="wrapper">
+<!-- 僅供預覽的標註，不是要開發的內容 -->
+<div class="ol-note">demo 標註：這一區的搜尋條件和按鈕有簡化，只留示範會用到的。正式站原有的搜尋、匯出、列印都會保留，這次不改。</div>
 <form class="ol-search" id="f" onsubmit="return false">
     <label for="kw">關鍵字</label><input type="text" id="kw" placeholder="訂單編號／姓名／手機">
     <span style="margin-left:16px">訂單交易：</span>
@@ -481,9 +485,12 @@
     <input type="button" class="search_button" id="batch" value="批量取消訂單" style="background-color:rgb(157,167,74)">
 </form>
 <!-- 既有區塊：來自 Orders/Index.cshtml 的列表 -->
-<div class="ol-scroll"><table class="table table-striped" id="ol"><thead><tr style="background-color:#D7F4DA;">
-    <th><label><input type="checkbox" id="all"> 全選</label></th><th>訂單編號</th><th>收件人</th><th>訂單商品</th><th>出貨日期</th><th>物流狀態</th><th>金流狀態</th><th>總額</th><th>建立時間</th><th>編輯</th><th>取消</th>
+<div class="showdata"><div class="ol-scroll"><table class="table table-striped" id="ol"><thead><tr style="background-color:#D7F4DA;">
+    <th class="check"><label><input type="checkbox" id="all">全選</label></th><th class="item1">訂單編號</th><th class="item2">收件人</th><th class="item3">訂單商品</th><th class="item8">出貨日期</th><th class="item10">物流狀態</th><th class="item10">金流狀態</th><th class="item07">總額</th><th class="item9">建立時間</th><th class="item10">編輯</th><th class="item10">取消</th>
 </tr></thead><tbody id="rows"></tbody></table></div>
+<div class="del_chk"><div class="page"><div class="first">|&lt;</div><div class="back">&lt;&lt;</div><div class="number current">1</div><div class="next">&gt;&gt;</div><div class="last">&gt;|</div><div class="display"><label>總數:<span id="total"></span></label></div></div></div><div style="clear:both"></div>
+<div class="invoice_btn"><i class="glyphicon glyphicon-warning-sign"></i><input type="button" value="開立發票"></div><div class="invoice_btn"><i class="glyphicon glyphicon-warning-sign"></i><input type="button" value="作廢發票"></div><div class="invoice_btn"><i class="glyphicon glyphicon-warning-sign"></i><input type="button" value="重開發票"></div><div class="invoice_btn"><i class="glyphicon glyphicon-warning-sign"></i><input type="button" value="標記不開立發票"></div><div class="invoice_btn"><i class="glyphicon glyphicon-warning-sign"></i><input type="button" value="合併訂單"></div>
+</div>
 </section></section>
 </section>
 <!-- 現況／修改後切換，僅供預覽。only-now 是正式站現在的樣子，only-new 是這次要做的 -->
@@ -499,10 +506,11 @@ document.querySelector('.sidebar-toggle-box').addEventListener('click',function(
 <script>
 
 var $i=function(i){return document.getElementById(i)},checked={};
+var redraw=function(){}; /* 訂單有變動時，情境面板的提示跟著更新（僅供預覽） */
 /* 一般訂單，用來對照：不是定期定額的取消方式沒有改 */
-var single={no:'270818200021',name:'王美惠',mobile:'0912000121',item:'一般捐款',amount:1000,date:'2027/08/18 11:20',gone:false,paid:true};
-/* 既有：付款狀態下拉，改了才出現付款時間與「修改」。修改後只剩一般訂單可以這樣改 */
-function paySelect(id,paid){return '<select class="pay-sel" data-id="'+id+'" data-old="'+(paid?2:1)+'" aria-label="付款狀態"><option value="1"'+(paid?'':' selected')+'>未付款</option><option value="2"'+(paid?' selected':'')+'>已付款</option></select><input type="date" class="pay-date" aria-label="付款時間" hidden><input type="button" class="pay-btn" value="修改" hidden>'}
+var single={no:'270818200021',name:'王美惠',mobile:'0912000121',item:'一般捐款',amount:1198,date:'2027/08/18 11:20',gone:false,paid:true};
+/* 既有：付款狀態下拉，改了才出現「修改」。修改後只剩一般訂單可以這樣改 */
+function paySelect(id,paid){return '<select class="ispayselect" style="margin-top:2px" data-id="'+id+'" aria-label="付款狀態"><option value="1"'+(paid?'':' selected')+'>未付款</option><option value="2"'+(paid?' selected':'')+'>已付款</option></select><input type="button" class="pay-btn" style="display:none;margin-top:5px" value="修改">'}
 function key(r){return r.x.no+'-'+r.n}
 function created(x,n){return x.mode===1||n<=2?x.start:(BP.per(x,n-1)||{}).payTime||x.start}
 function rows(){
@@ -511,29 +519,50 @@ function rows(){
   if((ok==='1')===single.paid)out.push({x:single,p:null,n:0,date:single.date});
   return out.filter(function(r){return !kw||(r.x.no+r.x.name+r.x.mobile).indexOf(kw)>=0}).sort(function(a,b){return a.date<b.date?1:-1}).slice(0,20);
 }
-function render(){
-  $i('rows').innerHTML=rows().map(function(r){var x=r.x,p=r.p,gone=p?(p.st==='refund'||p.st==='cancel'):x.gone,paid=p?(p.st==='paid'||p.st==='refund'):single.paid,per=!!p,resume=gone&&(!per||VIEW.now||(p.st==='refund'&&!x.stop));
-    return '<tr><td><input type="checkbox" class="ck" value="'+key(r)+'" aria-label="選取 '+x.no+'"'+(checked[key(r)]?' checked':'')+'></td>'+
-    '<td><div class="box" style="color:green">綠界</div>訂單編號<br>'+x.no+(per&&VIEW.now?'<br><span style="color:red">'+r.n+'</span>/'+x.total+' 週':per?'<br><span style="color:red">'+(x.total===BP.UNLIMITED?BP.periodText(x,r.n):r.n)+'</span>'+(x.total===BP.UNLIMITED?'':'／'+x.total+' 期'):'')+(gone?'<br><span class="gone">(已取消)</span>':'')+(per&&x.stop?'<br><span class="gone">('+(x.stop===1?'等綠界停止':'已停扣')+')</span>':'')+(resume?'<br><button type="button" class="resume" data-resume="'+x.no+'|'+r.n+'">恢復訂單</button>':'')+'</td>'+
-    '<td>'+x.name+'<br>(等家寶寶)</td><td>'+x.item+'<br>數量：1<br>單價：'+x.amount+'</td><td>'+BP.day(p?p.date:x.date)+'</td><td>'+(gone?'已取消':'處理中')+'</td>'+
-    '<td>'+(per?'定期定額':'信用卡')+'<br>'+(!per||VIEW.now?paySelect(x.no+'|'+r.n,paid)+(paid?'<br>'+BP.day(p?p.payTime:x.date):''):paid?'<span style="color:green">已付款</span><br>'+BP.day(p?p.payTime:x.date):'<span style="color:red">未付款</span>'+(!gone&&BP.going(x)?'<br><button type="button" class="bpu-link" data-pay="'+x.no+'|'+r.n+'">補第 '+r.n+' 期付款</button>':''))+'</td>'+
-    '<td>'+x.amount+'</td><td>'+(p?created(x,r.n):x.date)+'</td><td>'+(per?'<a href="order-stop(Edit).html?no='+x.no+'&n='+r.n+'">編輯</a>':'編輯')+'</td>'+
-    '<td>'+(gone?'':'<button type="button" class="del" data-del="'+x.no+'|'+r.n+'" aria-label="取消 '+x.no+'"><img src="https://fruitbox.blob.core.windows.net/images/Shared/delete30.png" alt="取消"></button>')+'</td></tr>'}).join('')||'<tr class="no-row"><td colspan="11">沒有符合條件的訂單</td></tr>';
+/* 收據流水號：民國年月日＋當天第幾張（假號碼） */
+function serial(r,t){var d=t.slice(0,10).split('/');return (d[0]-1911)+d[1]+d[2]+('0000'+((+r.x.no.slice(-3))*7+r.n)).slice(-5)}
+var PIC='https://fruitbox.blob.core.windows.net/images/Shared/',HR='<hr style="margin-top:10px;margin-bottom:10px;border-top:1px dashed #006400;">';
+/* 一列訂單，每一格的內容與順序照 Index.cshtml；標「修改後」的才是這次要改的 */
+function row(r){
+  var x=r.x,p=r.p,per=!!p,gone=p?(p.st==='refund'||p.st==='cancel'):x.gone,paid=p?(p.st==='paid'||p.st==='refund'):x.paid,id=x.no+'|'+r.n,
+    resume=gone&&(!per||VIEW.now||(p.st==='refund'&&!x.stop)),qty=x.amount/599,made=p?created(x,r.n):x.date;
+  var c1='<div style="border:1px solid;color:red;margin:0 0 4px 0px;">未知</div><span>訂單編號</span> '+x.no+'<br>'+
+    (paid?'<a href="javascript:void(0)" style="color:#1e9b09;font-size:16px;border:1px solid;padding:6% 3%;float:right;margin:7% 0% 0% 0%;"><div>捐款收據流水號</div><div style="font-weight:bold">'+serial(r,p?p.payTime:x.date)+'</div></a>':'')+
+    '<span style="color:#f34444">(不開立發票)</span>'+(gone?'<br><span style="color:#D21F37;">(已取消)</span>':'')+
+    /* 修改後：期數文字、停扣狀態 */
+    (per?'<br><span>'+(VIEW.now?'<span style="color:red;">'+r.n+'</span>/'+x.total+' 週':BP.periodText(x,r.n))+'</span>'+(x.stop?'<br><span style="color:#D21F37;">('+(x.stop===1?'等綠界停止':'已停扣')+')</span>':'')+'<br><button type="button" style="margin:2px 0px">加購</button>':'')+
+    (resume?'<button type="button" data-resume="'+id+'" style="margin:2px 0px">恢復訂單</button>':'');
+  var c3='<span>水果箱(個人號)<br><span>規格：</span><span>1 箱</span><br><span>數量：</span><span>'+qty+'</span><br>單價／定價小計： <span>599 / '+x.amount+'</span><br></span><hr style="margin-top:10px;margin-bottom:10px;border-top:1px solid #006400;"><span style="font-weight:bold;">商品總額：'+x.amount+'</span>';
+  var c4='<span style="font-weight:bolder">'+BP.day(p?p.date:x.date)+'</span> <a href="javascript:void(0)"><img src="'+PIC+'edit45.png" alt="修改出貨日期" style="float:left;margin-top:8px;"></a>'+
+    (gone?'':'<button type="button" style="float:right;margin-top:2px">暫停</button>'+(per?'<button type="button" style="float:right;margin-top:2px">暫不出貨</button>':''));
+  var c5='<div>&emsp;</div>'+(gone?'<span>處理中</span>':'<select class="ostates" style="margin-top:2px;" aria-label="物流狀態"><option>處理中</option><option>已出貨</option><option>已送達</option></select>');
+  /* 修改後：定期定額的付款狀態只能看，未付款的多一顆補付款 */
+  var c6='<span>'+(per?'定期定額':'信用卡')+'</span><br>'+(!per||VIEW.now?paySelect(id,paid):'<span>'+(paid?'已付款':'未付款')+'</span>'+(!paid&&!gone&&!x.stop?'<br><button type="button" class="bpu-pay" data-pay="'+id+'">補第 '+r.n+' 期付款</button>':''))+
+    '<br><br><div>發票號碼:<br>不開立發票('+x.item+')</div>'+HR;
+  var c9='出貨備註：<br><span></span>'+HR+'倉庫備註：<br><span>等家寶寶一般、捐贈單位：'+(x.item==='安心蔬果'?'不分育幼院':x.item)+(per?'、定期定額捐贈期數:'+r.n:'')+'</span>'+HR+'客服備註：<br><span></span>'+HR+made+':'+('0'+(+x.no.slice(-2)*7+(per&&x.mode===1?0:r.n*11))%60).slice(-2)+
+    '<div>(前台) (不指定) <a href="javascript:void(0)"><img src="'+PIC+'edit45.png" alt="修改備註" style="float:right;margin:3px auto 8px 8px;"></a></div>';
+  return '<tr><td class="check"><label><input type="checkbox" class="ck" value="'+key(r)+'" aria-label="選取 '+x.no+'"'+(checked[key(r)]?' checked':'')+'></label></td>'+
+    '<td class="item1">'+c1+'</td><td class="item2" style="text-align:left!important;padding-left:10px;padding-right:10px;"><span>'+x.name+'</span><br><span>(等家寶寶)</span><br><br><br></td><td class="item3">'+c3+'</td><td class="item8" style="text-align:left!important;">'+c4+'</td><td class="item10">'+c5+'</td><td class="item10">'+c6+'</td>'+
+    '<td class="item07"><span>'+BP.money(x.amount).slice(1)+'</span><br></td><td class="item9" style="text-align:left;">'+c9+'</td>'+
+    '<td class="item10"><a href="'+(per?'order-stop(Edit).html?no='+x.no+'&n='+r.n:'javascript:void(0)')+'">編輯</a></td>'+
+    '<td class="item10">'+(gone?'':'<img src="'+PIC+'delete30.png" alt="取消 '+x.no+'" role="button" tabindex="0" data-del="'+id+'" style="cursor:pointer">')+'</td></tr>';
 }
+function render(){var l=rows();$i('total').textContent=l.length;$i('rows').innerHTML=l.map(row).join('')||'<tr class="no-row"><td colspan="11">沒有符合條件的訂單</td></tr>';redraw()}
 /* 既有的取消視窗。現況的定期定額也是這一個，只會取消被點的那一張 */
 function cancelOld(no,n){BP.dialog({title:'刪除副單或單一主單',body:'<div class="row">確認取消此筆訂單</div>',buttons:[{t:'否'},{t:'是',main:true,fn:function(){if(n)BP.nowCancel(no,n);else single.gone=true;render();BP.dialog({title:'刪除成功!',body:''})}}]})}
-$i('rows').addEventListener('change',function(e){if(e.target.className!=='pay-sel')return;var c=e.target.parentNode,ch=e.target.value!==e.target.dataset.old;c.querySelector('.pay-btn').hidden=!ch;c.querySelector('.pay-date').hidden=!(ch&&e.target.value==='2')});
+$i('rows').addEventListener('change',function(e){if(e.target.className==='ispayselect')e.target.nextElementSibling.style.display=''});
 $i('rows').addEventListener('click',function(e){
   var r=e.target.closest('[data-resume]'),a;
   if(r){a=r.dataset.resume.split('|');if(a[1]==='0')single.gone=false;else BP.resume(a[0],+a[1]);render();return BP.dialog({title:'訂單恢復成功',body:'<div class="row">訂單已恢復為正物流</div>',buttons:[{t:'確認',main:true}]})}
   if(e.target.className!=='pay-btn')return;
-  var c=e.target.parentNode,s=c.querySelector('select'),paid=s.value==='2',d=c.querySelector('.pay-date').value;a=s.dataset.id.split('|');
-  if(a[1]==='0'){single.paid=paid;if(paid&&d)single.date=d.replace(/-/g,'/')}else BP.nowSetPaid(a[0],+a[1],paid,d);
+  var c=e.target.parentNode,s=c.querySelector('select'),paid=s.value==='2';a=s.dataset.id.split('|');
+  if(a[1]==='0')single.paid=paid;else BP.nowSetPaid(a[0],+a[1],paid,'');
   render();BP.dialog({title:'更新成功！',body:''});
 });
 $i('rows').addEventListener('click',function(e){var b=e.target.closest('[data-del],[data-pay]');if(b){var a=(b.dataset.del||b.dataset.pay).split('|');
   if(b.dataset.pay)BP.askMarkPaid(a[0],+a[1],render);else if(a[1]==='0'||VIEW.now)cancelOld(a[0],+a[1]);else BP.askCancel(a[0],+a[1],render)}});
 $i('rows').addEventListener('change',function(e){if(e.target.className==='ck')checked[e.target.value]=e.target.checked});
+$i('rows').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.dataset.del)e.target.click()});
 $i('all').addEventListener('change',function(){var v=this.checked;document.querySelectorAll('.ck').forEach(function(c){c.checked=v;checked[c.value]=v})});
 $i('batch').addEventListener('click',function(){
   var sel=[].filter.call(document.querySelectorAll('.ck'),function(c){return c.checked}).map(function(c){return c.value});
@@ -549,11 +578,32 @@ $i('batch').addEventListener('click',function(){
     if(!bad.length)return say('取消完成','成功取消 '+ok+' 筆');
     say('部分取消失敗','成功 '+ok+' 筆，失敗 '+bad.length+' 筆：<br>'+bad.map(function(a){return a[0]+'：第 '+a[1]+' 期，定期定額請逐筆取消'}).join('<br>'));
   }}]})});
-$i('f').addEventListener('submit',render);document.querySelectorAll('[name=ok]').forEach(function(r){r.addEventListener('change',render)});
+function search(){render()}
+$i('f').addEventListener('submit',search);document.querySelectorAll('[name=ok]').forEach(function(r){r.addEventListener('change',search)});
 $i('kw').value=new URLSearchParams(location.search).get('kw')||'';
 render();
-function go(kw,t){return '<button type="button" data-go="?kw='+kw+'">'+t+'</button>'}
-BP.panel(function(){return '<div class="k">看哪一筆</div>'+(VIEW.now?go('270310100001','進行中')+go('270408100006','取消了一期')+go('270212100005','取消後又扣到'):go('270310100001','無限期')+go('270505100002','有期數')+go('270212100005','已停扣'))+go('0912000110','同手機兩筆')+go('','全部')},function(){single.gone=false;single.paid=true;checked={};$i('all').checked=false;render()});
+/* 情境：[關鍵字, 成功1／失敗2, 名稱, 這筆是什麼, 接著可以試什麼] */
+var CASES={
+  now:[['','1','全部訂單','','定期定額跟一般訂單混在一起，都能直接改付款狀態、直接取消。'],
+    ['270310100001','1','定期定額','24 期，已扣 5 期','按最右邊的紅色叉叉，只會取消那一張，綠界下個月照扣。'],
+    ['270408100006','1','取消過一期','','只有第 5 期寫已取消，看不出這筆還在扣。'],
+    ['270212100005','1','取消後又扣到','','第 6 期取消了，第 7 期照樣扣款入帳。'],
+    ['0912000110','1','同一人有兩筆','','用手機搜尋，會同時看到兩筆贊助。']],
+  new:[['','1','全部訂單','','勾選幾張再按「批量取消訂單」，定期定額會請你逐筆取消。'],
+    ['270310100001','1','無限期','還在扣款','按最右邊的紅色叉叉，選「只退這一期」或「整筆停扣」。'],
+    ['270505100002','1','有期數','共 12 期，還在扣款','按最右邊的紅色叉叉，跟無限期的取消方式一樣。'],
+    ['0912000110','1','同一人有兩筆','','取消其中一筆，視窗會提醒他還有另一筆。'],
+    ['270518100007','2','綠界扣了，系統沒收到','第 3 期漏入帳','按「補第 3 期付款」，填綠界看到的扣款日期。'],
+    ['270212100005','1','已經停扣','','不能恢復扣款，只能退已經扣到的某一期。'],
+    ['270818200021','1','一般訂單','對照用','付款狀態一樣可以直接改，取消也跟現在一樣。']]};
+function cases(){return CASES[VIEW.now?'now':'new']}
+function current(){var ok=document.querySelector('[name=ok]:checked').value,kw=$i('kw').value.trim();return cases().findIndex(function(c){return c[0]===kw&&c[1]===ok})}
+function hint(c){var x=BP.don(c[0]);return !VIEW.now&&x&&c[3].indexOf('還在扣款')>=0&&x.stop?'這筆剛才已經停扣了。按最下面的「全部還原」可以重來。':c[4]}
+redraw=BP.panel(function(){var k=current();return '<div class="k">看哪一種訂單</div>'+cases().map(function(c,i){return BP.opt('data-pick="'+i+'"',i===k,c[2],c[3])}).join('')+(k>=0?'<div class="msg" role="status">試試看：'+hint(cases()[k])+'</div>':'')},
+  function(back){if(back){single.gone=false;single.paid=true;checked={};$i('all').checked=false}render()},
+  {ecpay:function(){return [-1,1,2,3].indexOf(current())>=0},pick:function(i){var c=cases()[i];$i('kw').value=c[0];document.querySelector('[name=ok][value="'+c[1]+'"]').checked=true;checked={};$i('all').checked=false;render();scrollTo(0,0)}});
+/* 切換現況／修改後時，另一邊沒有的情境就回到全部訂單 */
+VIEW.on(function(){if(current()<0){$i('kw').value='';document.querySelector('[name=ok][value="1"]').checked=true;search()}});
 
 </script>
 </body>
