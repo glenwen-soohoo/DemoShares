@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 等家定期定額無限期：流程說明
+  全新頁面：正式站無對應（新建）。只給內部看，不會上正式站，工程不需照抄。
+  這次要動的檔：無，本頁是說明，各畫面的對照寫在各頁檔頭。
+  規則出處：修改後看 B2_工程規劃.md、B2_核心機制.md；現況看 fruit_web origin/master f5fc95651
+-->
+<meta charset="utf-8">
+<title>等家定期定額無限期｜流程說明 (demo)</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;font-size:16px;line-height:1.7;color:#1a1a1a;background:#fafbfb}
+a{color:#2f7d22}
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #e0e4e6}
+nav div{max-width:1080px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+nav a{white-space:nowrap;padding:12px;color:#595757;text-decoration:none;font-size:14px}
+nav a:hover{color:#4ba83b}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 20px 120px}
+h1{font-size:30px;line-height:1.4;margin:0 0 8px;color:#4ba83b}
+section{margin-top:64px}
+h2{font-size:24px;line-height:1.4;margin:0 0 8px}
+h3{font-size:16px;margin:24px 0 8px}
+p{margin:0 0 16px;max-width:760px}
+.see{display:inline-block;margin:16px 16px 0 0;font-weight:500}
+/* 三種角色 */
+.who{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}
+.who div{background:#fff;border:1px solid #e0e4e6;border-radius:4px;padding:16px}
+.who b{display:block}.who div>span{font-size:14px;color:#595757}
+/* 時間軸 */
+.months{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:16px}
+.m{background:#fff;border:1px solid #e0e4e6;border-radius:4px;padding:12px;font-size:14px;display:flex;flex-direction:column;gap:8px}
+.m.bad{border-color:#c9302c}
+.m .d{font-weight:700;font-size:18px}
+.r{font-weight:700}.ok{color:#2e8b2e}.no{color:#c9302c}
+.m dl{margin:0}.m dt{color:#888;font-size:12px}.m dd{margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
+.c{font-size:12px;padding:0 8px;border-radius:2px;background:#4ba83b;color:#fff;border:1px solid #4ba83b}
+.c.w{background:#fff;color:#777;border-style:dashed;border-color:#aaa}
+.key{font-size:13px;color:#595757;margin-top:12px}.key .c{margin-right:4px}.key span+.c{margin-left:16px}
+/* 流程 */
+.flow{display:flex;flex-direction:column;align-items:center;margin-top:16px}
+.b{background:#fff;border:1px solid #aeb6ba;border-radius:4px;padding:12px 16px;text-align:center;width:100%;max-width:440px}
+.b small{display:block;color:#595757;font-size:14px}
+.b.end{background:#eaf6e6;border-color:#4ba83b}.b.warn{background:#fdf1f0;border-color:#c9302c}
+.ar{width:1px;height:24px;background:#888;position:relative}
+.ar::after{content:"";position:absolute;left:-4px;bottom:0;border:4px solid transparent;border-top:8px solid #888;border-bottom:0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:24px;width:100%;margin-top:0;position:relative}
+.split>div{display:flex;flex-direction:column;align-items:center;position:relative}
+.split>div::before{content:"";position:absolute;top:0;height:1px;background:#888}
+.split>div:first-child::before{left:50%;right:-12px}.split>div:last-child::before{right:50%;left:-12px}
+.lab{font-size:14px;font-weight:700;margin:4px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:440px}
+/* 表格 */
+.t{overflow-x:auto;margin-top:16px}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:15px;min-width:680px}
+th,td{border:1px solid #e0e4e6;padding:12px;text-align:left;vertical-align:top}
+th{background:#f3f6f4;font-weight:700;white-space:nowrap}
+td:first-child{font-weight:500}
+.nb{background:#fff;border:1px solid #e0e4e6;border-radius:4px;padding:16px;margin-top:16px;max-width:760px}
+/* 現況與修改後並排，手機改成上下疊 */
+.cmp th:first-child,.cmp td:first-child{width:22%}.cmp th,.cmp td{width:39%}
+.cmp th:last-child,.cmp td:last-child{background:#eaf6e6}
+div.only-now>h2::after,div.only-new>h2::after{content:"現況";display:inline-block;margin-left:12px;padding:0 8px;border-radius:4px;background:#595757;color:#fff;font-size:14px;line-height:24px;vertical-align:middle}
+div.only-new>h2::after{content:"修改後";background:#4ba83b}
+@media(max-width:600px){.cmp table{min-width:0}.cmp thead{display:none}.cmp tr,.cmp td,.cmp td:first-child{display:block;width:100%}.cmp tr{margin-bottom:12px}.cmp td{border-top:0}.cmp td:first-child{border-top:1px solid #e0e4e6;background:#f3f6f4;font-weight:700}.cmp td[data-l]::before{content:attr(data-l);display:block;font-size:13px;font-weight:700;color:#595757}}
+ol.up{margin:16px 0 0;padding-left:24px;max-width:760px}ol.up li{margin-bottom:8px}
+@media(max-width:860px){.months{grid-template-columns:1fr}.m dl{display:grid;grid-template-columns:88px 1fr}.m dd{margin:0 0 4px}.m dt{font-size:13px}.who{grid-template-columns:1fr}}
+@media(max-width:600px){h1{font-size:24px}h2{font-size:20px}section{margin-top:48px}.split{gap:12px}.b{padding:8px;font-size:15px}.b small{font-size:13px}.split>div:first-child::before{right:-6px}.split>div:last-child::before{left:-6px}}
+/* 誰做的 */
+.who{grid-template-columns:repeat(4,1fr)}.who div>span{display:block;margin-top:8px}
+.rl{display:inline-block;font-style:normal;font-size:12px;line-height:20px;padding:0 8px;border-radius:2px;color:#fff;font-weight:500}
+.rl.rg{background:#595757}.rl.rs{background:#2f7d22}.rl.rc{background:#4A6AD3}.rl.rd{background:#FB8600;color:#1a1a1a}
+/* 流程圖 */
+.b{padding:8px 12px 12px;line-height:1.5}.b .rl{display:table;margin:0 0 4px -4px}.b strong{display:block;font-weight:700}
+.ar,.ln{flex:none}.ln{width:1px;height:16px;background:#888}
+.split>div{min-width:0}.split.n3{grid-template-columns:repeat(3,1fr);gap:12px}
+.split>div:not(:first-child):not(:last-child)::before{left:-6px;right:-6px}
+.split.n3>div:first-child::before{right:-6px}.split.n3>div:last-child::before{left:-6px}
+.lab{text-align:center}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.duo>div{background:#f3f4f5;border-radius:4px;padding:16px;min-width:0}.duo>div.n{background:#eef6eb}
+.duo .split{gap:12px}.duo .split.n3{gap:8px}.duo .split.n3 .b{padding:8px;font-size:14px}.duo .split.n3 .b small{font-size:13px}
+.duo .split>div:first-child::before{right:-6px}.duo .split>div:last-child::before{left:-6px}
+.duo .flow{margin-top:8px}
+.tag{display:inline-block;flex:none;align-self:flex-start;padding:0 8px;border-radius:4px;background:#595757;color:#fff;font-size:14px;font-weight:700;line-height:24px}
+.n>.tag{background:#2f7d22}
+/* 橫向流程 */
+.ch{display:flex;align-items:stretch;margin-top:16px;flex:1;min-width:0}
+.ch .b{flex:1;max-width:none;min-width:0;font-size:15px;text-align:left}.ch .b .rl{margin-left:0}
+.har{flex:none;width:24px;height:1px;background:#888;align-self:center;position:relative}
+.har::after{content:"";position:absolute;right:0;top:-4px;border:4px solid transparent;border-left:8px solid #888;border-right:0}
+h4{font-size:16px;margin:0}
+.pair{border:1px solid #e0e4e6;border-radius:4px;background:#fff;margin-top:16px;overflow:hidden}
+.pair h4{padding:12px 16px}.pair>div{display:flex;gap:16px;padding:12px 16px;background:#f3f4f5}.pair>div.n{background:#eef6eb}.pair .tag{width:64px;text-align:center}.pair .ch{margin:0}
+.al{display:grid;grid-template-columns:144px 1fr;gap:16px;align-items:center;margin-top:12px}.al .ch{margin:0}
+.opt .ch{max-width:640px;margin-top:8px}
+.tr{display:grid;grid-template-columns:144px 1fr 24px 240px;gap:16px;align-items:center;margin-top:12px}.tr .chips{margin:0}.tr .c{min-width:28px;text-align:center;font-size:14px;line-height:26px}
+/* 連續失敗 */
+.strip{display:grid;grid-template-columns:repeat(7,1fr);max-width:760px;margin-top:16px}
+.strip div{position:relative;text-align:center;font-size:13px}.strip b{position:relative;z-index:1;display:block;width:32px;line-height:30px;margin:0 auto 4px;border:1px solid #c9302c;border-radius:9999px;background:#fff;color:#c9302c;font-size:15px}
+.strip .x b{background:#c9302c;color:#fff}.strip div+div::before{content:"";position:absolute;top:16px;left:-50%;width:100%;height:1px;background:#c9302c}
+.cp{display:inline-block;margin:4px 4px 0 0;padding:0 8px;border:1px dashed #c77d0a;border-radius:4px;background:#fff8ec;color:#8a5600;font-size:13px;line-height:22px;text-decoration:none;white-space:nowrap}
+small .cp:first-of-type{margin-left:4px}
+nav a{padding:12px 8px}nav div{scrollbar-width:none}
+.note{margin:16px 0 0;font-size:14px;color:#595757}
+.more{margin-top:16px}.more summary{cursor:pointer;color:#2f7d22;font-weight:500}
+/* 月份之間的箭頭 */
+.months{gap:24px}.m{position:relative}.m+.m::before{content:"";position:absolute;left:-25px;top:26px;width:22px;height:1px;background:#888}.m+.m::after{content:"";position:absolute;left:-9px;top:22px;border:4px solid transparent;border-left:8px solid #888;border-right:0}
+@media(max-width:860px){.who{grid-template-columns:1fr 1fr;gap:8px}.duo{grid-template-columns:1fr}
+.m+.m::before{left:50%;top:-24px;width:1px;height:20px}.m+.m::after{left:calc(50% - 4px);top:-9px;border:4px solid transparent;border-top:8px solid #888;border-bottom:0}
+.ch{flex-direction:column}.ch>.har{width:1px;height:20px}.ch>.har::after{left:-4px;right:auto;top:auto;bottom:0;border:4px solid transparent;border-top:8px solid #888;border-bottom:0}
+.pair>div{flex-direction:column;gap:8px}.al{grid-template-columns:1fr;gap:8px;margin-top:24px}
+.tr{grid-template-columns:1fr;gap:8px;margin-top:24px}.tr .har{display:none}}
+@media(max-width:600px){.duo>div{padding:12px 8px}.split.n3,.duo .split.n3{gap:8px}.split.n3 .b{padding:8px 4px;font-size:14px}.split.n3 .b small{font-size:13px}.split.n3 .b .rl{margin:0 auto 4px;padding:0 4px}.lab{font-size:13px}}
+</style>
+</head>
+<body>
+<nav aria-label="本頁段落"><div>
+<a href="#diff">總流程</a><a href="#month">每月扣款</a><a href="#fail">扣款失敗</a><a href="#cancel">取消</a><a href="#stop">整筆停扣</a><a href="#again">停了又扣到</a><a href="#alert">異常訂單</a><a class="only-new" href="#kind">新舊差別</a><a class="only-new" href="#launch">上線與退路</a><a class="only-new" href="#open">還沒定的</a><a href="copy-templates(new).html">文案與信件模板</a><a href="index.html">demo 入口</a>
+</div></nav>
+<div class="wrap">
+<h1>等家定期定額無限期：流程說明</h1>
+<p>圖上每一格左上角標的是誰做的。綠底是順利結束，紅底是要注意的地方。標著 <span class="cp">文案</span> 的，要等家提供或確認文字，點了可以看模板。</p>
+<div class="who">
+  <div><i class="rl rg">綠界</i><span>每個月自己扣款，扣完通知我們</span></div>
+  <div><i class="rl rs">系統</i><span>入帳、開訂單、發通知</span></div>
+  <div><i class="rl rc">客服與等家</i><span>停扣、退款、看異常訂單</span></div>
+  <div><i class="rl rd">捐款者</i><span>贊助、收通知、來電說要停</span></div>
+</div>
+
+<section id="diff">
+<h2>一筆贊助從開始到結束</h2>
+<div class="duo"><div><div class="tag">現況</div><div class="flow"><div class="b "><i class="rl rd">捐款者</i><strong>選 6～84 期，刷卡贊助</strong></div><div class="ar"></div><div class="b "><i class="rl rg">綠界</i><strong>每個月扣款一次</strong></div><div class="ln"></div><div class="split n3"><div><div class="ar s"></div><div class="lab ok">扣到了</div><div class="b "><i class="rl rs">系統</i><strong>入帳</strong><small>發簡訊與信件</small></div><div class="ar"></div><div class="b end"><i class="rl rg">綠界</i><strong>扣滿期數就結束</strong></div></div><div><div class="ar s"></div><div class="lab no">沒扣到</div><div class="b warn"><i class="rl rs">系統</i><strong>寄信給等家</strong><small>捐款者不知道</small></div><div class="ar"></div><div class="b "><i class="rl rc">客服與等家</i><strong>自己聯繫捐款者</strong></div></div><div><div class="ar s"></div><div class="lab ">說要停</div><div class="b "><i class="rl rc">客服與等家</i><strong>人工到綠界停</strong><small>後台沒有停扣功能</small></div><div class="ar"></div><div class="b warn"><i class="rl rg">綠界</i><strong>忘了停就繼續扣</strong></div></div></div></div></div><div class="n"><div class="tag">修改後</div><div class="flow"><div class="b "><i class="rl rd">捐款者</i><strong>選「每月持續捐款」或 6～84 期，刷卡贊助</strong><small><a class="cp" href="copy-templates(new).html#c1">文案 1</a><a class="cp" href="copy-templates(new).html#c2">文案 2</a><a class="cp" href="copy-templates(new).html#c3">文案 3</a><a class="cp" href="copy-templates(new).html#c4">文案 4</a></small></div><div class="ar"></div><div class="b "><i class="rl rg">綠界</i><strong>每個月扣款一次</strong></div><div class="ln"></div><div class="split n3"><div><div class="ar s"></div><div class="lab ok">扣到了</div><div class="b "><i class="rl rs">系統</i><strong>入帳，開下一期</strong><small>發簡訊與信件<a class="cp" href="copy-templates(new).html#c5">文案 5</a><a class="cp" href="copy-templates(new).html#c6">文案 6</a><a class="cp" href="copy-templates(new).html#c7">文案 7</a></small></div><div class="ar"></div><div class="b end"><i class="rl rg">綠界</i><strong>扣到說停為止</strong><small>有期數的扣滿結束</small></div></div><div><div class="ar s"></div><div class="lab no">沒扣到</div><div class="b "><i class="rl rs">系統</i><strong>寄信給捐款者</strong><small>後台也會列出來<a class="cp" href="copy-templates(new).html#c8">文案 8</a></small></div><div class="ar"></div><div class="b "><i class="rl rg">綠界</i><strong>下個月再扣</strong></div></div><div><div class="ar s"></div><div class="lab ">說要停</div><div class="b "><i class="rl rc">客服與等家</i><strong>後台按「整筆停扣」</strong></div><div class="ar"></div><div class="b end"><i class="rl rs">系統</i><strong>通知綠界停</strong></div></div></div></div></div></div><details class="more"><summary>逐項對照表</summary><div class="t cmp"><table>
+<thead><tr><th>狀況</th><th>現況</th><th>修改後</th></tr></thead>
+<tbody>
+<tr><td>可以捐多久</td><td data-l="現況">自己填 6～84 期，扣完就結束</td><td data-l="修改後">多一個「每月持續捐款」，扣到贊助者說停為止</td></tr>
+<tr><td><a href="#month">什麼時候開訂單</a></td><td data-l="現況">下單當天把每一期全部開好</td><td data-l="修改後">只先開下一期，扣到錢才再開</td></tr>
+<tr><td><a href="#fail">這個月沒扣到</a></td><td data-l="現況">寄信給等家，捐款者不會收到通知</td><td data-l="修改後">寄信給捐款者，等家到後台看</td></tr>
+<tr><td><a href="#fail">連續 6 次沒扣到</a></td><td data-l="現況">綠界自動停扣，要請捐款者重新贊助</td><td data-l="修改後">一樣，另外客服可以在後台把這筆結束</td></tr>
+<tr><td><a href="#cancel">取消</a></td><td data-l="現況">只改我們的訂單，綠界下個月照扣</td><td data-l="修改後">先問是只退這一期，還是整筆停扣</td></tr>
+<tr><td><a href="#stop">整筆停扣</a></td><td data-l="現況">後台沒有這個功能，要人工到綠界停</td><td data-l="修改後">後台按一次，系統通知綠界停</td></tr>
+<tr><td><a href="#again">停了又扣到錢</a></td><td data-l="現況">照常入帳，或只寄信給內部</td><td data-l="修改後">不入帳，列為「需退款」</td></tr>
+<tr><td><a href="#alert">異常訂單頁</a></td><td data-l="現況">列出 2 種</td><td data-l="修改後">列出 7 種</td></tr>
+</tbody></table></div></details>
+</section>
+
+<section id="month">
+<div class="only-now">
+<h2>每個月怎麼扣</h2>
+<p>陳先生 3/10 選 24 期，每月 599 元。24 期的訂單當天全部開好。</p>
+<div class="months"><div class="m"><div class="d">3/10</div><div class="r ok">刷卡成功</div><dl><dt>系統</dt><dd>24 期的訂單一次開好，第 1 期入帳</dd><dt>陳先生收到</dt><dd>完成頁、簡訊與信件</dd></dl><div class="chips"><span class="c">1</span><span class="c w">第 2～24 期</span></div></div><div class="m"><div class="d">4/10</div><div class="r ok">扣到</div><dl><dt>系統</dt><dd>第 2 期入帳</dd><dt>陳先生收到</dt><dd>簡訊與信件</dd></dl><div class="chips"><span class="c">1</span><span class="c">2</span><span class="c w">第 3～24 期</span></div></div><div class="m"><div class="d">5/10</div><div class="r ok">扣到</div><dl><dt>系統</dt><dd>第 3 期入帳</dd><dt>陳先生收到</dt><dd>簡訊與信件</dd></dl><div class="chips"><span class="c">1</span><span class="c">2</span><span class="c">3</span><span class="c w">第 4～24 期</span></div></div><div class="m bad"><div class="d">6/10</div><div class="r no">沒扣到</div><dl><dt>系統</dt><dd>寄信給等家，異常訂單頁多一列「連續第 1 次失敗」</dd><dt>陳先生收到</dt><dd>什麼都沒收到</dd></dl><div class="chips"><span class="c">1</span><span class="c">2</span><span class="c">3</span><span class="c w">第 4～24 期</span></div></div><div class="m"><div class="d">7/10</div><div class="r ok">扣到</div><dl><dt>系統</dt><dd>第 4 期入帳。6/10 那一列自動變「已恢復扣款」</dd><dt>陳先生收到</dt><dd>簡訊與信件</dd></dl><div class="chips"><span class="c">1</span><span class="c">2</span><span class="c">3</span><span class="c">4</span><span class="c w">第 5～24 期</span></div></div></div>
+<div class="key"><span class="c">1</span><span>已付款的訂單</span><span class="c w">第 2～24 期</span><span>先開好、等扣款的訂單</span></div>
+<div class="ch"><div class="b "><i class="rl rg">綠界</i><strong>扣滿 24 期</strong></div><div class="har"></div><div class="b end"><i class="rl rg">綠界</i><strong>自動結束</strong></div><div class="har"></div><div class="b "><i class="rl rd">捐款者</i><strong>想繼續捐，自己回來重新贊助</strong></div></div>
+<a class="see" href="baby-payment(Payment).html">看贊助頁</a><a class="see" href="baby-finish(PeriodCreditCardFinish).html?type=fixed">看完成頁</a><a class="see" href="order-stop(Edit).html?no=270310100001">看這筆在後台的樣子</a>
+</div>
+<div class="only-new">
+<h2>每個月怎麼扣</h2>
+<p>陳先生 3/10 選無限期，每月 599 元。扣到錢，才開再下一期。</p>
+<div class="months">
+  <div class="m"><div class="d">3/10</div><div class="r ok">刷卡成功</div><dl><dt>系統</dt><dd>第 1 期入帳，第 2 期先開好</dd><dt>陳先生收到</dt><dd>完成頁、簡訊與信件</dd></dl><div class="chips"><span class="c">第 1 期</span><span class="c w">第 2 期</span></div></div>
+  <div class="m"><div class="d">4/10</div><div class="r ok">扣到</div><dl><dt>系統</dt><dd>第 2 期入帳，開第 3 期</dd><dt>陳先生收到</dt><dd>簡訊與信件</dd></dl><div class="chips"><span class="c">1</span><span class="c">2</span><span class="c w">第 3 期</span></div></div>
+  <div class="m"><div class="d">5/10</div><div class="r ok">扣到</div><dl><dt>系統</dt><dd>第 3 期入帳，開第 4 期</dd><dt>陳先生收到</dt><dd>簡訊與信件</dd></dl><div class="chips"><span class="c">1</span><span class="c">2</span><span class="c">3</span><span class="c w">第 4 期</span></div></div>
+  <div class="m bad"><div class="d">6/10</div><div class="r no">沒扣到</div><dl><dt>系統</dt><dd>不開新的一期，異常訂單頁多一列「連續第 1 次失敗」</dd><dt>陳先生收到</dt><dd>扣款失敗通知信</dd></dl><div class="chips"><span class="c">1</span><span class="c">2</span><span class="c">3</span><span class="c w">第 4 期</span></div></div>
+  <div class="m"><div class="d">7/10</div><div class="r ok">扣到</div><dl><dt>系統</dt><dd>第 4 期入帳，開第 5 期。6/10 那一列自動變「已恢復扣款」</dd><dt>陳先生收到</dt><dd>簡訊與信件</dd></dl><div class="chips"><span class="c">1</span><span class="c">2</span><span class="c">3</span><span class="c">4</span><span class="c w">第 5 期</span></div></div>
+</div>
+<div class="key"><span class="c">第 1 期</span><span>已付款的訂單</span><span class="c w">第 2 期</span><span>先開好、等扣款的訂單</span></div>
+<p class="note">第幾期算的是成功扣到幾次。6 月沒扣到，所以 7 月扣到的是第 4 期。</p>
+<a class="see" href="baby-payment(Payment).html">看贊助頁</a><a class="see" href="baby-finish(PeriodCreditCardFinish).html">看完成頁</a><a class="see" href="order-stop(Edit).html?no=270310100001">看這筆在後台的樣子</a>
+</div>
+</section>
+
+<section id="fail">
+<h2>扣款失敗會怎麼處理</h2>
+<p>額度不足、卡片過期或銀行沒授權，那個月就扣不到。贊助不會因此停掉。</p>
+<h3>這個月沒扣到</h3><div class="duo"><div><div class="tag">現況</div><div class="flow"><div class="b warn"><i class="rl rg">綠界</i><strong>扣款日沒扣到</strong></div><div class="ar"></div><div class="b "><i class="rl rs">系統</i><strong>寄信給等家</strong><small>異常訂單頁列一筆</small></div><div class="ar"></div><div class="b "><i class="rl rc">客服與等家</i><strong>自己聯繫捐款者</strong><small>捐款者不會收到通知</small></div><div class="ar"></div><div class="b "><i class="rl rg">綠界</i><strong>下個月再扣一次</strong><small>只扣一期，不補上個月</small></div><div class="ln"></div><div class="split n2"><div><div class="ar s"></div><div class="lab ok">扣到了</div><div class="b end"><i class="rl rs">系統</i><strong>照常入帳</strong><small>那一列變「已恢復扣款」</small></div></div><div><div class="ar s"></div><div class="lab no">又沒扣到</div><div class="b warn"><i class="rl rs">系統</i><strong>再寄一次信</strong><small>連續 6 次就自動停扣</small></div></div></div></div></div><div class="n"><div class="tag">修改後</div><div class="flow"><div class="b warn"><i class="rl rg">綠界</i><strong>扣款日沒扣到</strong></div><div class="ar"></div><div class="b "><i class="rl rs">系統</i><strong>寄信給捐款者</strong><small>異常訂單頁列一筆。沒留 Email 的改寄等家<a class="cp" href="copy-templates(new).html#c8">文案 8</a></small></div><div class="ar"></div><div class="b "><i class="rl rd">捐款者</i><strong>確認信用卡狀況</strong><small>等家先不用做</small></div><div class="ar"></div><div class="b "><i class="rl rg">綠界</i><strong>下個月再扣一次</strong><small>只扣一期，不補上個月</small></div><div class="ln"></div><div class="split n2"><div><div class="ar s"></div><div class="lab ok">扣到了</div><div class="b end"><i class="rl rs">系統</i><strong>照常入帳，開下一期</strong><small>那一列變「已恢復扣款」</small></div></div><div><div class="ar s"></div><div class="lab no">又沒扣到</div><div class="b warn"><i class="rl rs">系統</i><strong>次數加 1</strong><small>連續 6 次就自動停扣</small></div></div></div></div></div></div><details class="more"><summary>信裡寫什麼、訂單會怎樣</summary><div class="t cmp"><table>
+<thead><tr><th></th><th>現況</th><th>修改後</th></tr></thead>
+<tbody>
+<tr><td>這個月的錢</td><td data-l="現況">不會補扣，也不會在下個月一次扣兩期</td><td data-l="修改後">一樣</td></tr>
+<tr><td>訂單</td><td data-l="現況">那一期維持未付款，留到下次扣到時用</td><td data-l="修改後">一樣，而且不會先開再下一期</td></tr>
+<tr><td>誰收到信</td><td data-l="現況">等家。捐款者什麼都不會收到</td><td data-l="修改後">捐款者。沒留 Email 的，改寄給等家</td></tr>
+<tr><td>信裡寫什麼</td><td data-l="現況">訂單編號、捐款人、每期金額、第幾期、連續第幾次失敗，請等家聯繫捐款者</td><td data-l="修改後">這個月沒有扣款成功，請確認信用卡狀況（草稿，等家還要確認）</td></tr>
+<tr><td>後台</td><td data-l="現況">異常訂單頁列一筆「扣款失敗」，寫連續第幾次</td><td data-l="修改後">一樣</td></tr>
+<tr><td>等家要做什麼</td><td data-l="現況">看信，自己聯繫捐款者</td><td data-l="修改後">先不用做，定期看異常訂單頁</td></tr>
+<tr><td>下個月扣到了</td><td data-l="現況">照常入帳，那一列自動變「已恢復扣款」</td><td data-l="修改後">一樣，並開出再下一期</td></tr>
+</tbody></table></div></details><h3>連續 6 次都沒扣到</h3>
+<p>陳先生的卡在 6 月過期，每月 10 號扣款。</p><div class="strip"><div class=""><b>1</b><span>6/10</span></div><div class=""><b>2</b><span>7/10</span></div><div class=""><b>3</b><span>8/10</span></div><div class=""><b>4</b><span>9/10</span></div><div class=""><b>5</b><span>10/10</span></div><div class="x"><b>6</b><span>11/10</span></div><div class="x"><b>停</b><span>自動停扣</span></div></div><div class="duo"><div><div class="tag">現況</div><div class="flow"><div class="b "><i class="rl rs">系統</i><strong>第 1～5 次：每次寄信給等家</strong><small>異常訂單頁同一列，次數往上加</small></div><div class="ar"></div><div class="b warn"><i class="rl rg">綠界</i><strong>第 6 次：自動停扣</strong><small>信裡提醒等家，請陳先生重新下單</small></div><div class="ar"></div><div class="b "><i class="rl rs">系統</i><strong>超過 35 天：再列「該扣沒扣」</strong><small>並寄信給等家</small></div><div class="ar"></div><div class="b "><i class="rl rc">客服與等家</i><strong>人工標成已處理</strong><small>沒扣到的訂單還留在系統裡</small></div></div></div><div class="n"><div class="tag">修改後</div><div class="flow"><div class="b "><i class="rl rs">系統</i><strong>第 1～5 次：寄信給陳先生</strong><small>每次都寄，或只寄第 1 和第 6 次，等家還沒決定<a class="cp" href="copy-templates(new).html#c8">文案 8</a></small></div><div class="ar"></div><div class="b warn"><i class="rl rg">綠界</i><strong>第 6 次：自動停扣</strong><small>信裡請陳先生重新贊助<a class="cp" href="copy-templates(new).html#c9">文案 9</a></small></div><div class="ar"></div><div class="b "><i class="rl rs">系統</i><strong>超過 35 天：再列「該扣沒扣」</strong><small>等家要不要收這封信，還沒決定</small></div><div class="ar"></div><div class="b end"><i class="rl rc">客服與等家</i><strong>確認綠界已停，按「整筆停扣」</strong><small>原因選「綠界已終止」</small></div></div></div></div><h3>其他狀況</h3><div class="pair"><h4>第一次刷卡就失敗</h4><div><span class="tag">現況</span><div class="ch"><div class="b "><i class="rl rd">捐款者</i><strong>刷卡失敗</strong></div><div class="har"></div><div class="b "><i class="rl rs">系統</i><strong>當場顯示「訂購失敗」</strong><small>等家不會收到通知</small></div><div class="har"></div><div class="b "><i class="rl rd">捐款者</i><strong>再試一次</strong></div></div></div><div class="n"><span class="tag">修改後</span><div class="ch"><div class="b "><i class="rl rd">捐款者</i><strong>刷卡失敗</strong></div><div class="har"></div><div class="b "><i class="rl rs">系統</i><strong>當場顯示「訂購失敗」</strong><small>等家不會收到通知</small></div><div class="har"></div><div class="b "><i class="rl rd">捐款者</i><strong>再試一次</strong><small>會是新的訂單編號</small></div></div></div></div><div class="pair"><h4>換了新卡，想繼續捐</h4><div><span class="tag">現況</span><div class="ch"><div class="b "><i class="rl rd">捐款者</i><strong>重新贊助一筆</strong></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>人工到綠界停舊的</strong></div><div class="har"></div><div class="b warn"><i class="rl rg">綠界</i><strong>忘了停，兩筆可能都會扣</strong></div></div></div><div class="n"><span class="tag">修改後</span><div class="ch"><div class="b "><i class="rl rd">捐款者</i><strong>重新贊助一筆</strong></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>後台按「整筆停扣」停舊的</strong></div><div class="har"></div><div class="b "><i class="rl rs">系統</i><strong>忘了停，會列「同手機有兩筆」</strong></div></div></div></div><div class="pair"><h4>沒扣到之後，決定不捐了</h4><div><span class="tag">現況</span><div class="ch"><div class="b "><i class="rl rd">捐款者</i><strong>自己來電</strong><small>不會收到失敗信</small></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>人工到綠界停</strong></div></div></div><div class="n"><span class="tag">修改後</span><div class="ch"><div class="b "><i class="rl rd">捐款者</i><strong>收到失敗信，來電</strong></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>後台按「整筆停扣」</strong></div></div></div></div><div class="pair"><h4>已經說要停，綠界又扣款失敗</h4><div><span class="tag">現況</span><div class="ch"><div class="b "><i class="rl rg">綠界</i><strong>扣款失敗</strong></div><div class="har"></div><div class="b "><i class="rl rs">系統</i><strong>照樣寄信給等家</strong><small>異常訂單頁也照列</small></div></div></div><div class="n"><span class="tag">修改後</span><div class="ch"><div class="b "><i class="rl rg">綠界</i><strong>扣款失敗</strong></div><div class="har"></div><div class="b "><i class="rl rs">系統</i><strong>不寄信給捐款者</strong><small>異常訂單頁標「等綠界停止」</small></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>確認綠界真的停了</strong></div></div></div></div><p class="note">直接換卡、不用重新贊助，要等第三階段。</p><a class="see" href="order-stop(Edit).html?no=270310100001">在訂單編輯頁試「沒扣到」</a><a class="see" href="period-alert(PeriodPayResultError).html?t=1">看扣款失敗的列表</a><a class="see" href="period-alert(PeriodPayResultError).html?t=2">看該扣沒扣</a>
+</section>
+
+<section id="cancel">
+<div class="only-now">
+<h2>客服按取消，綠界還是會扣</h2><div class="flow"><div class="b "><i class="rl rc">客服與等家</i><strong>想退一期，或整筆不扣了</strong><small>按的都是同一個取消</small></div><div class="ln"></div><div class="split n3"><div><div class="ar s"></div><div class="lab ">列表的取消</div><div class="b "><i class="rl rs">系統</i><strong>只取消那一期</strong></div><div class="ar"></div><div class="b warn"><i class="rl rg">綠界</i><strong>下個月照扣</strong></div><div class="ar"></div><div class="b warn"><i class="rl rs">系統</i><strong>照常入帳</strong><small>還發簡訊給捐款者</small></div></div><div><div class="ar s"></div><div class="lab ">批量取消</div><div class="b "><i class="rl rs">系統</i><strong>只取消勾選的</strong></div><div class="ar"></div><div class="b warn"><i class="rl rg">綠界</i><strong>下個月照扣</strong></div><div class="ar"></div><div class="b warn"><i class="rl rs">系統</i><strong>照常入帳</strong><small>還發簡訊給捐款者</small></div></div><div><div class="ar s"></div><div class="lab ">編輯頁全部取消</div><div class="b "><i class="rl rs">系統</i><strong>每期都取消</strong><small>包含付過款的</small></div><div class="ar"></div><div class="b warn"><i class="rl rg">綠界</i><strong>下個月照扣</strong></div><div class="ar"></div><div class="b warn"><i class="rl rs">系統</i><strong>不入帳</strong><small>只寄信給內部，異常訂單頁看不到</small></div></div></div></div><a class="see" href="order-list(Index).html?kw=270310100001">在訂單列表按取消看看</a><a class="see" href="order-stop(Edit).html?no=270310100001">在訂單編輯頁按全部取消</a>
+</div>
+<div class="only-new">
+<h2>客服按取消，先選要哪一種</h2><div class="flow"><div class="b "><i class="rl rc">客服與等家</i><strong>在某一期按取消</strong></div><div class="ar"></div><div class="b "><i class="rl rs">系統</i><strong>跳出視窗，問要哪一種</strong><small><a class="cp" href="copy-templates(new).html#c10">文案 10</a></small></div><div class="ln"></div><div class="split n2"><div><div class="ar s"></div><div class="lab ">只退這一期</div><div class="b "><i class="rl rs">系統</i><strong>只取消這一張訂單</strong></div><div class="ar"></div><div class="b "><i class="rl rc">客服與等家</i><strong>人工到綠界退這期的錢</strong></div><div class="ar"></div><div class="b end"><i class="rl rg">綠界</i><strong>之後每個月照常扣</strong></div></div><div><div class="ar s"></div><div class="lab ">整筆停扣</div><div class="b "><i class="rl rs">系統</i><strong>通知綠界停</strong></div><div class="ar"></div><div class="b "><i class="rl rc">客服與等家</i><strong>要退這一期的話，一起勾選</strong></div><div class="ar"></div><div class="b end"><i class="rl rg">綠界</i><strong>之後不再扣，不能恢復</strong></div></div></div></div><h3>看點到哪一期，能選的不一樣</h3><div class="opt"><div class="ch"><div class="b "><strong>已付款，還在每月扣</strong></div><div class="har"></div><div class="b "><strong>兩種都可以選</strong></div></div><div class="ch"><div class="b "><strong>已付款，已停扣或扣完</strong></div><div class="har"></div><div class="b "><strong>只退這一期</strong></div></div><div class="ch"><div class="b "><strong>還沒付款</strong></div><div class="har"></div><div class="b "><strong>整筆停扣</strong></div></div></div><p class="note">批量取消遇到定期定額會跳過，請客服逐筆取消。</p><a class="see" href="order-list(Index).html?kw=270310100001">在訂單列表按取消看看</a>
+</div>
+</section>
+
+<section id="stop">
+<div class="only-now">
+<h2>整筆停扣</h2>
+<p>後台沒有這個功能，要在兩個地方各做一次。</p><div class="flow"><div class="b "><i class="rl rd">捐款者</i><strong>來電說不想捐了</strong></div><div class="ar"></div><div class="b "><i class="rl rc">客服與等家</i><strong>到我們的後台取消訂單</strong><small>只取消被點的那一期</small></div><div class="ln"></div><div class="split n2"><div><div class="ar s"></div><div class="lab ok">有到綠界後台停</div><div class="b end"><i class="rl rg">綠界</i><strong>之後不再扣款</strong><small>我們的後台看不出已經停了</small></div></div><div><div class="ar s"></div><div class="lab no">忘了到綠界停</div><div class="b warn"><i class="rl rg">綠界</i><strong>每個月繼續扣</strong></div><div class="ar"></div><div class="b warn"><i class="rl rd">捐款者</i><strong>自己發現，再來電</strong></div></div></div></div><a class="see" href="order-stop(Edit).html?no=270408100006">看一筆只取消了一期的</a>
+</div>
+<div class="only-new">
+<h2>整筆停扣</h2>
+<p>客服按一次就好。綠界沒停成功，才要人工處理。</p><div class="flow"><div class="b "><i class="rl rd">捐款者</i><strong>來電說不想捐了</strong></div><div class="ar"></div><div class="b "><i class="rl rc">客服與等家</i><strong>按「整筆停扣」</strong><small>填原因，核對姓名、手機、項目與金額</small></div><div class="ar"></div><div class="b "><i class="rl rs">系統</i><strong>記下停扣，通知綠界停</strong><small>從這一刻起，再扣到錢都不入帳</small></div><div class="ln"></div><div class="split n2"><div><div class="ar s"></div><div class="lab ok">綠界停了</div><div class="b end"><i class="rl rs">系統</i><strong>已停扣</strong></div><div class="ar"></div><div class="b "><i class="rl rc">客服與等家</i><strong>回覆捐款者已停止</strong><small><a class="cp" href="copy-templates(new).html#c11">文案 11</a></small></div></div><div><div class="ar s"></div><div class="lab no">沒停成功，或沒回應</div><div class="b warn"><i class="rl rs">系統</i><strong>異常訂單頁列「等綠界停止」</strong><small>寫明原因與綠界商店</small></div><div class="ar"></div><div class="b "><i class="rl rc">客服與等家</i><strong>按「再試一次」</strong><small>或到綠界後台停，再按「綠界已停」</small></div><div class="ar"></div><div class="b end"><i class="rl rs">系統</i><strong>已停扣</strong><small>再回覆捐款者<a class="cp" href="copy-templates(new).html#c11">文案 11</a></small></div></div></div></div><div class="nb"><b>停了就不能恢復。</b>按錯只能請捐款者重新贊助。</div><a class="see" href="order-stop(Edit).html?no=270310100001">在訂單編輯頁按整筆停扣</a><a class="see" href="period-alert(PeriodPayResultError).html?t=4">看等綠界停止的那一列</a>
+</div>
+</section>
+
+<section id="again">
+<div class="only-now">
+<h2>取消之後又扣到錢</h2>
+<p>許小姐 8/5 來電不想捐了，客服沒有到綠界停。</p><div class="flow"><div class="b "><i class="rl rc">客服與等家</i><strong>8/5 取消第 6 期</strong></div><div class="ar"></div><div class="b warn"><i class="rl rg">綠界</i><strong>8/12 又扣了 599 元</strong></div><div class="ar"></div><div class="b warn"><i class="rl rs">系統</i><strong>第 7 期照常入帳，發感謝簡訊</strong><small>沒有任何地方提醒要退款</small></div><div class="ar"></div><div class="b "><i class="rl rd">捐款者</i><strong>許小姐發現，再來電</strong></div><div class="ar"></div><div class="b "><i class="rl rc">客服與等家</i><strong>到綠界停扣並退款</strong></div></div><a class="see" href="order-stop(Edit).html?no=270212100005">看許小姐這筆</a>
+</div>
+<div class="only-new">
+<h2>停扣之後又扣到錢</h2>
+<p>可能是綠界還沒停下來就到了扣款日，也可能是停錯筆。</p><div class="flow"><div class="b warn"><i class="rl rg">綠界</i><strong>停扣之後又扣到錢</strong></div><div class="ar"></div><div class="b "><i class="rl rs">系統</i><strong>不入帳、不通知捐款者</strong><small>異常訂單頁列一筆「需退款」</small></div><div class="ln"></div><div class="split n2"><div><div class="ar s"></div><div class="lab no">有寫「綠界還在扣」</div><div class="b "><i class="rl rc">客服與等家</i><strong>先到綠界停掉</strong><small>不然下個月還會扣</small></div><div class="ar"></div><div class="b "><i class="rl rc">客服與等家</i><strong>到綠界後台退款</strong></div></div><div><div class="ar s"></div><div class="lab ">沒有寫</div><div class="b "><i class="rl rc">客服與等家</i><strong>到綠界後台退款</strong></div></div></div></div><div class="flow"><div class="ar"></div><div class="b end"><i class="rl rc">客服與等家</i><strong>按「已退款」，填退款日期</strong></div></div><a class="see" href="period-alert(PeriodPayResultError).html?t=3">看需退款</a>
+</div>
+</section>
+
+<section id="alert">
+<div class="only-now">
+<h2>異常訂單頁會列出什麼</h2>
+<p>現在只有兩種，預設只顯示最近 3 個月。</p><div class="al"><h4><a href="period-alert(PeriodPayResultError).html?t=1">扣款失敗</a></h4><div class="ch"><div class="b "><i class="rl rg">綠界</i><strong>這個月沒扣到</strong></div><div class="har"></div><div class="b "><i class="rl rs">系統</i><strong>寄信給等家</strong></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>決定要不要聯絡捐款者</strong></div><div class="har"></div><div class="b end"><i class="rl rs">系統</i><strong>下次扣到，自動恢復</strong><small>或人工標記</small></div></div></div><div class="al"><h4><a href="period-alert(PeriodPayResultError).html?t=2">該扣沒扣</a></h4><div class="ch"><div class="b "><i class="rl rg">綠界</i><strong>超過 35 天沒有扣款結果</strong></div><div class="har"></div><div class="b "><i class="rl rs">系統</i><strong>寄信給等家</strong></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>到綠界看還有沒有在扣</strong></div><div class="har"></div><div class="b end"><i class="rl rs">系統</i><strong>下次扣到，自動恢復</strong><small>或人工標記</small></div></div></div><h3>這些狀況現在不會列出來</h3><div class="al"><h4>取消後又扣到錢</h4><div class="ch"><div class="b "><i class="rl rg">綠界</i><strong>又扣到錢</strong></div><div class="har"></div><div class="b warn"><i class="rl rs">系統</i><strong>照常入帳，或只寄信給內部</strong></div></div></div><div class="al"><h4>中間有一期沒入帳</h4><div class="ch"><div class="b "><i class="rl rg">綠界</i><strong>扣到錢，我們沒入帳</strong></div><div class="har"></div><div class="b warn"><i class="rl rs">系統</i><strong>沒有提醒</strong><small>捐款者付了錢，沒有收據</small></div></div></div><div class="al"><h4>同手機有兩筆</h4><div class="ch"><div class="b "><i class="rl rd">捐款者</i><strong>又贊助一筆</strong></div><div class="har"></div><div class="b warn"><i class="rl rs">系統</i><strong>沒有提醒</strong><small>兩筆都會扣</small></div></div></div><p class="note">付款狀態可以直接改成「已付款」，系統不會要求先到綠界確認。</p>
+</div>
+<div class="only-new">
+<h2>異常訂單頁會列出什麼</h2>
+<p>前兩種現在就有，後面五種是新增的。還沒處理的會一直列著。</p><div class="al"><h4><a href="period-alert(PeriodPayResultError).html?t=1">扣款失敗</a></h4><div class="ch"><div class="b "><i class="rl rg">綠界</i><strong>這個月沒扣到</strong></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>先不用做</strong><small>連續 6 次的，請捐款者重新贊助</small></div><div class="har"></div><div class="b end"><i class="rl rs">系統</i><strong>下次扣到，自動恢復</strong><small>或人工標記</small></div></div></div><div class="al"><h4><a href="period-alert(PeriodPayResultError).html?t=2">該扣沒扣</a></h4><div class="ch"><div class="b "><i class="rl rg">綠界</i><strong>超過 35 天沒有扣款結果</strong></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>到綠界看還有沒有在扣</strong></div><div class="har"></div><div class="b end"><i class="rl rs">系統</i><strong>下次扣到，自動恢復</strong><small>或人工標記</small></div></div></div><div class="al"><h4><a href="period-alert(PeriodPayResultError).html?t=3">需退款</a></h4><div class="ch"><div class="b "><i class="rl rg">綠界</i><strong>停扣之後又扣到</strong></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>到綠界退款</strong></div><div class="har"></div><div class="b end"><i class="rl rc">客服與等家</i><strong>填退款日期</strong></div></div></div><div class="al"><h4><a href="period-alert(PeriodPayResultError).html?t=4">等綠界停止</a></h4><div class="ch"><div class="b "><i class="rl rs">系統</i><strong>通知了，綠界還沒確認停止</strong></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>再試一次，或到綠界後台停</strong></div><div class="har"></div><div class="b end"><i class="rl rc">客服與等家</i><strong>綠界確認停止</strong><small>或按「綠界已停」</small></div></div></div><div class="al"><h4><a href="period-alert(PeriodPayResultError).html?t=5">漏入帳</a></h4><div class="ch"><div class="b "><i class="rl rs">系統</i><strong>後面的期扣到了，前面有一期沒入帳</strong></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>到綠界看那一期有沒有扣到</strong></div><div class="har"></div><div class="b end"><i class="rl rc">客服與等家</i><strong>有扣到就補付款</strong><small>沒扣到就寫備註</small></div></div></div><div class="al"><h4><a href="period-alert(PeriodPayResultError).html?t=6">人工補過又扣到</a></h4><div class="ch"><div class="b "><i class="rl rg">綠界</i><strong>補過付款的那一期，又通知扣到</strong></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>到綠界看是通知晚到，還是扣兩次</strong></div><div class="har"></div><div class="b end"><i class="rl rc">客服與等家</i><strong>寫備註</strong><small>扣兩次的要退款</small></div></div></div><div class="al"><h4><a href="period-alert(PeriodPayResultError).html?t=7">同手機有兩筆</a></h4><div class="ch"><div class="b "><i class="rl rd">捐款者</i><strong>已有一筆在扣，又贊助一筆</strong></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>問是要兩筆都扣，還是忘了停舊的</strong></div><div class="har"></div><div class="b end"><i class="rl rc">客服與等家</i><strong>人工標記</strong></div></div></div><h3>補某一期付款</h3><div class="ch"><div class="b "><i class="rl rc">客服與等家</i><strong>到綠界確認有扣到</strong></div><div class="har"></div><div class="b "><i class="rl rc">客服與等家</i><strong>填扣款日期送出</strong></div><div class="har"></div><div class="b end"><i class="rl rs">系統</i><strong>入帳、發通知</strong><small>記入愛心名冊</small></div></div><p class="note">後台不能再直接把定期定額改成「已付款」。</p>
+</div>
+</section>
+
+<section id="kind" class="only-new">
+<h2>新舊贊助差在哪</h2>
+<p>同樣已經扣到第 3 期。舊贊助不轉換，照原本的方式扣完。</p><div class="tr"><h4>新的，無限期</h4><div class="chips"><span class="c">1</span><span class="c">2</span><span class="c">3</span><span class="c w">4</span></div><div class="har"></div><div class="b end"><strong>扣到說停為止</strong><small>後台顯示「第 3 期」</small></div></div><div class="tr"><h4>新的，選 12 期</h4><div class="chips"><span class="c">1</span><span class="c">2</span><span class="c">3</span><span class="c w">4</span></div><div class="har"></div><div class="b end"><strong>扣滿 12 期</strong><small>後台顯示「3／12」</small></div></div><div class="tr"><h4>上線前的，12 期</h4><div class="chips"><span class="c">1</span><span class="c">2</span><span class="c">3</span><span class="c w">4</span><span class="c w">5</span><span class="c w">6</span><span class="c w">7</span><span class="c w">8</span><span class="c w">9</span><span class="c w">10</span><span class="c w">11</span><span class="c w">12</span></div><div class="har"></div><div class="b end"><strong>扣滿 12 期</strong><small>後台顯示「3／12」</small></div></div><div class="key"><span class="c">1</span><span>已付款的訂單</span><span class="c w">4</span><span>先開好、等扣款的訂單</span></div><p class="note">三種都可以整筆停扣，連續 6 次扣不到也都會自動停。綠界每月扣款最多設 999 期，所以無限期送的是 999 期，大約 83 年，畫面和信件都不會出現這個數字。</p><a class="see" href="order-stop(Edit).html?no=250925100003">看一筆舊贊助</a><a class="see" href="order-stop(Edit).html?no=270505100002">看一筆有期數的</a>
+</section>
+
+<section id="launch" class="only-new">
+<h2>上線與退路</h2><div class="ch"><div class="b "><strong>上線日</strong><small>停扣與異常訂單頁先開始用，贊助頁還看不到無限期</small></div><div class="har"></div><div class="b "><strong>同一天</strong><small>內部贊助一筆再停掉，確認綠界真的停了，才打開「系統通知綠界停」</small></div><div class="har"></div><div class="b end"><strong>隔天</strong><small>確認前一天扣款都正常入帳，再打開無限期</small></div></div><h3>出問題怎麼退</h3><div class="ch"><div class="b warn"><strong>通知綠界停扣出問題</strong></div><div class="har"></div><div class="b "><strong>關掉這個開關</strong><small>改由人工到綠界後台停</small></div><div class="har"></div><div class="b end"><strong>已停扣的不受影響</strong></div></div><div class="ch"><div class="b warn"><strong>無限期出問題</strong></div><div class="har"></div><div class="b "><strong>關掉這個開關</strong><small>贊助頁不再出現選項</small></div><div class="har"></div><div class="b end"><strong>已成立的照常每月扣款入帳</strong><small>不能改回有期數，只能停扣</small></div></div><p class="note">兩個都是改設定，不用重新上程式。</p>
+</section>
+
+<section id="open" class="only-new">
+<h2>還沒定的</h2>
+<div class="t"><table>
+<thead><tr><th>項目</th><th>等誰</th><th>現在畫面上用什麼</th></tr></thead>
+<tbody>
+<tr><td><a href="copy-templates(new).html">贊助頁、完成頁、簡訊、信件的文字</a></td><td>等家</td><td>草稿文字</td></tr>
+<tr><td>扣款失敗信的內容，第幾次失敗才寄</td><td>等家</td><td>草稿寫每次都寄</td></tr>
+<tr><td>誰處理停扣與異常訂單、多久內要停掉</td><td>等家</td><td>沒有指定</td></tr>
+<tr><td>無限期對贊助者的告知，有沒有勸募或信用卡規定要遵守</td><td>等家、會計</td><td>沒有額外說明</td></tr>
+<tr><td>綠界能不能真的設 999 期、真的用系統停掉</td><td>工程在綠界測試環境試</td><td>照綠界文件寫。停扣試不過就改人工停</td></tr>
+</tbody></table></div>
+</section>
+</div>
+<style>
+.devp{position:fixed;left:16px;bottom:16px;z-index:1500;width:264px;background:#32323a;color:#eee;border-radius:6px;font:13px/1.6 'Noto Sans TC','Microsoft JhengHei',sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.devp summary{padding:8px 12px;cursor:pointer;font-weight:700;list-style:none}.devp summary:after{content:"展開";float:right;font-weight:400;color:#bbb}.devp[open] summary:after{content:"收合"}
+.devp .in{padding:8px 12px 12px}.devp a{color:#fff;text-decoration:underline}
+.devp button{border:0;border-radius:4px;font-family:inherit;cursor:pointer}
+</style>
+<details class="devp" open><summary>情境切換（僅供預覽）</summary><div class="in"><a href="index.html">回 demo 入口</a></div></details>
+<script src="assets/view.js"></script>
+</body>
+</html>

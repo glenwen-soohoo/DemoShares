@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 訂單列表：取消定期定額
+  改的是既有介面：訂單列表（後台 GoX）  route /GoX/Orders/Index?fun_id=3034
+  這次要動的檔（改既有 5 支 ／ 新建 0 項）：
+    [改既有] fruit_web HuashanCRM/Areas/GoX/Views/Orders/Index.cshtml               點取消先跳選擇視窗；期數文字；付款狀態改唯讀
+    [改既有] fruit_web HuashanCRM/Scripts/Admin/Web/OrderIndex.js                    批量取消顯示「定期定額請逐筆取消」
+    [改既有] fruit_web HuashanCRM/Areas/GoX/Controllers/OrdersController.cs          DeleteOrder、CancelMainOrder、BatchCancelOrders、UpdateIspay
+    [改既有] fruit_web HuashanCRM/Areas/GoX/Models/OrdersModel.cs                    DeleteOrderInTransaction：等家定期定額沒有明說只退這一期就擋（主防線）
+    [改既有] fruit_web HuashanCRM/Services/OrderUnit/OrderCancelService.cs           BatchCancel：定期定額列為失敗，其他照常取消
+  列表只留跟取消有關的篩選與欄位，其他篩選條件沒有改，這裡省略
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>訂單列表｜取消定期定額 (demo)</title>
+<link rel="icon" href="data:,">
+<!-- 既有區塊：後台外殼與樣式，來自 GoX _Layout -->
+<link rel="stylesheet" href="assets/gox/bootstrap.css">
+<link rel="stylesheet" href="assets/gox/validation.css">
+<link rel="stylesheet" href="assets/gox/bootstrap-reset.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="assets/gox/style.css">
+<link rel="stylesheet" href="assets/gox/style-responsive.css">
+<link rel="stylesheet" href="assets/gox/rwd-fix.css">
+<link rel="stylesheet" href="assets/gox/Content.css">
+<style>
+/* 既有：訂單列表的篩選與表格，照 Index.cshtml */
+.ol-search{padding:12px 0;line-height:2.4}.ol-search label{font-weight:normal;margin-right:12px}
+.ol-search input[type=text]{width:280px;height:32px;border:1px solid #ccc;border-radius:4px;padding:0 8px}
+.search_button{border:0;border-radius:4px;color:#fff;padding:4px 16px;background:#1fb5ad}
+#ol td{vertical-align:top;font-size:14px;color:#333}#ol th{color:#333}
+#ol .box{border:1px solid;margin:0 0 4px;text-align:center}#ol .no-row td{text-align:center;padding:32px;color:#999}
+#ol a{color:#0066cc}.ol-scroll{overflow-x:auto}#ol{min-width:1000px}
+#ol .resume{margin:4px 0}#ol .pay-sel,#ol .pay-date,#ol .pay-btn{margin-top:4px}#ol .pay-date{width:136px}
+#ol .del{background:none;border:0;padding:0;cursor:pointer}#ol .gone{color:#D21F37}
+</style>
+<link rel="stylesheet" href="assets/period.css">
+</head>
+<body>
+<section id="container">
+        
+        <header class="header fixed-top clearfix">
+            
+            <div class="brand">
+                <a href="javascript:void(0)">
+                    <img src="assets/gox/logo-small.png">
+                </a>
+                    <div class="sidebar-toggle-box">
+                        <div class="fa fa-bars"></div>
+                    </div>
+            </div>
+            
+            <div class="nav notify-row" id="top_menu">
+                <ul style="list-style:none;">
+                        <li class="dropdown"><a href="order-list(Index).html">訂單管理</a> &gt; 訂單資料</li>
+                </ul>
+            </div>
+                <div class="top-nav clearfix">
+                    
+                    <ul class="nav pull-right top-menu">
+                        
+                        
+                        <li class="dropdown">
+                            <a data-toggle="dropdown" class="dropdown-toggle" href="javascript:void(0)">
+                                
+                                <span class="username">　客服小安 </span>
+                                <b class="caret"></b>
+                            </a>
+                            <ul class="dropdown-menu extended logout">
+                                
+                                <li><a href="javascript:void(0)"><i class="fa fa-sign-out"></i>登出</a></li>
+                            </ul>
+                        </li>
+                        
+                    </ul>
+                    
+                </div>
+        </header>
+        
+    <aside>
+    <div id="sidebar" class="nav-collapse">
+    
+    <div class="leftside-navigation">
+    <ul class="sidebar-menu" id="nav-accordion" style="margin-bottom:200px;">
+            <li>
+                <a href="javascript:void(0)" class="">
+                    <i class="fa fa-chevron-circle-right"></i>
+                    <span>帳號管理</span>
+                </a>
+            </li>
+            <li class="dcjq-parent-li">
+                <a href="javascript:void(0)" class="dcjq-parent">
+                    <i class="fa fa-chevron-circle-right"></i>
+                    <span>會員管理</span>
+                    <span class="dcjq-icon"></span></a>
+                <ul class="sub" style="display: none;">
+                    <li>
+                        <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>CRM <small>Dashboard</small></a>
+                    </li>
+                    <li>
+                        <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>會員資料</a>
+                    </li>
+                    <li>
+                        <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>購物金資料</a>
+                    </li>
+                    <li>
+                        <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>紅利點數資料</a>
+                    </li>
+                    <li>
+                        <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>優惠券資料</a>
+                    </li>
+                    <li>
+                        <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>NESSS</a>
+                    </li>
+                    <li>
+                        <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>會員NES資料</a>
+                    </li>
+                    <li>
+                        <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>黑名單管理</a>
+                    </li>
+                    <li>
+                        <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>VIP升級查詢</a>
+                    </li>
+                </ul>
+            </li>
+            <li>
+                <a href="javascript:void(0)">
+                    <i class="fa fa-chevron-circle-right"></i>
+                    <span>待辦事項</span>
+                    <span class="dcjq-icon"></span><span class="RedCircle">1</span>
+                </a>
+            </li>
+            <li>
+                <a href="javascript:void(0)">
+                    <i class="fa fa-chevron-circle-right"></i>
+                    <span>倉庫待辦</span>
+                    <span class="dcjq-icon"></span><span class="RedCircle">4</span>
+                </a>
+            </li>
+            <li>
+                <a href="javascript:void(0)">
+                    <i class="fa fa-chevron-circle-right"></i>
+                    <span>客服待辦</span>
+                    <span class="dcjq-icon"></span><span class="RedCircle">1</span>
+                </a>
+            </li>
+                            <li>
+                                <a href="javascript:void(0)">
+                                    <i class="fa fa-chevron-circle-right"></i>
+                                    <span>文章管理</span>
+                                </a>
+                            </li>
+                            <li class="dcjq-parent-li">
+                                <a href="javascript:void(0)" class="dcjq-parent">
+                                    <i class="fa fa-chevron-circle-right"></i>
+                                    <span>產品管理</span>
+                                    <span class="dcjq-icon"></span></a>
+                                <ul class="sub" style="display: none;">
+                                    <li>
+                                            <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>產品資料</a>
+                                    </li>
+                                        <li>
+                                            <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>訂閱制產品</a>
+                                        </li>
+                                        <li>
+                                            <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>產品分析</a>
+                                        </li>
+                                        <li>
+                                            <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>檢驗報告</a>
+                                        </li>
+                                        <li>
+                                            <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>問卷回饋</a>
+                                        </li>
+                                        <li>
+                                            <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>產品提醒</a>
+                                        </li>
+                                        <li>
+                                            <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>異業合作入口管理</a>
+                                        </li>
+                                        <li>
+                                            <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>單品歷史資料</a>
+                                        </li>
+                                </ul>
+                            </li>
+                            <li class="dcjq-parent-li">
+                                <a class=" dcjq-parent active" href="javascript:void(0)">
+                                    <i class="fa fa-chevron-circle-right"></i>
+                                    <span>訂單管理</span>
+                                    <span class="dcjq-icon"></span></a>
+                                <ul class="sub" style="display: block;">
+                                    <li>
+                                            <a href="order-list(Index).html" class="active"><i class="fa fa-angle-right"></i>訂單資料</a>
+                                    </li>
+
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>訂單資料-訂閱制
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>物流系統
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>客訴系統
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>出貨數量-箱類
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>出貨數量-單品
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>出貨數量-特賣會
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>出貨提醒
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>出貨率-單品
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="period-alert(PeriodPayResultError).html"><i class="fa fa-angle-right"></i>定期定額異常訂單</a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <li class="dcjq-parent-li">
+                                <a href="javascript:void(0)" class="dcjq-parent">
+                                    <i class="fa fa-chevron-circle-right"></i>
+                                    <span>AI應用工具</span>
+                                    <span class="dcjq-icon"></span></a>
+                                <ul class="sub" style="display: none;">
+                                    <li>
+                                        <a href="https://enzo-gb.net/" target="_blank" rel="noopener noreferrer">
+                                            <i class="fa fa-angle-right"></i>AI延伸系統
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>資訊圖表
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>自動化管理
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <li>
+                                <a href="javascript:void(0)">
+                                    <i class="fa fa-chevron-circle-right"></i>
+                                    <span>網頁管理</span>
+                                </a>
+                            </li>
+                            <li class="dcjq-parent-li">
+                                <a class=" dcjq-parent" href="javascript:void(0)">
+                                    <i class="fa fa-chevron-circle-right"></i>
+                                    <span>直播功能</span>
+                                    <span class="dcjq-icon"></span></a>
+                                <ul class="sub" style="display: none;">
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>直播喊單
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>新增直播場次
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>直播併單
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <li>
+                                <a href="javascript:void(0)">
+                                    <i class="fa fa-chevron-circle-right"></i>
+                                    <span>留言管理</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="javascript:void(0)">
+                                    <i class="fa fa-chevron-circle-right"></i>
+                                    <span>售後服務</span>
+                                        <span class="RedCircle">45</span>
+                                </a>
+                            </li>
+                            <li class="dcjq-parent-li">
+                                <a class=" dcjq-parent" href="javascript:void(0)">
+                                    <i class="fa fa-chevron-circle-right"></i>
+                                    <span>折扣碼管理</span>
+                                    <span class="dcjq-icon"></span></a>
+                                <ul class="sub" style="display: none;">
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>折扣碼
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>優惠券管理
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="javascript:void(0)">
+                                            <i class="fa fa-angle-right"></i>禮物碼管理
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <li>
+                                <a href="javascript:void(0)">
+                                    <i class="fa fa-chevron-circle-right"></i>
+                                    <span>運費管理</span>
+                                </a>
+                            </li>
+                <li class="dcjq-parent-li">
+                    <a href="javascript:void(0)" class="dcjq-parent">
+                        <i class="fa fa-chevron-circle-right"></i>
+                        <span>等家寶寶</span>
+                        <span class="dcjq-icon"></span></a>
+                    <ul class="sub" style="display: none;">
+                        <li>
+                            <a style="color:bisque;" href="javascript:void(0)"><i class="fa fa-angle-right"></i>愛心名冊</a>
+                        </li>
+                        <li>
+                            <a style="color:bisque;" href="javascript:void(0)"><i class="fa fa-angle-right"></i>育幼院</a>
+                        </li>
+                        <li>
+                            <a style="color:bisque;" href="javascript:void(0)"><i class="fa fa-angle-right"></i>前台關於等家頁面管理</a>
+                        </li>
+                        <li>
+                            <a style="color:bisque;" href="javascript:void(0)"><i class="fa fa-angle-right"></i>前台志工團招募頁面管理</a>
+                        </li>
+                        <li>
+                            <a style="color:bisque;" href="javascript:void(0)"><i class="fa fa-angle-right"></i>CSR資料管理</a>
+                        </li>
+                        <li>
+                            <a style="color:bisque;" href="javascript:void(0)"><i class="fa fa-angle-right"></i>愛心稻田頁面管理</a>
+                        </li>
+                        <li>
+                            <a style="color:bisque;" href="javascript:void(0)"><i class="fa fa-angle-right"></i>聖誕志工報名管理</a>
+                        </li>
+                        <li>
+                            <a style="color:bisque;" href="javascript:void(0)"><i class="fa fa-angle-right"></i>聖誕傳情設定</a>
+                        </li>
+                        <li>
+                            <a style="color:bisque;" href="javascript:void(0)"><i class="fa fa-angle-right"></i>圓夢贊助管理</a>
+                        </li>
+                        <li>
+                            <a style="color:bisque;" href="javascript:void(0)"><i class="fa fa-angle-right"></i>專案其他調查</a>
+                        </li>
+                        <li>
+                            <a style="color:bisque;" href="javascript:void(0)"><i class="fa fa-angle-right"></i>報表</a>
+                        </li>
+                        <li>
+                            <a style="color:bisque;" href="javascript:void(0)"><i class="fa fa-angle-right"></i>寄發捐款收據信件</a>
+                        </li>
+                    </ul>
+                </li>
+                <li>
+                    <a href="javascript:void(0)" class="">
+                        <i class="fa fa-chevron-circle-right"></i>
+                        <span>採購專區</span>
+                    </a>
+                </li>
+                <li class="dcjq-parent-li">
+                    <a href="javascript:void(0)" class="dcjq-parent">
+                        <i class="fa fa-chevron-circle-right"></i>
+                        <span>請款管理</span>
+                        <span class="dcjq-icon"></span></a>
+                    <ul class="sub" style="display: none;">
+                        <li>
+                            <a href="javascript:void(0)">
+                                <i class="fa fa-angle-right"></i>建立請款單
+                            </a>
+                        </li>
+                        <li>
+                            <a href="javascript:void(0)">
+                                <i class="fa fa-angle-right"></i>待我簽核
+                            </a>
+                        </li>
+                        <li>
+                            <a href="javascript:void(0)">
+                                <i class="fa fa-angle-right"></i>我的請款紀錄
+                            </a>
+                        </li>
+                        <li>
+                            <a href="javascript:void(0)">
+                                <i class="fa fa-angle-right"></i>查詢
+                            </a>
+                        </li>
+                        <li>
+                            <a href="javascript:void(0)">
+                                <i class="fa fa-angle-right"></i>廠商主檔
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+                <li class="dcjq-parent-li">
+                    <a href="javascript:void(0)" class="dcjq-parent">
+                        <i class="fa fa-chevron-circle-right"></i>
+                        <span>KPI</span>
+                    <span class="dcjq-icon"></span></a>
+                    <ul class="sub" style="display: none;">
+                        <li>
+                            <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>營業額</a>
+                        </li>
+                        <li>
+                            <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>滿意度</a>
+                        </li>
+                        <li>
+                            <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>GA統計資料</a>
+                        </li>
+                        <li>
+                            <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>其他</a>
+                        </li>
+                    </ul>
+                </li>
+                <li>
+                    <a href="javascript:void(0)">
+                        <i class="fa fa-chevron-circle-right"></i>
+                        <span>團購專區</span>
+                    </a>
+                </li>
+                <li class="dcjq-parent-li">
+                    <a href="javascript:void(0)" class="dcjq-parent">
+                        <i class="fa fa-chevron-circle-right"></i>
+                        <span>粥寶寶專區</span>
+                    <span class="dcjq-icon"></span></a>
+                    <ul class="sub" style="display: none;">
+                        <li>
+                            <a href="javascript:void(0)"><i class="fa fa-angle-right"></i>首頁內容</a>
+                        </li>
+                    </ul>
+                </li>
+                <li>
+                    <a href="javascript:void(0)">
+                        <i class="fa fa-chevron-circle-right"></i>
+                        <span>訊息管理</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="javascript:void(0)">
+                        <i class="fa fa-chevron-circle-right"></i>
+                        <span>安心日報管理</span>
+                    </a>
+                </li>
+    </ul>
+    </div>
+    
+    </div>
+    </aside>
+        
+<section id="main-content"><section class="wrapper">
+<form class="ol-search" id="f" onsubmit="return false">
+    <label for="kw">關鍵字</label><input type="text" id="kw" placeholder="訂單編號／姓名／手機">
+    <span style="margin-left:16px">訂單交易：</span>
+    <label><input type="radio" name="ok" value="1" checked> <span style="color:#43b443">成功</span></label>
+    <label><input type="radio" name="ok" value="2"> <span style="color:red">失敗</span></label>
+    <input type="submit" class="search_button" value="搜尋">
+    <input type="button" class="search_button" id="batch" value="批量取消訂單" style="background-color:rgb(157,167,74)">
+</form>
+<!-- 既有區塊：來自 Orders/Index.cshtml 的列表 -->
+<div class="ol-scroll"><table class="table table-striped" id="ol"><thead><tr style="background-color:#D7F4DA;">
+    <th><label><input type="checkbox" id="all"> 全選</label></th><th>訂單編號</th><th>收件人</th><th>訂單商品</th><th>出貨日期</th><th>物流狀態</th><th>金流狀態</th><th>總額</th><th>建立時間</th><th>編輯</th><th>取消</th>
+</tr></thead><tbody id="rows"></tbody></table></div>
+</section></section>
+</section>
+<!-- 現況／修改後切換，僅供預覽。only-now 是正式站現在的樣子，only-new 是這次要做的 -->
+<script src="assets/view.js"></script>
+<script src="assets/copymark.js"></script>
+<script src="assets/period.js"></script>
+<script>
+/* 左選單：點群組展開 */
+document.querySelectorAll('#nav-accordion .sub').forEach(function(u){u.style.display=u.querySelector('a.active')?'block':'none'});
+document.querySelector('#nav-accordion').addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.nextElementSibling&&a.nextElementSibling.classList.contains('sub')){e.preventDefault();var u=a.nextElementSibling;u.style.display=u.style.display==='none'?'block':'none'}});
+document.querySelector('.sidebar-toggle-box').addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('hide-left-bar');document.getElementById('main-content').classList.toggle('merge-left')});
+</script>
+<script>
+
+var $i=function(i){return document.getElementById(i)},checked={};
+/* 一般訂單，用來對照：不是定期定額的取消方式沒有改 */
+var single={no:'270818200021',name:'王美惠',mobile:'0912000121',item:'一般捐款',amount:1000,date:'2027/08/18 11:20',gone:false,paid:true};
+/* 既有：付款狀態下拉，改了才出現付款時間與「修改」。修改後只剩一般訂單可以這樣改 */
+function paySelect(id,paid){return '<select class="pay-sel" data-id="'+id+'" data-old="'+(paid?2:1)+'" aria-label="付款狀態"><option value="1"'+(paid?'':' selected')+'>未付款</option><option value="2"'+(paid?' selected':'')+'>已付款</option></select><input type="date" class="pay-date" aria-label="付款時間" hidden><input type="button" class="pay-btn" value="修改" hidden>'}
+function key(r){return r.x.no+'-'+r.n}
+function created(x,n){return x.mode===1||n<=2?x.start:(BP.per(x,n-1)||{}).payTime||x.start}
+function rows(){
+  var ok=document.querySelector('[name=ok]:checked').value,kw=$i('kw').value.trim(),out=[];
+  BP.s.dons.forEach(function(x){x.periods.forEach(function(p){var hit=ok==='1'?(p.st==='paid'||p.st==='refund'):(p.st==='wait'||p.st==='cancel');if(hit)out.push({x:x,p:p,n:p.n,date:p.payTime||p.date})})});
+  if((ok==='1')===single.paid)out.push({x:single,p:null,n:0,date:single.date});
+  return out.filter(function(r){return !kw||(r.x.no+r.x.name+r.x.mobile).indexOf(kw)>=0}).sort(function(a,b){return a.date<b.date?1:-1}).slice(0,20);
+}
+function render(){
+  $i('rows').innerHTML=rows().map(function(r){var x=r.x,p=r.p,gone=p?(p.st==='refund'||p.st==='cancel'):x.gone,paid=p?(p.st==='paid'||p.st==='refund'):single.paid,per=!!p,resume=gone&&(!per||VIEW.now||(p.st==='refund'&&!x.stop));
+    return '<tr><td><input type="checkbox" class="ck" value="'+key(r)+'" aria-label="選取 '+x.no+'"'+(checked[key(r)]?' checked':'')+'></td>'+
+    '<td><div class="box" style="color:green">綠界</div>訂單編號<br>'+x.no+(per&&VIEW.now?'<br><span style="color:red">'+r.n+'</span>/'+x.total+' 週':per?'<br><span style="color:red">'+(x.total===BP.UNLIMITED?BP.periodText(x,r.n):r.n)+'</span>'+(x.total===BP.UNLIMITED?'':'／'+x.total+' 期'):'')+(gone?'<br><span class="gone">(已取消)</span>':'')+(per&&x.stop?'<br><span class="gone">('+(x.stop===1?'等綠界停止':'已停扣')+')</span>':'')+(resume?'<br><button type="button" class="resume" data-resume="'+x.no+'|'+r.n+'">恢復訂單</button>':'')+'</td>'+
+    '<td>'+x.name+'<br>(等家寶寶)</td><td>'+x.item+'<br>數量：1<br>單價：'+x.amount+'</td><td>'+BP.day(p?p.date:x.date)+'</td><td>'+(gone?'已取消':'處理中')+'</td>'+
+    '<td>'+(per?'定期定額':'信用卡')+'<br>'+(!per||VIEW.now?paySelect(x.no+'|'+r.n,paid)+(paid?'<br>'+BP.day(p?p.payTime:x.date):''):paid?'<span style="color:green">已付款</span><br>'+BP.day(p?p.payTime:x.date):'<span style="color:red">未付款</span>'+(!gone&&BP.going(x)?'<br><button type="button" class="bpu-link" data-pay="'+x.no+'|'+r.n+'">補第 '+r.n+' 期付款</button>':''))+'</td>'+
+    '<td>'+x.amount+'</td><td>'+(p?created(x,r.n):x.date)+'</td><td>'+(per?'<a href="order-stop(Edit).html?no='+x.no+'&n='+r.n+'">編輯</a>':'編輯')+'</td>'+
+    '<td>'+(gone?'':'<button type="button" class="del" data-del="'+x.no+'|'+r.n+'" aria-label="取消 '+x.no+'"><img src="https://fruitbox.blob.core.windows.net/images/Shared/delete30.png" alt="取消"></button>')+'</td></tr>'}).join('')||'<tr class="no-row"><td colspan="11">沒有符合條件的訂單</td></tr>';
+}
+/* 既有的取消視窗。現況的定期定額也是這一個，只會取消被點的那一張 */
+function cancelOld(no,n){BP.dialog({title:'刪除副單或單一主單',body:'<div class="row">確認取消此筆訂單</div>',buttons:[{t:'否'},{t:'是',main:true,fn:function(){if(n)BP.nowCancel(no,n);else single.gone=true;render();BP.dialog({title:'刪除成功!',body:''})}}]})}
+$i('rows').addEventListener('change',function(e){if(e.target.className!=='pay-sel')return;var c=e.target.parentNode,ch=e.target.value!==e.target.dataset.old;c.querySelector('.pay-btn').hidden=!ch;c.querySelector('.pay-date').hidden=!(ch&&e.target.value==='2')});
+$i('rows').addEventListener('click',function(e){
+  var r=e.target.closest('[data-resume]'),a;
+  if(r){a=r.dataset.resume.split('|');if(a[1]==='0')single.gone=false;else BP.resume(a[0],+a[1]);render();return BP.dialog({title:'訂單恢復成功',body:'<div class="row">訂單已恢復為正物流</div>',buttons:[{t:'確認',main:true}]})}
+  if(e.target.className!=='pay-btn')return;
+  var c=e.target.parentNode,s=c.querySelector('select'),paid=s.value==='2',d=c.querySelector('.pay-date').value;a=s.dataset.id.split('|');
+  if(a[1]==='0'){single.paid=paid;if(paid&&d)single.date=d.replace(/-/g,'/')}else BP.nowSetPaid(a[0],+a[1],paid,d);
+  render();BP.dialog({title:'更新成功！',body:''});
+});
+$i('rows').addEventListener('click',function(e){var b=e.target.closest('[data-del],[data-pay]');if(b){var a=(b.dataset.del||b.dataset.pay).split('|');
+  if(b.dataset.pay)BP.askMarkPaid(a[0],+a[1],render);else if(a[1]==='0'||VIEW.now)cancelOld(a[0],+a[1]);else BP.askCancel(a[0],+a[1],render)}});
+$i('rows').addEventListener('change',function(e){if(e.target.className==='ck')checked[e.target.value]=e.target.checked});
+$i('all').addEventListener('change',function(){var v=this.checked;document.querySelectorAll('.ck').forEach(function(c){c.checked=v;checked[c.value]=v})});
+$i('batch').addEventListener('click',function(){
+  var sel=[].filter.call(document.querySelectorAll('.ck'),function(c){return c.checked}).map(function(c){return c.value});
+  /* 既有：GoToBatchCancel、submitBatchCancel（OrderIndex.js），文字照搬 */
+  var say=function(h,b){BP.dialog({title:h,body:b?'<div class="row">'+b+'</div>':''})};
+  if(!sel.length)return say('請先勾選要取消的訂單');
+  if(sel.length>15)return say('批量取消單次最多 15 筆，請減少勾選數量');
+  var can=sel.filter(function(k){var a=k.split('-');if(a[1]==='0')return !single.gone;var s=BP.per(BP.don(a[0]),+a[1]).st;return s==='paid'||s==='wait'}),skip=sel.length-can.length;
+  if(!can.length)return say('勾選的訂單皆無法取消','（例：已送達、已取消的訂單不可取消）');
+  BP.dialog({title:'批量取消訂單',body:'<div class="row">處理中 '+can.length+' 筆，已出貨 0 筆，請確認是否取消'+(skip?'<br>（另有 '+skip+' 筆無法取消，將略過）':'')+'<br><small style="color:#888">＊取消若含主副單，皆為單筆取消，不會取消其他關聯訂單</small></div>',buttons:[{t:'否'},{t:'是',main:true,fn:function(){
+    var bad=[],ok=0;can.forEach(function(k){var a=k.split('-');if(a[1]==='0'){single.gone=true;ok++}else if(VIEW.now){BP.nowCancel(a[0],+a[1]);ok++}else bad.push(a)});
+    checked={};$i('all').checked=false;render();
+    if(!bad.length)return say('取消完成','成功取消 '+ok+' 筆');
+    say('部分取消失敗','成功 '+ok+' 筆，失敗 '+bad.length+' 筆：<br>'+bad.map(function(a){return a[0]+'：第 '+a[1]+' 期，定期定額請逐筆取消'}).join('<br>'));
+  }}]})});
+$i('f').addEventListener('submit',render);document.querySelectorAll('[name=ok]').forEach(function(r){r.addEventListener('change',render)});
+$i('kw').value=new URLSearchParams(location.search).get('kw')||'';
+render();
+function go(kw,t){return '<button type="button" data-go="?kw='+kw+'">'+t+'</button>'}
+BP.panel(function(){return '<div class="k">看哪一筆</div>'+(VIEW.now?go('270310100001','進行中')+go('270408100006','取消了一期')+go('270212100005','取消後又扣到'):go('270310100001','無限期')+go('270505100002','有期數')+go('270212100005','已停扣'))+go('0912000110','同手機兩筆')+go('','全部')},function(){single.gone=false;single.paid=true;checked={};$i('all').checked=false;render()});
+
+</script>
+</body>
+</html>

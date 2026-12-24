@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 等家刷卡完成頁：顯示捐贈方式
+  改的是既有介面：等家定期定額刷卡完成頁（前台）  route /Baby/PeriodCreditCardFinish?ON=
+  這次要動的檔（改既有 2 支 ／ 新建 0 項）：
+    [改既有] fruit_web HuashanCRM/Views/Baby/PeriodCreditCardFinish.cshtml   加捐贈方式摘要（demo 的 .plan-line）；廣告成交金額改用共用算法
+    [改既有] fruit_web HuashanCRM/Controllers/BabyController.cs              PeriodCreditCardFinish：ViewBag.Period 現在是數訂單張數，要改用總期數判斷
+    [只參考] fruit_web GreenBox.Infrastructure/Constants/BabyConstant.cs     GeneralDonate.PaymentFinishMessageHtml 感謝文字沿用
+  對外文字是草稿，等家確認後才定
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>等家刷卡完成頁｜捐贈方式 (demo)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" type="text/css" href="https://home4baby.org.tw/Content/font-awesome/css/font-awesome.min.css" />
+<link rel="stylesheet" type="text/css" href="https://home4baby.org.tw/Dist/Css/baby-layout.css?v=1.0.0.6" />
+<link rel="stylesheet" type="text/css" href="https://home4baby.org.tw/Dist/Css/Baby/BabyLayout-min.css?v=1.0.3" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+</head>
+<body>
+
+    <input type="hidden" name="action_name" value="Payment">
+    
+
+
+    
+
+<style>
+    header {
+        display: inline;
+        text-align: -webkit-center;
+    }
+
+    #fixed-top {
+        position: fixed;
+        opacity: 1;
+        top: 0;
+        width: 100%;
+        padding-top: 13px;
+        /*background: url(/images/Mobile/head_bg.png) repeat;*/
+        z-index: 9999;
+        background-size: contain;
+        background-color: white;
+        border-bottom: 1px solid rgba(211, 211, 211, 0.74);
+        box-shadow: 1px 0 5px rgba(0,0,0,.15);
+    }
+
+    .menu-icon > a > img {
+        width: 30px;
+        height: 30px;
+        border-radius: 4px;
+    }
+
+    . a span {
+        font-size: 22px;
+    }
+
+    ul.navigation li a {
+        /*     font-size: 26px;*/
+    }
+
+    .babyLogo {
+        width: 100px;
+    }
+
+    .sponsorLogo {
+        width: 165px;
+    }
+
+        .sponsorLogo img:hover {
+            content: url('https://fruitbox.blob.core.windows.net/pagematerials/baby/about/我要贊助Button-h@2x.png');
+        }
+
+    .greenBoxLogo {
+        width: 60px;
+    }
+
+    .dropDownMenu {
+        background-color: rgb(252, 108, 95);
+        font-size: 16px !important;
+        color: white !important;
+    }
+
+    .TitleDropDownMenu-li .dropDownMenu:hover {
+        background-color: rgb(248, 140, 105) !important;
+    }
+
+    .TitleDropDownMenu-li {
+        width: 130px !important;
+        border-bottom: none !important;
+    }
+
+    .cart-icon {
+        display: none;
+    }
+
+    .christmas-btn-disabled {
+        background-color: #b5b5b5 !important;
+    }
+
+    /*飛天產品圖*/
+    .buy-pd {
+        width: 50px;
+        height: 50px;
+        position: fixed;
+        border: 1px solid;
+        z-index: -1;
+        top: 0;
+        /*right: 0;*/
+        background-position: center center;
+        background-size: cover;
+        opacity: 0;
+    }
+
+    @media (max-width: 990px) {
+        .navbar-logo-container {
+            display: block;
+            max-width: 150px;
+        }
+
+        .cart-icon {
+            display: block;
+        }
+        /*.buy-pd {
+            right: calc(10%);
+        }*/
+    }
+</style>
+
+<link href="https://home4baby.org.tw/Dist/Css/Baby/BabyLayout-min.css?v=0.0.2" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/limonte-sweetalert2/6.10.3/sweetalert2.css" />
+
+
+
+
+
+<header class="sb-slide ">
+    <div class="icon-area visible-md visible-lg">
+        <div class="container tab-area">
+            <div class="social-area">
+                <div>
+                    <text>
+                        立案字號：台內團字第1070087702號
+                    </text>
+                    <text>
+                        勸募字號：衛部救字第1151362501號
+                    </text>
+                </div>
+                <div>
+                    <a target="_blank" href="https://www.facebook.com/greenboxbaby">
+                        <img src="https://fruitbox.blob.core.windows.net/pagematerials/baby/layout/ICON_FB.svg" />
+                    </a>
+                    <a target="_blank" href="https://www.instagram.com/fruit4baby/ ">
+                        <img src="https://fruitbox.blob.core.windows.net/pagematerials/baby/layout/ICON_IG.svg" />
+                    </a>
+                    <a target="_blank" href="https://lin.ee/uLhCZF7">
+                        <img src="https://fruitbox.blob.core.windows.net/pagematerials/baby/layout/ICON_LINE.svg" />
+                    </a>
+                    <a target="_blank" href="https://www.youtube.com/channel/UCt2PbMaRUDkUpDkBf1MXDgg">
+                        <img src="https://fruitbox.blob.core.windows.net/pagematerials/baby/layout/ICON_YT.svg" />
+                    </a>
+                    <a target="_blank" href="https://greenbox.tw/">
+                        <img src="https://fruitbox.blob.core.windows.net/pagematerials/baby/layout/ICON_greenbox.svg" />
+                    </a>
+                </div>
+            </div>
+            <div class="logo-area">
+                <a href="https://home4baby.org.tw/Baby/About">
+                    <img src="https://fruitbox.blob.core.windows.net/pagematerials/baby/layout/LOGO.svg" />
+                </a>
+            </div>
+            <div class="menu-area">
+                <ul class="menu-bar navigation p-0">
+
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Activity/CSRPromotion" style="">
+                            <span class="menu-text" style="color: black;">
+                                CSR企業專區
+                            </span>
+                        </a>
+                    </li>
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Baby/Introduce" style="">
+                            <span class="menu-text" style="color: black;">
+                                服務介紹
+                            </span>
+                        </a>
+                        <ul style="left: 0px;">
+                            <li class="TitleDropDownMenu-li">
+                                <a class="dropDownMenu" href="https://home4baby.org.tw/Baby/Introduce">服務介紹</a>
+                            </li>
+                            <li class="TitleDropDownMenu-li">
+                                <a class="dropDownMenu" href="https://home4baby.org.tw/Baby/Fruit">安心蔬果贊助</a>
+                            </li>
+                            <li class="TitleDropDownMenu-li">
+                                <a class="dropDownMenu" href="https://home4baby.org.tw/Activity/LoveRiceStory">愛心稻田認養</a>
+                            </li>
+                            <li class="TitleDropDownMenu-li">
+                               <a class="dropDownMenu" href="https://home4baby.org.tw/Baby/VolunteerBuilder">工程公益<br />修繕軍團</a>
+                            </li>
+                            <li class="TitleDropDownMenu-li">
+                                <a class="dropDownMenu" href="https://home4baby.org.tw/Baby/Dreamer">
+                                    圓夢計畫
+                                </a>
+                            </li>
+                            <li class="TitleDropDownMenu-li">
+                                <a class="dropDownMenu" href="https://home4baby.org.tw/Baby/ChristmasGift">
+                                    <span style="color:#ffe700 !important">NEW! </span>
+                                    聖誕傳情
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Baby/volunteer-recruitment">
+                            <span class="menu-text" style="color: black;">
+                                志工團招募
+                            </span>
+                        </a>
+                    </li>
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Baby/Article?articleType=FruitCredit" style="">
+                            <span class="menu-text" style="color: black;">
+                                蔬果徵信
+                            </span>
+                        </a>
+                    </li>
+
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Baby/Article" style="">
+                            <span class="menu-text" style="color: black;">
+                                最新消息
+                            </span>
+                        </a>
+                    </li>
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Baby/Heart" style="">
+                            <span class="menu-text" style="color: black;">
+                                愛心名冊
+                            </span>
+                        </a>
+                    </li>
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Baby/100QA" style="">
+                            <span class="menu-text" style="color: black;">
+                                常見Q&A
+                            </span>
+                        </a>
+                    </li>
+                        <li class="sponsorLogo visible-lg">
+                            <a href="https://home4baby.org.tw/Baby/Donate">
+                                <img src="https://fruitbox.blob.core.windows.net/pagematerials/baby/about/Title我要贊助.png" />
+                            </a>
+                        </li>
+                </ul>
+            </div>
+        </div>
+        <div style="display:none" id="cart-toggles"></div>
+        <div class="fixed-tab-area" style="display:none">
+            <div class="menu-area container">
+                <ul class="menu-bar navigation p-0">
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Baby/About">
+                            <img style=" width: 9rem; margin-right: 1.5rem;" src="https://fruitbox.blob.core.windows.net/pagematerials/baby/layout/LOGO.svg" />
+                        </a>
+                    </li>
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Activity/CSRPromotion" style="">
+                            <span class="menu-text" style="color: black;">
+                                CSR企業專區
+                            </span>
+                        </a>
+                    </li>
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Baby/Introduce" style="">
+                            <span class="menu-text" style="color: black;">
+                                服務介紹
+                            </span>
+                        </a>
+                        <ul style="left: 0px;">
+                            <li class="TitleDropDownMenu-li">
+                                <a class="dropDownMenu" href="https://home4baby.org.tw/Baby/Introduce">服務介紹</a>
+                            </li>
+                            <li class="TitleDropDownMenu-li">
+                                <a class="dropDownMenu" href="https://home4baby.org.tw/Baby/Fruit">安心蔬果贊助</a>
+                            </li>
+                            <li class="TitleDropDownMenu-li">
+                                <a class="dropDownMenu" href="https://home4baby.org.tw/Activity/LoveRiceStory">愛心稻田認養</a>
+                            </li>
+                            <li class="TitleDropDownMenu-li">
+                                <a class="dropDownMenu" href="https://home4baby.org.tw/Baby/VolunteerBuilder">工程公益<br />修繕軍團</a>
+                            </li>
+                            <li class="TitleDropDownMenu-li">
+                                <a class="dropDownMenu" href="https://home4baby.org.tw/Baby/Dreamer">
+                                    圓夢計畫
+                                </a>
+                            </li>
+                            <li class="TitleDropDownMenu-li">
+                                <a class="dropDownMenu" href="https://home4baby.org.tw/Baby/ChristmasGift">
+                                    <span style="color:#ffe700 !important">NEW! </span>
+                                    聖誕傳情
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Baby/volunteer-recruitment">
+                            <span class="menu-text" style="color: black;">
+                                志工團招募
+                            </span>
+                        </a>
+                    </li>
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Baby/Article?articleType=FruitCredit" style="">
+                            <span class="menu-text" style="color: black;">
+                                蔬果徵信
+                            </span>
+                        </a>
+                    </li>
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Baby/Article" style="">
+                            <span class="menu-text" style="color: black;">
+                                最新消息
+                            </span>
+                        </a>
+                    </li>
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Baby/Heart" style="">
+                            <span class="menu-text" style="color: black;">
+                                愛心名冊
+                            </span>
+                        </a>
+                    </li>
+                    <li class="">
+                        <a href="https://home4baby.org.tw/Baby/100QA" style="">
+                            <span class="menu-text" style="color: black;">
+                                常見Q&A
+                            </span>
+                        </a>
+                    </li>
+                    <li class="sponsorLogo visible-lg" style="  ">
+                        <a href="https://home4baby.org.tw/Baby/Donate">
+                            <img src="https://fruitbox.blob.core.windows.net/pagematerials/baby/about/Title我要贊助.png" alt="Donate" />
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="icon-area visible-xs visible-sm">
+        <div class="number-area">
+            <text>
+                立案字號：台內團字第1070087702號
+            </text>
+            <text>
+                勸募字號：衛部救字第1151362501號
+            </text>
+        </div>
+        <div class="mobile-middle-area">
+            <div style="">
+                <a href="javascript:void(0)" id="menubtn" class="sb-toggle-left sb-style-push" data-placement="bottom">
+                    <img src="https://fruitbox.blob.core.windows.net/images/menubtn.png" width="24" />
+                </a>
+            </div>
+            <div class="mobile-logo-area" style="">
+                <a href="https://home4baby.org.tw/Baby/About">
+                    <img src="https://fruitbox.blob.core.windows.net/pagematerials/baby/layout/LOGO.svg" style="" />
+                </a>
+            </div>
+                <div>
+                    <a href="https://home4baby.org.tw/Baby/Donate">
+                        <img src="https://fruitbox.blob.core.windows.net/pagematerials/baby/about/Title我要贊助.png" />
+                    </a>
+                </div>
+        </div>
+    </div>
+</header>
+
+
+
+
+    <div class="sb-slide">
+        
+
+
+
+
+<link href="https://home4baby.org.tw/Content/Web/Error.css" rel="stylesheet"><link href="https://home4baby.org.tw/Content/Web/Success.css" rel="stylesheet">
+<style>
+    .underline {
+        text-decoration: underline;
+    }
+
+    .middlebtn {
+        background-color: yellowgreen;
+        font-size: 30px;
+        padding: 9px;
+        border-radius: 10px;
+        color: white;
+    }
+
+        .middlebtn:hover {
+            color: green;
+        }
+
+    .gray-background {
+        background-color: #f6f6f6;
+        border-radius: 15px;
+        padding: 25px;
+    }
+
+        .gray-background p {
+            font-size: 16px;
+            color: #505050;
+            letter-spacing: 2px;
+            line-height: 28px;
+        }
+
+    .GreenLink {
+        background-color: #22ac38;
+        padding: 4px 10px;
+        border-radius: 5px;
+        display: inline-block;
+        margin: 0px 5px;
+        color: white;
+    }
+
+    .fb-link > img {
+        height: 49px;
+    }
+
+    @media (max-width: 600px) {
+        .afterwards span {
+            margin-top: 8px;
+            display: block;
+        }
+    }
+</style>
+<style>
+.payment-finished-message-footer{color:#D21F37;font-size:18px}
+@media(max-width:600px){.payment-finished-message-footer{font-size:15px}}
+/* 新增：捐贈方式摘要 */
+.plan-line{display:inline-block;margin:16px 0 8px;padding:12px 20px;background:#fff;border:1px solid #ddd;border-radius:4px;font-size:16px;line-height:1.8;color:#333}
+.plan-line b{color:#D21F37}
+</style>
+<div class="container m-b-20">
+    <!-- 既有區塊：來自 PeriodCreditCardFinish.cshtml -->
+    <img src="https://fruitbox.blob.core.windows.net/pagematerials/baby/babyBanner/%E7%AD%89%E5%AE%B6%E5%AF%B6%E5%AF%B6%E5%AE%98%E7%B6%B2BN%E5%A4%A7%E5%8C%85_%E8%B4%8A%E5%8A%A9%E5%AE%8C%E6%88%90%E9%A0%81BN_PC_20220302.jpg" class="m-b-20 banner">
+    <div class="col-xs-12 gray-background">
+        <div class="success_title"><div class="success_content" style="font-size:16px;">
+            <div style="font-size:24px;color:black;display:block;margin-top:10px;">
+                <img id="ico" src="https://fruitbox.blob.core.windows.net/images/logo-large.png" style="width:45px;margin-top:-10px;float:left;"><span id="ttl">您已完成贊助!!</span>
+            </div><br>
+            <div id="okArea">
+                <p><br>感謝你捐贈等家寶寶一般捐款，<br>您的支持是幫助育幼院孩子最大的力量!</p>
+                <!-- 新增：本次需求，讓贊助者確認自己選的是哪一種 -->
+                <div class="text-center only-new"><div data-copy="4" style="display:inline-block"><div class="plan-line" id="plan"></div></div></div>
+                <!-- 新增結束 -->
+                <div class="text-center m-t-10 m-b-10"><span class="payment-finished-message-footer">---以上贊助資訊將寄至您的email 和 手機簡訊---</span></div>
+            </div>
+            <p class="m-t-60 afterwards">
+                    <span id="msg"></span>
+                    <span>
+                        您可以
+                        <a class="GreenLink" href="https://home4baby.org.tw/Baby/Donate">
+                            繼續贊助
+                        </a>
+                    </span>
+                    <span>或加入等家寶寶的新粉絲團</span>
+                    <span>
+                        <a class="fb-link" href="https://www.facebook.com/greenboxbaby/">
+                            <img src="https://fruitbox.blob.core.windows.net/images/Baby/SocialMedia_FB.png" />
+                        </a>
+                        <a class="fb-link" href="https://www.instagram.com/fruit4baby/">
+                            <img src="https://fruitbox.blob.core.windows.net/images/Baby/SociakMedia_IG.png" />
+                        </a>
+                        <a class="fb-link" href="https://www.threads.com/@fruit4baby?hl=zh-tw">
+                            <img src="https://fruitbox.blob.core.windows.net/images/Baby/SocialMedia_Threads.png" />
+                        </a>
+                        <a class="fb-link" href="https://www.youtube.com/channel/UCt2PbMaRUDkUpDkBf1MXDgg">
+                            <img src="https://fruitbox.blob.core.windows.net/images/Baby/SocialMedia_YT.png" />
+                        </a>
+                    </span>
+                </p>
+                
+            <p>如有任何疑問，可撥打(02)2771-3010與客服人員聯絡。</p>
+        </div></div>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    </div>
+
+    
+<style>
+    .fa-phone:before {
+        content: '\f095' !important;
+    }
+
+    .m_titleitem {
+        width: 100%;
+    }
+
+    .sb-left {
+        width: 75%;
+        max-width: 100%;
+    }
+
+    .sb-container .m_titleitem {
+        background-color: #FC6C5F;
+        border-bottom: 1px dotted #FFDEDE !important;
+    }
+
+    .sb-slidebar {
+        background-color: #FC6C5F; /* Default Slidebars background colour, overwrite this with your own css. */
+    }
+
+        .sb-slidebar div a:hover, .sb-slidebar div a:focus {
+            background-color: #e74e4d;
+        }
+
+        .sb-slidebar div a {
+            color: #FFDEDE;
+        }
+
+            .sb-slidebar div a span {
+                font-size: 1.6rem;
+            }
+
+    .m_titleitem i.menu-arrow-icon {
+        display: inline-block;
+        color: #FFDEDE;
+        font-size: 18px;
+        position: absolute;
+        right: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        text-align: center;
+    }
+
+        .m_titleitem i.menu-arrow-icon::before {
+            content: "";
+        }
+
+        .m_titleitem i.menu-arrow-icon::after {
+            content: "\f105";
+            color: #fff;
+            position: absolute;
+            top: 46%;
+            left: 52%;
+            transform: translate(-50%, -50%) rotate(0deg);
+            transition: linear 0.3s;
+        }
+
+    .m_titleitem.slide_arrow_active i.menu-arrow-icon::after {
+        transform: translate(-50%, -50%) rotate(90deg);
+    }
+
+    .icon-area a {
+        padding: 10px 0px !important;
+    }
+
+        .icon-area a:hover, .icon-area div a:focus {
+            background-color: transparent !important;
+        }
+</style>
+
+
+<div id="slide1" class="sb-slidebar sb-left sb-style-push" style="background-color:#FC6C5F">
+    <div class="sb-container">
+
+        <div class="m_titleitem" style="padding:8px 20px;background-color:#FFDEDE">
+            <div class="icon-area" style="display: flex; justify-content: space-around;">
+                <a target="_blank" href="https://www.facebook.com/greenboxbaby" style="padding:10px 0px !important">
+                    <div>
+                        <img style="width: 4rem; padding: 0.4rem;max-width:inherit" src="https://fruitbox.blob.core.windows.net/pagematerials/baby/layout/ICON_FB.svg" />
+                    </div>
+                </a>
+                <a target="_blank" href="https://www.instagram.com/fruit4baby/ " style="padding:10px 0px !important">
+                    <div>
+                        <img style="width: 4rem; padding: 0.4rem;max-width:inherit" src="https://fruitbox.blob.core.windows.net/pagematerials/baby/layout/ICON_IG.svg" />
+                    </div>
+                </a>
+                <a target="_blank" href="https://lin.ee/uLhCZF7" style="padding:10px 0px !important">
+                    <div>
+                        <img style="width: 4rem; padding: 0.4rem;max-width:inherit" src="https://fruitbox.blob.core.windows.net/pagematerials/baby/layout/ICON_LINE.svg" />
+                    </div>
+                </a>
+                <a target="_blank" href="https://www.youtube.com/channel/UCt2PbMaRUDkUpDkBf1MXDgg" style="padding:10px 0px !important">
+                    <div>
+                        <img style="width: 4rem; padding: 0.4rem;max-width:inherit" src="https://fruitbox.blob.core.windows.net/pagematerials/baby/layout/ICON_YT.svg" />
+                    </div>
+                </a>
+                <a target="_blank" href="https://greenbox.tw/" style="padding:10px 0px !important">
+                    <div>
+                        <img style="width: 4rem; padding: 0.4rem;max-width:inherit" src="https://fruitbox.blob.core.windows.net/pagematerials/baby/layout/ICON_greenbox.svg" />
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <div class="m_titleitem">
+            <a href="https://home4baby.org.tw/Baby/Donate">
+                <span>
+                    我要贊助
+                </span>
+            </a>
+        </div>
+
+
+        <div class="m_titleitem slide_toggle2">
+            <a href="javascript:void(0);">
+                <span>
+                    服務介紹
+                </span>
+            </a>
+            <i class="fa fa-angle-right menu-arrow-icon" aria-hidden="true"></i>
+        </div>
+        <div style="display: none;">
+            <div class="m_titleitem">
+                <a href="https://home4baby.org.tw/Baby/Introduce">
+                    <span style="font-size:1.4rem">
+                        &nbsp;服務介紹
+                    </span>
+                </a>
+            </div>
+            <div class="m_titleitem">
+                <a href="https://home4baby.org.tw/Baby/Fruit">
+                    <span style="font-size:1.4rem">
+                        &nbsp;安心蔬果贊助
+                    </span>
+                </a>
+            </div>
+            <div class="m_titleitem">
+                <a href="https://home4baby.org.tw/Activity/LoveRiceStory">
+                    <span style="        font-size: 1.4rem;">
+                        &nbsp;愛心稻田認養
+                    </span>
+                </a>
+            </div>
+            <div class="m_titleitem">
+                <a href="https://home4baby.org.tw/Baby/VolunteerBuilder">
+                    <span style="        font-size: 1.4rem;">
+                        &nbsp;工程公益修繕軍團
+                    </span>
+                </a>
+            </div>
+
+            <div class="m_titleitem">
+                <a href="https://home4baby.org.tw/Baby/Dreamer">
+                    <span style="font-size:1.4rem">
+                        &nbsp; 圓夢計畫
+                    </span>
+                </a>
+            </div>
+            <div class="m_titleitem">
+                <a href="https://home4baby.org.tw/Baby/ChristmasGift">
+                    <span style="font-size: 1.4rem;">
+                        &nbsp;
+                        <span style="color:#ffe700 !important">NEW! </span>
+                        聖誕傳情
+                    </span>
+                </a>
+            </div>
+
+        </div>
+
+
+
+        <div class="m_titleitem">
+            <a href="https://home4baby.org.tw/Baby/volunteer-recruitment">
+                <span>
+                    志工團招募
+                </span>
+            </a>
+        </div>
+
+        <div class="m_titleitem">
+            <a href="https://home4baby.org.tw/Activity/CSRPromotion">
+                <span>
+                    CSR企業專區
+                </span>
+            </a>
+        </div>
+
+        <div class="m_titleitem">
+            <a href="https://home4baby.org.tw/Baby/Article">
+                <span>
+                    最新消息
+                </span>
+            </a>
+        </div>
+
+        <div class="m_titleitem">
+            <a href="https://home4baby.org.tw/Baby/Article?articleType=FruitCredit">
+                <span>
+                    蔬果徵信
+                </span>
+            </a>
+        </div>
+
+
+        <div class="m_titleitem">
+            <a href="https://home4baby.org.tw/Baby/Heart">
+                <span>
+                    愛心名冊
+                </span>
+            </a>
+        </div>
+
+        <div class="m_titleitem">
+            <a href="https://home4baby.org.tw/Baby/100QA">
+                <span>
+                    常見Q&A
+                </span>
+            </a>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .fa-arrow-right:hover {
+        color:white !important;
+    }
+
+    .green-background {
+        background-color:#4ba83b;
+    }
+
+</style>
+
+<div id="slide2" class="sb-slidebar sb-right sb-style-overlay dragtarget green-background">
+    <div class="sb-container">
+        <div class="slide_toggle3 p_title">
+            <div class="green-background" style="padding: 15px 32px;"><i class="fa fa-shopping-basket" style="margin-right: 5px;"></i>我的菜籃 <i class="sb-close fa fa-arrow-right" style="margin-right: 5px;color:white;position: absolute;right: 4px;"></i></div>
+        </div>
+        <div id="product_list" class="green-background">
+        </div>
+        <span id="empty" style="color: white; padding: 10px; display: block; margin-left: 25px;">尚無商品</span>
+        <input type="text" id="istransform" name="istransform" value="false" style="display: none;" />
+        <input type="text" id="hasafterpay" name="hasafterpay" value="false" style="display: none;" />
+        <input type="text" id="isshipping" name="isshipping" value="false" style="display: none;" />
+        <input type="text" id="isSpecial" name="isSpecial" value="false" style="display: none;" />
+        <input type="text" id="isAdditional" name="isAdditional" value="false" style="display: none;" />
+    </div>
+</div>
+
+        <div class="rwd-bottom hidden-lg">
+            <ul>
+                    <li>
+                        <a href="https://home4baby.org.tw/Baby/About"><i class="fa fa-history" style="display: block; text-align: center; font-size: 18px; margin-bottom: 2px"></i>關於計畫</a>
+                    </li>
+                <li>
+                    <a href="https://home4baby.org.tw/Baby/Donate" style="color: #ff5343;"><i class="fa fa-child" style=" color:#ff5343; display: block; text-align: center; font-size: 20px; margin-bottom: 4px; margin-top: -4px;"></i>我要贊助</a>
+                </li>
+                <li>
+                    <a href="https://home4baby.org.tw/Baby/Article" style=""><i class="fa fa-list-alt" style="display: block; text-align: center;font-size:18px;margin-bottom:2px;color:#34495e;"></i>最新消息</a>
+                </li>
+                <li>
+                    <a href="https://home4baby.org.tw/Baby/Heart" style=""><i class="fa fa-heart" style="display: block; text-align: center;font-size:18px;margin-bottom:2px;color:#34495e;"></i>愛心名冊</a>
+                </li>
+                <li>
+                    <a href="https://home4baby.org.tw/Baby/Article?articleType=FruitCredit" style=""><i class="fa fa-envelope-open" style="display: block; text-align: center;font-size:18px;margin-bottom:2px;color:#34495e;"></i>蔬果徵信</a>
+                </li>
+            </ul>
+        </div>
+
+        
+
+<div class="footer">
+    <div>
+        <span><a style="color:#fff;" href="https://home4baby.org.tw/Home/AboutNew" target="_blank">關於無毒農</a></span>
+        <span>社團法人中華民國等家寶寶社會福利協會</span>
+        <span>立案字號：台內團字第1070087702號</span>
+        <span>勸募字號：衛部救字第1151362501號</span>
+        <br />
+        <span><a style="color: #fff;" href="tel:+886-2-27713010"><i class="fa fa-phone"></i> 02-27713010</a></span>
+        <span>
+            <i class="fa fa-map-marker fa-lg"></i> 106臺北市大安區復興南路一段321號7樓-1
+        </span>
+        <span style="color: #fff;">Copyright © 2015 無毒農</span>
+    </div>
+</div>
+
+<style>
+    .footer {
+        background-color: #FC6D60;
+        padding-left: 10%;
+        border-top: 0px;
+        font-size: 17px;
+        color: #FFFFFF;
+        /* 內容短的時候把頁尾壓到視窗底部，內容長的時候跟原本一樣接在內容後面。
+           靠的是版型既有的 body{min-height:100%}：body 至少一個視窗高，sticky 才有地方往下滑。
+           ⚠️ top 要給 100vh（整個視窗高）不是 0。sticky 的意思是「離視窗頂端至少這麼遠」，
+           給 100vh 等於永遠在視窗之外，長頁面就不會有「黏在畫面上跟著捲」的副作用。
+           ⛔ 不要改成 body{display:flex}：等家版型底下還有聖誕禮物籃（position:fixed，
+           靠 body 自己的 padding-bottom 留位）與左右側欄，換掉 body 的排版模式牽連太大。 */
+        position: sticky;
+        top: 100vh;
+        /* 圓夢（/Baby/Dreamer）與工程公益修繕（/Baby/VolunteerBuilder）這兩頁的內容最外層是
+           .col-xs-12，它被 Bootstrap 設成 float: left，外層 .sb-slide 沒有收浮動，高度算出來是 0。
+           頁尾只要是定位元素（上面那行 sticky），繪製順序就會排在浮動內容上面，
+           整片 #FC6D60 會把那兩頁蓋成一片空白。clear 讓頁尾退到浮動內容下面。
+           ⛔ 不要拿掉：拿掉那兩頁就再壞一次。其他等家頁面最外層沒有浮動，加這行量過沒有任何差別。 */
+        clear: both;
+        /* 1200px 以下畫面底部有 .rwd-bottom（position:fixed、高 60px）壓在頁尾上，
+           留 60px 讓它不蓋住字，再加 20px 當呼吸空間。
+           ⛔ 不要改成 vh：vh 是螢幕高度的百分比，要閃的東西卻是固定的 60px，
+           螢幕矮就不夠、螢幕高又留太多。 */
+        padding-bottom: 80px;
+    }
+
+    /* 1200px 以上 .rwd-bottom 不顯示（hidden-lg），只要呼吸空間 */
+    @media (min-width: 1200px) {
+        .footer {
+            padding-bottom: 20px;
+        }
+    }
+
+    @media (max-width: 770px) {
+        .footer {
+            font-size: 15px;
+        }
+    }
+</style>
+
+
+
+        
+        
+
+        <!-- Google Tag Manager (noscript) -->
+        
+        <!-- End Google Tag Manager (noscript) -->
+    
+
+<style>
+.devp{position:fixed;left:16px;bottom:16px;z-index:900;width:264px;background:#32323a;color:#eee;border-radius:6px;font:13px/1.6 'Noto Sans TC','Microsoft JhengHei',sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.devp summary{padding:8px 12px;cursor:pointer;font-weight:700;list-style:none}.devp summary:after{content:"展開";float:right;font-weight:400;color:#bbb}.devp[open] summary:after{content:"收合"}
+.devp .in{padding:0 12px 12px}.devp .k{color:#bbb;margin:8px 0 4px;font-size:12px}
+.devp button{background:#4a4a54;color:#fff;border:0;border-radius:4px;padding:4px 8px;margin:0 4px 4px 0;font-size:13px;line-height:1.6;cursor:pointer}
+.devp button.on{background:#4ba83b}.devp a{color:#fff;text-decoration:underline}
+@media(max-width:991px){.devp{bottom:72px}}
+</style>
+<details class="devp" open><summary>情境切換（僅供預覽）</summary><div class="in">
+<div class="k">完成頁</div><button type="button" class="only-now" data-d="done">刷卡成功</button><button type="button" class="only-new" data-d="unlimited">無限期</button><button type="button" class="only-new" data-d="fixed">有期數</button><button type="button" data-d="fail">刷卡失敗</button>
+<div class="k"><a href="baby-payment(Payment).html">回贊助頁</a>　<a href="index.html">回 demo 入口</a></div></div></details>
+<!-- 現況／修改後切換，僅供預覽。only-now 是正式站現在的樣子，only-new 是這次要做的 -->
+<script src="assets/view.js"></script>
+<script src="assets/copymark.js"></script>
+<script src="https://home4baby.org.tw/Scripts/jQuery/jquery-2.0.2.min.js"></script>
+<script>
+var q=new URLSearchParams(location.search),amt=parseInt(q.get('amt'),10)||599,per=parseInt(q.get('period'),10)||24;
+var cur;
+function show(t){
+  cur=t;
+  var ok=t!=='fail';
+  $('#okArea').toggle(ok);$('#ttl').text(ok?'您已完成贊助!!':'訂購失敗');
+  $('#ico').attr('src',ok?'https://fruitbox.blob.core.windows.net/images/logo-large.png':'https://fruitbox.blob.core.windows.net/images/Shared/waring.png');
+  $('#msg').text(ok?'':'很抱歉，您的訂購或付款失敗：請重新再試一次。');
+  $('#plan').html(t==='unlimited'
+    ?'每月持續捐款，每月 <b>'+amt+'</b> 元<br>想停止時，請來電 02-27713010 或加入官方 LINE（@525lyjrp）'
+    :'定期捐贈 <b>'+per+'</b> 期，每月 <b>'+amt+'</b> 元');
+  $('.devp [data-d]').removeClass('on').filter(function(){var d=$(this).data('d');return d===t||(d==='done'&&ok)}).addClass('on');
+}
+$('.devp [data-d]').on('click',function(){var d=$(this).data('d');show(d==='done'?'fixed':d)});
+show(q.get('type')==='fixed'?'fixed':'unlimited');
+</script>
+</body>
+</html>

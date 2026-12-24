@@ -1,0 +1,93 @@
+/* 既有區塊：.bpa 與 .bpa-mask 來自 PeriodPayResultError.cshtml，原樣照搬 */
+    .bpa { font-size: 14px; color: #333; }
+    .bpa .note { background: #fcf8e3; border: 1px solid #faebcc; color: #8a6d3b; padding: 10px 14px; border-radius: 4px; line-height: 1.7; margin-bottom: 14px; }
+    .bpa .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+    .bpa .range { color: #666; margin-right: 4px; white-space: nowrap; }
+    .bpa .tab { border: 1px solid #ddd; background: #fff; border-radius: 4px; padding: 8px 16px; color: #555; cursor: pointer; font-size: 14px; text-decoration: none; }
+    .bpa .tab:hover { border-color: #43b443; text-decoration: none; }
+    .bpa .tab b { font-size: 18px; margin-left: 6px; }
+    .bpa .tab.on { border-color: #43b443; background: #f0faf0; color: #2e8b2e; font-weight: 600; }
+    .bpa .filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; background: #f9f9f9; border: 1px solid #eee; border-radius: 4px; padding: 12px 14px; margin-bottom: 14px; }
+    .bpa .filters label { color: #666; margin-right: 6px; font-weight: normal; }
+    .bpa .req { color: #c9302c; margin-left: 2px; }
+    .bpa .filters select, .bpa .filters input { height: 32px; border: 1px solid #ccc; border-radius: 4px; padding: 0 8px; font-size: 14px; background: #fff; }
+    .bpa .filters input.kw { width: 240px; }
+    .bpa .filters input.bad { border-color: #c9302c; background: #fff5f5; }
+    .bpa .btn { display: inline-block; height: 32px; line-height: 30px; padding: 0 16px; border-radius: 4px; border: 1px solid transparent; font-size: 14px; cursor: pointer; }
+    .bpa .btn-search { background: #43b443; color: #fff; font-weight: 600; }
+    .bpa .btn-search:hover { background: #379a37; color: #fff; }
+    .bpa .btn-clear { background: #fff; border-color: #ccc; color: #555; }
+    .bpa .btn-clear:hover { background: #f3f3f3; text-decoration: none; }
+    .bpa .btn-sm { white-space: nowrap; height: 28px; line-height: 26px; padding: 0 10px; font-size: 13px; }
+    .bpa .btn-do { background: #fff; border-color: #43b443; color: #2e8b2e; }
+    .bpa .btn-do:hover { background: #f0faf0; }
+    .bpa .btn-edit { background: #fff; border-color: #ccc; color: #666; }
+    .bpa .btn-edit:hover { background: #f3f3f3; }
+    .bpa .err { background: #fdecea; border: 1px solid #f5c6cb; color: #a94442; padding: 10px 14px; border-radius: 4px; margin-bottom: 14px; }
+    .bpa .tablebox { overflow-x: auto; }
+    .bpa table.list { width: 100%; border-collapse: collapse; min-width: 1320px; }
+    .bpa table.list th { background: #f5f6f8; color: #555; font-weight: 600; text-align: left; padding: 10px 8px; border-bottom: 2px solid #ddd; white-space: nowrap; }
+    .bpa table.list td { padding: 10px 8px; border-bottom: 1px solid #eee; vertical-align: top; line-height: 1.6; }
+    .bpa table.list tbody tr:nth-child(even) td { background: #fafafa; }
+    .bpa td.nw { white-space: nowrap; }
+    .bpa td.note-cell { max-width: 220px; word-break: break-all; }
+    .bpa .empty td { text-align: center; color: #999; padding: 40px 0; background: #fff !important; }
+    .bpa .tag { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; color: #fff; white-space: nowrap; }
+    .bpa .tag-fail { background: #d9534f; }
+    .bpa .tag-miss { background: #f0ad4e; }
+    .bpa .st { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
+    .bpa .st-todo { background: #fdecea; color: #c9302c; }
+    .bpa .st-done { background: #eee; color: #666; }
+    .bpa .st-back { background: #e6f4ea; color: #2e8b2e; }
+    .bpa .sub { color: #888; font-size: 12px; }
+    .bpa .warn { color: #c9302c; font-weight: 600; }
+    .bpa-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 2000; }
+    .bpa-mask.bpa-on { display: flex; }
+    .bpa-mask .dlg { width: 520px; max-width: 94vw; background: #fff; border-radius: 6px; box-shadow: 0 6px 30px rgba(0,0,0,.3); font-size: 14px; }
+    .bpa-mask .dlg h4 { margin: 0; padding: 14px 18px; border-bottom: 1px solid #eee; font-size: 16px; }
+    .bpa-mask .dlg .body { padding: 16px 18px; }
+    .bpa-mask .dlg .row { margin: 0 0 14px 0; }
+    .bpa-mask .dlg .row .k { color: #666; margin-bottom: 6px; }
+    .bpa-mask .dlg .info { background: #f7f7f7; border-radius: 4px; padding: 10px 12px; line-height: 1.8; }
+    .bpa-mask .dlg textarea { width: 100%; height: 84px; border: 1px solid #ccc; border-radius: 4px; padding: 8px; font-size: 14px; }
+    .bpa-mask .dlg .hs label { margin-right: 18px; cursor: pointer; font-weight: normal; }
+    .bpa-mask .dlg .cnt { text-align: right; color: #999; font-size: 12px; }
+    .bpa-mask .dlg .foot { padding: 12px 18px; border-top: 1px solid #eee; text-align: right; }
+    .bpa-mask .dlg .foot .btn { margin-left: 8px; display: inline-block; height: 32px; line-height: 30px; padding: 0 16px; border-radius: 4px; border: 1px solid transparent; font-size: 14px; cursor: pointer; }
+    .bpa-mask .dlg .foot .btn-search { background: #43b443; color: #fff; font-weight: 600; }
+    .bpa-mask .dlg .foot .btn-clear { background: #fff; border-color: #ccc; color: #555; }
+
+/* 新增：本次需求。class 一律 bpu- 開頭 */
+.bpa-mask .dlg{max-height:92vh;overflow:auto;font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;color:#333}
+.bpa .tag-refund{background:#8e44ad}.bpa .tag-stop{background:#c9302c}.bpa .tag-gap{background:#31708f}.bpa .tag-gray{background:#777}
+.bpa .bpu-ops{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.bpa .filters input:disabled{background:#eee;color:#999}
+.bpa .tab b.zero{color:#999}
+/* 後台一般螢幕（1440）要能一眼看到狀態與按鈕 */
+.is-new .bpa table.list{min-width:1080px;font-size:13px}.is-new .bpa table.list td,.is-new .bpa table.list th{padding:8px 4px}.is-new .bpa table.list th{white-space:normal}.is-new .bpa td.note-cell{min-width:80px}
+/* 操作欄固定在右邊，表格要左右捲動時按鈕仍看得到 */
+.is-new .bpa table.list th:last-child,.is-new .bpa table.list td:last-child{position:sticky;right:0;background:#fff;box-shadow:-1px 0 0 #ddd}
+.is-new .bpa table.list th:last-child{background:#f5f6f8}.is-new .bpa table.list tbody tr:nth-child(even) td:last-child{background:#fafafa}
+.bpu-err{color:#c9302c;min-height:20px}
+.bpu-warn{color:#a94442}
+.bpa-mask .req,.bpu-block .req{color:#c9302c;margin-left:2px}
+.bpu-steps{margin:8px 0 0;padding-left:20px;line-height:1.8}
+.bpu-steps li{list-style:decimal}
+.bpu-date{height:32px;border:1px solid #ccc;border-radius:4px;padding:0 8px;font-size:14px}
+.bpu-pick label{display:flex;gap:8px;align-items:flex-start;border:1px solid #ddd;border-radius:4px;padding:8px 12px;margin-bottom:8px;cursor:pointer;font-weight:normal}
+.bpu-pick label:hover{border-color:#43b443}
+.bpu-pick b{display:block}.bpu-pick small{color:#888;font-size:13px}
+.bpa-mask .dlg .foot .bpu-danger{background:#c9302c;color:#fff;font-weight:600}
+.bpu-block{border:1px solid #ccc;border-radius:4px;background:#fff;margin:32px 0;font-size:14px;color:#333}
+.bpu-block>h4{margin:0;padding:8px 16px;background:#D7F4DA;font-size:16px;color:#333}
+.bpu-block dl{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;margin:0;padding:16px;line-height:1.7}
+.bpu-block dt{font-weight:normal;color:#666}.bpu-block dd{margin:0}
+.bpu-state{font-weight:700;color:#2e8b2e}.bpu-state.stop{color:#c9302c}.bpu-state.off{color:#666}
+.bpu-link{background:none;border:0;padding:0;color:#0066cc;text-decoration:underline;cursor:pointer;font-size:14px}
+/* 情境面板 */
+.devp{position:fixed;left:16px;bottom:16px;z-index:1500;width:264px;max-height:80vh;overflow:auto;background:#32323a;color:#eee;border-radius:6px;font:13px/1.6 'Noto Sans TC','Microsoft JhengHei',sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.devp summary{padding:8px 12px;cursor:pointer;font-weight:700;list-style:none}.devp summary:after{content:"展開";float:right;font-weight:400;color:#bbb}.devp[open] summary:after{content:"收合"}
+.devp .in{padding:0 12px 12px}.devp .k{color:#bbb;margin:8px 0 4px;font-size:12px}
+.devp button{background:#4a4a54;color:#fff;border:0;border-radius:4px;padding:4px 8px;margin:0 4px 4px 0;font-size:13px;line-height:1.6;cursor:pointer}
+.devp button.on{background:#4ba83b}.devp a{color:#fff;text-decoration:underline}
+.devp .msg{margin-top:8px;padding:8px;background:#fff;color:#333;border-radius:4px}
