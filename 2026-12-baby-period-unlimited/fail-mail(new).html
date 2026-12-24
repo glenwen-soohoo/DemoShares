@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 扣款失敗時寄給捐款者的信
+  全新頁面：正式站無對應（新建）。給等家看信件用，不會上正式站。
+  這次要動的檔：fruit_web GreenBox.Service/Implementation/BabyPeriod/BabyPeriodAlertMailComposer.cs（現在寄等家，改寄捐款者）
+  文字同 copy-templates(new).html 的文案 8、9，改了要兩邊一起改。
+-->
+<meta charset="utf-8">
+<title>扣款失敗時寄給捐款者的信｜等家寶寶 (demo)</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box}html{scroll-padding-top:16px}
+body{margin:0;font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;font-size:16px;line-height:1.7;color:#1a1a1a;background:#fafbfb}
+.wrap{max-width:680px;margin:0 auto;padding:40px 20px 64px}a{color:#2f7d22;word-break:break-all}
+h1{font-size:28px;line-height:1.4;margin:0 0 8px;color:#4ba83b}h2{font-size:20px;line-height:1.4;margin:48px 0 4px}p{margin:0 0 16px}
+.lead,.when{color:#595757}.when{margin-bottom:12px}
+/* 要等家確認的文字，框法同贊助頁（assets/copymark.js） */
+mark,.cf{display:block;position:relative;background:none;color:inherit;outline:2px dashed #c77d0a;outline-offset:4px}
+mark::before,.cf::before{content:"等家確認";position:absolute;right:0;top:-24px;padding:0 8px;border-radius:4px;background:#c77d0a;color:#fff;font:700 12px/20px 'Noto Sans TC','Microsoft JhengHei',sans-serif}
+.body p:has(mark),.cf{margin:36px 0 24px}.cf p:last-child{margin:0}.mail dd mark{margin:24px 0 4px}.mail dt:last-of-type{padding-top:24px}
+.mail{background:#fff;border:1px solid #cfd5d8;border-radius:4px;overflow:hidden}.mail dl{display:grid;grid-template-columns:64px 1fr;margin:0;padding:12px 20px;background:#f3f4f5;border-bottom:1px solid #cfd5d8;font-size:14px}.mail dt{color:#595757}.mail dd{margin:0}
+.body{padding:24px 20px}.body img{display:block;margin:24px 0 8px}.sign{text-align:center}.org{margin:0;font-size:14px}
+@media(max-width:600px){.wrap{padding:24px 12px 48px}h1{font-size:24px}.mail dl,.body{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>扣款失敗時寄給捐款者的信</h1>
+<p class="lead">一共兩封。橘色虛線框起來的文字是草稿，請等家確認或改寫。姓名、訂單編號、金額和日期是範例，系統會自動帶入每位捐款者的資料。</p>
+<h2 id="mail1">第一封：這個月沒有扣款成功</h2><p class="when">第 1 次沒扣到時寄出</p>
+<div class="mail"><dl><dt>寄件人</dt><dd>等家寶寶</dd><dt>收件人</dt><dd>chen@example.com</dd><dt>主旨</dt><dd><b><mark>等家寶寶 本月定期捐款未扣款成功</mark></b></dd></dl><div class="body"><p>親愛的陳建宏您好，</p><p><mark>您在等家寶寶的定期捐款，這個月沒有扣款成功。</mark></p><p>訂單編號：270310100001<br>贊助項目：一般捐款<br>每月金額：599 元<br>扣款日期：2027/06/10</p><div class="cf"><p>可能是信用卡額度不足或已過有效期限，請您確認卡片狀況。下個月的扣款日會再扣一次，這個月的不會補扣，您不需要重新贊助。</p><p>如有任何問題，請來電 02-27713010 或加入官方 LINE（@525lyjrp）。</p></div><p class="sign">等家寶寶團隊 敬上</p><img src="https://greenboxcdn.azureedge.net/pagematerials/baby/layout/baby-logo.png" alt="等家寶寶" width="160"><p class="org">社團法人中華民國等家寶寶社會福利協會<br>電話｜02-27713010<br>官網｜FB｜IG｜YT｜Threads<br>立案字號：台內團字第1070087702號</p></div></div>
+<h2 id="mail2">第二封：扣款已經停止</h2><p class="when">連續 6 次沒扣到時寄出</p>
+<div class="mail"><dl><dt>寄件人</dt><dd>等家寶寶</dd><dt>收件人</dt><dd>chen@example.com</dd><dt>主旨</dt><dd><b><mark>等家寶寶 您的定期捐款已停止扣款</mark></b></dd></dl><div class="body"><p>親愛的陳建宏您好，</p><p><mark>您在等家寶寶的定期捐款已連續 6 次沒有扣款成功，扣款已經停止，之後不會再扣款。</mark></p><p>訂單編號：270310100001<br>贊助項目：一般捐款<br>每月金額：599 元</p><div class="cf"><p>謝謝您一路以來的支持。如果想繼續幫助育幼院的孩子，歡迎用可以使用的信用卡重新贊助：<br><a href="https://home4baby.org.tw/Baby/Donate">https://home4baby.org.tw/Baby/Donate</a></p><p>如有任何問題，請來電 02-27713010 或加入官方 LINE（@525lyjrp）。</p></div><p class="sign">等家寶寶團隊 敬上</p><img src="https://greenboxcdn.azureedge.net/pagematerials/baby/layout/baby-logo.png" alt="等家寶寶" width="160"><p class="org">社團法人中華民國等家寶寶社會福利協會<br>電話｜02-27713010<br>官網｜FB｜IG｜YT｜Threads<br>立案字號：台內團字第1070087702號</p></div></div>
+</div>
+</body>
+</html>
