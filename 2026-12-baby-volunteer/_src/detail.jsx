@@ -129,7 +129,7 @@
             if (c !== 'Absent') more.push({ key: 'absent', label: '改成缺席', onClick: () => mark(r, 'absent', '記為缺席') });
             if (c === 'Absent' && !sameDay.has(r.RegistrationId)) more.push({ key: 'full', label: today ? '改成已簽到' : '改成出席', onClick: () => mark(r, today ? 'in' : 'full', today ? '已簽到' : '已補登出席') });
             if (c !== 'None' && !sameDay.has(r.RegistrationId)) more.push({ key: 'clear', label: '清除登記', onClick: () => mark(r, 'clear', '的登記已清除') });
-            return <div className="row-actions">
+            return <div className="row-actions is-plain">
               {c === 'None' && <Button onClick={() => mark(r, today ? 'in' : 'full', today ? '已簽到' : '已補登出席')}>{today ? '簽到' : '補登出席'}</Button>}
               {c === 'CheckedIn' && <Button onClick={() => mark(r, 'out', '已簽退')}>簽退</Button>}
               {more.length > 0 && <MoreMenu items={more} />}

@@ -56,14 +56,14 @@
 
   /* ---------- 固定資料 ---------- */
   var PROJECTS = [
-    { ProjectId: 'veg', ProjectName: '安心蔬果計畫', TagColor: '#6B9E3F' },
-    { ProjectId: 'talk', ProjectName: '議題工作坊', TagColor: '#7B5EA7' },
-    { ProjectId: 'rice', ProjectName: '愛心稻田', TagColor: '#D4A017' },
-    { ProjectId: 'dream', ProjectName: '圓夢計畫', TagColor: '#2F7FC1' },
-    { ProjectId: 'xmas', ProjectName: '聖誕傳情', TagColor: '#C2410C' },
-    { ProjectId: 'meet', ProjectName: '志工交流', TagColor: '#1F9E94' },
-    { ProjectId: 'interview', ProjectName: '志工面談', TagColor: '#8A6A4F' },
-    { ProjectId: 'other', ProjectName: '其他活動', TagColor: '#8D99A8' }
+    { ProjectId: 'veg', ProjectName: '安心蔬果計畫', TagColor: '#5CB171' },
+    { ProjectId: 'talk', ProjectName: '議題工作坊', TagColor: '#8566B8' },
+    { ProjectId: 'rice', ProjectName: '愛心稻田', TagColor: '#F7B748' },
+    { ProjectId: 'dream', ProjectName: '圓夢計畫', TagColor: '#4D9AD7' },
+    { ProjectId: 'xmas', ProjectName: '聖誕傳情', TagColor: '#E6864D' },
+    { ProjectId: 'meet', ProjectName: '志工交流', TagColor: '#318D8D' },
+    { ProjectId: 'interview', ProjectName: '志工面談', TagColor: '#75452D' },
+    { ProjectId: 'other', ProjectName: '其他活動', TagColor: '#B9AFA8' }
   ];
   var LEVELS = ['實習', '正式', 'VIP'];
 

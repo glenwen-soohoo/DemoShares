@@ -33,24 +33,25 @@
   /* ---------- 主題：顏色只在這裡與 h4b-admin.css 出現 ---------- */
   const theme = {
     token: {
-      colorPrimary: '#0C294D',
-      colorLink: '#0C294D',
-      colorInfo: '#0C294D',
-      colorSuccess: '#1E6B4A',
-      colorWarning: '#8A4B00',
+      colorBgMask: 'rgba(64, 51, 46, 0.4)',
+      colorPrimary: '#E25B72',
+      colorLink: '#40332E',
+      colorInfo: '#E25B72',
+      colorSuccess: '#265D35',
+      colorWarning: '#6A4801',
       colorError: '#B01E2E',
-      colorText: '#0C294D',
-      colorTextSecondary: '#4A5F7A',
-      colorTextTertiary: '#4A5F7A',
-      colorTextDescription: '#4A5F7A',
-      colorTextPlaceholder: '#6B7C93',
-      colorTextDisabled: '#6B7C93',
-      colorBorder: '#CFC3AF',
-      colorBorderSecondary: '#E8DDCB',
-      colorSplit: '#E8DDCB',
-      controlItemBgHover: '#FFF0EF',
-      controlItemBgActive: '#FFF0EF',
-      controlItemBgActiveHover: '#FFF0EF',
+      colorText: '#40332E',
+      colorTextSecondary: '#77675E',
+      colorTextTertiary: '#77675E',
+      colorTextDescription: '#77675E',
+      colorTextPlaceholder: '#85756B',
+      colorTextDisabled: '#85756B',
+      colorBorder: '#D9CBB8',
+      colorBorderSecondary: '#EDE4D6',
+      colorSplit: '#EDE4D6',
+      controlItemBgHover: '#FCEFE3',
+      controlItemBgActive: '#FCEFE3',
+      controlItemBgActiveHover: '#FCEFE3',
       borderRadius: 4,
       borderRadiusXS: 4,
       borderRadiusSM: 4,
@@ -69,20 +70,20 @@
     },
     components: {
       Table: {
-        headerBg: '#FFF0EF',
-        headerColor: '#4A5F7A',
+        headerBg: '#FFFFFF',
+        headerColor: '#77675E',
         rowHoverBg: '#FFFAF1',
         cellPaddingBlock: 12,
         cellPaddingInline: 12,
-        borderColor: '#E8DDCB',
+        borderColor: '#EDE4D6',
         headerBorderRadius: 0
       },
       Tabs: {
         inkBarColor: '#F96F85',
         titleFontSize: 14,
-        itemSelectedColor: '#0C294D',
-        itemHoverColor: '#0C294D',
-        itemColor: '#4A5F7A'
+        itemSelectedColor: '#40332E',
+        itemHoverColor: '#40332E',
+        itemColor: '#77675E'
       },
       Button: {
         primaryShadow: 'none',
@@ -91,12 +92,12 @@
         contentFontSizeLG: 14
       },
       Segmented: {
-        trackBg: '#E9EDF2',
-        itemColor: '#4A5F7A',
-        itemSelectedColor: '#0C294D'
+        trackBg: '#F3EDE4',
+        itemColor: '#77675E',
+        itemSelectedColor: '#40332E'
       },
       Select: {
-        optionSelectedBg: '#FFF0EF'
+        optionSelectedBg: '#FCEFE3'
       },
       Form: {
         itemMarginBottom: 28,
@@ -174,7 +175,7 @@
     event: {
       Draft: ['草稿', 'idle'],
       Open: ['報名中', 'ok'],
-      Full: ['額滿', 'ok'],
+      Full: ['額滿', 'full'],
       Closed: ['報名截止', 'idle'],
       Today: ['今天', 'warn'],
       Ended: ['已結束', 'idle'],
@@ -182,7 +183,7 @@
     },
     registration: {
       Registered: ['正取', 'ok'],
-      Invited: ['邀請中', 'warn'],
+      Invited: ['邀請中', 'full'],
       Waitlisted: ['候補', 'idle'],
       Interested: ['意願', 'idle'],
       OnLeave: ['已請假', 'idle'],

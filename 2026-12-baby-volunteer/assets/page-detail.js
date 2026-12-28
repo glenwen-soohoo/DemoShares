@@ -401,7 +401,7 @@
           onClick: () => mark(r, 'clear', '的登記已清除')
         });
         return /*#__PURE__*/React.createElement("div", {
-          className: "row-actions"
+          className: "row-actions is-plain"
         }, c === 'None' && /*#__PURE__*/React.createElement(Button, {
           onClick: () => mark(r, today ? 'in' : 'full', today ? '已簽到' : '已補登出席')
         }, today ? '簽到' : '補登出席'), c === 'CheckedIn' && /*#__PURE__*/React.createElement(Button, {
