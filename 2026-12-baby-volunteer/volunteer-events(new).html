@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 等家志工系統・活動列表
+  全新頁面：正式站無對應（新建）
+  這次要動的檔（改既有 0 支 ／ 新建 3 項）：
+    [新建]   活動列表頁                                  列表、月曆、篩選、新增、複製、取消、刪除草稿  ⚠ 路由待工程定案
+    [新建]   H4bProject、H4bEvent 表                     專案與活動
+    [新建]   H4bEventRegistration、H4bLeaveRequest 表    名額、候補、請假待審由報名紀錄當場計算，不另存數字
+  共用檔（三頁同一份）：
+    [只參考] _src/data.js               假資料、欄位名、名額與狀態的算法。欄位表沒有、這個 demo 先提案的欄位列在檔頭
+    [只參考] _src/ui.jsx                主題、狀態標籤、專案標籤、活動表單
+    [只參考] assets/h4b-admin.css       顏色、字級、間距、版型
+  規範：Obsidian「等家志工系統/B_UI規範與demo/UI規範.md」
+  注意：主站的 Volunteers 是會員資料表，跟志工無關。志工系統的表一律 H4b 前綴。
+-->
+<meta charset="UTF-8">
+<title>活動列表｜等家志工系統 demo</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/h4b-admin.css?v=a708cdea">
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/vendor/react.production.min.js"></script>
+<script src="assets/vendor/react-dom.production.min.js"></script>
+<script src="assets/vendor/dayjs.min.js"></script>
+<script src="assets/vendor/antd.min.js"></script>
+<script src="assets/h4b-data.js?v=a708cdea"></script>
+<script src="assets/h4b-ui.js?v=a708cdea"></script>
+<script src="assets/page-events.js?v=a708cdea"></script>
+</body>
+</html>
