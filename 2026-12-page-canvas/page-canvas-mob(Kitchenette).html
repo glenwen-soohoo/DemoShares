@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<!--
+  DemoShares 交接對照 | 前台畫布（手機框）
+  改的是既有介面：粥寶產線頁（前台）  route /Products/Kitchenette
+  這次要動的檔（改既有 1 支 ／ 新建 3 項）：同 page-canvas-mob-page(Kitchenette).html 檔頭那份清單
+    [改既有] fruit_web HuashanCRM/Views/Products/Kitchenette.cshtml
+    [新建]   fruit_web HuashanCRM/Views/Shared/_PageCanvas.cshtml
+    [新建]   fruit_web HuashanCRM/Scripts/Web/PageCanvas.js
+    [新建]   fruit_web HuashanCRM/wwwroot/js/gb-canvas-object.js
+
+  這一頁只是「手機框」，畫面本體是 page-canvas-mob-page(Kitchenette).html（正式站 390px 寬的渲染結果）：
+  用 iframe 把它框在 390px 寬的手機裡，讓正式站自己的 @media 規則真的生效
+  （用 CSS 把一個 div 縮成 390px 不會觸發 media query，手機版會長成電腦樣）。
+  工程要看的程式在那一支，不在這一支。
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>粥寶產線頁｜前台畫布 手機版 demo</title>
+<script>/* 真手機直接開本體，量到的才是真的產品頁，不是框中框 */
+if (Math.min(screen.width, innerWidth) <= 480) location.replace("page-canvas-mob-page(Kitchenette).html");</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+    html, body { height: 100%; }
+    body {
+        margin: 0;
+        background: #c9ccce;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+    }
+    .app-frame {
+        width: 390px;
+        height: min(812px, calc(100vh - 48px));
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border-radius: 40px;
+        overflow: hidden;
+        box-shadow: 0 12px 40px rgba(0,0,0,.22);
+    }
+    .app-statusbar {
+        flex: 0 0 auto;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px;
+        font-size: 13px;
+        color: #33435a;
+        background: #fff;
+    }
+    .app-scroll { flex: 1 1 auto; position: relative; }
+    .app-scroll iframe { display: block; width: 100%; height: 100%; border: 0; }
+    /* 框內所有捲動區藏捲軸、照樣能捲 */
+    .app-frame, .app-frame * { scrollbar-width: none; }
+    .app-frame ::-webkit-scrollbar { display: none; }
+
+    /* 真的用手機打開時滿版，不要畫假手機 */
+    @media (max-width: 480px) {
+        body { display: block; margin: 0; padding: 0; background: #fff; }
+        .app-frame {
+            width: 100vw;
+            height: 100dvh;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        .app-statusbar { display: none; }
+    }
+</style>
+</head>
+<body>
+<div class="app-frame">
+    <div class="app-statusbar"><span>9:41</span><span>▂▄▆ 5G ▮</span></div>
+    <div class="app-scroll">
+        <iframe src="page-canvas-mob-page(Kitchenette).html" title="粥寶產線頁手機版"></iframe>
+    </div>
+</div>
+</body>
+</html>

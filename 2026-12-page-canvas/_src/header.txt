@@ -1,0 +1,11 @@
+<!--
+  DemoShares 交接對照 | 前台畫布：手機版可點的粥寶寶與整頁花瓣（DEV-4161）
+  改的是既有介面：粥寶產線頁（前台）  route /Products/Kitchenette
+  這次要動的檔（改既有 1 支 ／ 新建 3 項）：
+    [改既有] fruit_web HuashanCRM/Views/Products/Kitchenette.cshtml    在 _SeasonalDecoration 上一行加 _PageCanvas（其他 5 支產品頁同樣做法，見規劃）
+    [新建]   fruit_web HuashanCRM/Views/Shared/_PageCanvas.cshtml       輸出擺放設定（demo 的 window.PAGE_CANVAS）
+    [新建]   fruit_web HuashanCRM/Scripts/Web/PageCanvas.js             建立隔離 iframe、轉送點擊、看效能（demo 的 assets/PageCanvas.js 是簡化版）
+    [新建]   fruit_web HuashanCRM/wwwroot/js/gb-canvas-object.js        物件端介面（demo 的 assets/gb-canvas-object.js 是簡化版）
+    [只參考] 正式站小幫手入口 .gb-la-launcher                            版位照正式站，不用改
+  demo 跟正式版的差別：GitHub Pages 不能設回應標頭，所以這裡只有 iframe 的 sandbox 屬性，沒有物件網址自己的 sandbox 標頭與 CSP
+-->
