@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 農友出貨平台・取消主單的付款提示
+  改的是既有介面：農友出貨平台後台的訂單明細（route /admin/orders/{id}）與出貨總覽的批次操作列（route /admin/dashboard）
+  這次要動的檔（改既有 4 支 ／ 新建 0 項）：
+    [改既有] farmer-portal web/src/pages/admin/OrderDetail.tsx        「確認取消訂單」彈窗，拆單主單那段下面加付款提示
+    [改既有] farmer-portal web/src/components/BatchActionBar.tsx      「批次取消」彈窗依付款方式分組列出主單單號與提示；
+                                                                     現在只拿到 selectedIds，要多拿到每張的單號、是否拆單主單、付款方式、付款狀態
+    [改既有] farmer-portal FarmerPortal/Features/Admin/（訂單明細與出貨總覽的回傳）   多回傳 PaymentType、IsPay ⚠ 待工程定案是哪幾支 DTO
+    [改既有] farmer-portal web/src/pages/admin/DispatchOverview.tsx    把選到的訂單資料交給 BatchActionBar（現在只傳 Id）
+    [只參考] farmer-portal FarmerPortal/Persistence/Entities/Order.cs  PaymentType、IsPay 欄位已存在，不用改資料表
+    [只參考] farmer-portal web/src/gox/gox.css                        樣式沿用（demo 的 assets/farmer-portal-gox.css 是 2026-12-04 dev 的複本）
+  規則來源：Obsidian 02_一般需求/202612_貨到付款客戶確認機制/D_取消主單提示/取消主單提示_業務.md
+  明細頁與出貨總覽本體是節錄，只留取消相關的部分。
+-->
+<meta charset="UTF-8">
+<title>農友出貨平台｜取消主單提示</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/farmer-portal-gox.css">
+<link rel="stylesheet" href="assets/demo-toolbar.css">
+<style>
+  .demo-body { padding: 16px; max-width: 1040px; }
+  .detail-meta { display: grid; grid-template-columns: repeat(4, auto); gap: 4px 24px; justify-content: start; margin-bottom: 12px; }
+  .detail-meta span:nth-child(odd) { color: var(--gox-text-muted); }
+  /* 新增：付款提示。用既有的 --gox-danger，跟上一段 --gox-warning 的拆單說明區隔 */
+  .cancel-pay-hint { color: var(--gox-danger); font-weight: 500; }
+  .cancel-pay-group { margin: 0 0 8px; font-size: 13px; }
+  .cancel-pay-group .msg { color: var(--gox-danger); font-weight: 500; }
+</style>
+</head>
+<body class="gox-page">
+<div class="demo-toolbar">
+  <span>對照</span>
+  <span class="demo-seg"><button type="button" data-set-mode="before">原本</button><button type="button" data-set-mode="after">改版</button></span>
+  <span>訂單明細看哪一張</span>
+  <select id="detailPick"></select>
+  <a href="index.html">回 demo 索引</a>
+</div>
+
+<div class="demo-body">
+  <!-- 既有區塊：OrderDetail.tsx（節錄） -->
+  <div class="gox-card">
+    <h3 class="gox-card-title">訂單明細</h3>
+    <div class="gox-card-body">
+      <div class="detail-meta" id="detailMeta"></div>
+      <button class="gox-btn gox-btn-danger" id="openDetailCancel">取消訂單</button>
+    </div>
+  </div>
+
+  <!-- 既有區塊：DispatchOverview.tsx（節錄）＋ BatchActionBar.tsx -->
+  <div id="batchBar"></div>
+  <div class="gox-card">
+    <h3 class="gox-card-title">出貨總覽</h3>
+    <div class="gox-card-body is-table-padding">
+      <table class="gox-table">
+        <thead><tr><th class="cell-center"><input type="checkbox" id="checkAll" aria-label="全選"></th><th>訂單編號</th><th>拆單</th><th>付款方式</th><th>付款狀態</th><th>出貨狀態</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+
+<script src="assets/cancel-hint.js"></script>
+<script>
+  var getMode = CancelHint.initModeToggle();
+  var CANCEL_REASONS = ['客人取消', '缺貨／無法供貨', '重複下單', '改單重下'];
+  var BATCH_CANCEL_LIMIT = 15;
+  var PAY_LABEL = { 1: '未付款', 2: '已付款', 3: '未退款', 4: '已退款' };
+
+  var ORDERS = [
+    { id: 9101, orderNumber: '261218100101', isSplitMain: true,  paymentType: '貨到付款', isPay: 1, shipStatus: '待出貨', printedAt: '12/18 09:12' },
+    { id: 9102, orderNumber: '261218100102', isSplitMain: true,  paymentType: '信用卡',   isPay: 2, shipStatus: '待出貨', printedAt: null },
+    { id: 9103, orderNumber: '261218100103', isSplitMain: true,  paymentType: 'ATM轉帳',  isPay: 1, shipStatus: '待出貨', printedAt: null },
+    { id: 9105, orderNumber: '261218100105', isSplitMain: false, paymentType: 'LinePay',  isPay: 2, shipStatus: '已出貨', printedAt: '12/17 15:40' }
+  ];
+  var selected = {};
+  var detail = ORDERS[0];
+
+  function esc(s) { return String(s); }
+  function reasonSelect(id) {
+    return '<div class="gox-form-row" style="margin-top:8px;align-items:flex-start">' +
+      '<label for="' + id + '">取消原因</label>' +
+      '<div style="flex:1;min-width:160px"><select id="' + id + '" class="gox-input" style="width:100%">' +
+      '<option value="">（請選擇）</option>' +
+      CANCEL_REASONS.map(function (r) { return '<option>' + r + '</option>'; }).join('') +
+      '<option value="其他">其他（自填）</option></select></div></div>';
+  }
+  function openModal(html) {
+    var root = document.getElementById('modalRoot');
+    root.innerHTML = '<div class="gox-modal-overlay" data-close>' + html + '</div>';
+    root.querySelector('.gox-modal-box').addEventListener('click', function (e) { e.stopPropagation(); });
+    root.querySelectorAll('[data-close]').forEach(function (el) {
+      el.addEventListener('click', function () { root.innerHTML = ''; });
+    });
+  }
+  function toast(msg) {
+    var root = document.getElementById('modalRoot');
+    root.innerHTML = '';
+    alert(msg); // demo：正式站是頁面上方的狀態訊息
+  }
+
+  // ── 訂單明細 ──
+  var pick = document.getElementById('detailPick');
+  pick.innerHTML = ORDERS.map(function (o, i) {
+    return '<option value="' + i + '">' + o.orderNumber + '（' + (o.isSplitMain ? '拆單主單・' : '') + o.paymentType + PAY_LABEL[o.isPay] + '）</option>';
+  }).join('');
+  pick.addEventListener('change', function () { detail = ORDERS[pick.value]; renderDetail(); });
+  function renderDetail() {
+    document.getElementById('detailMeta').innerHTML =
+      '<span>訂單編號</span><span>' + detail.orderNumber + '</span>' +
+      '<span>拆單</span><span>' + (detail.isSplitMain ? '主單（含副單）' : '—') + '</span>' +
+      '<span>付款方式</span><span>' + detail.paymentType + '</span>' +
+      '<span>出貨狀態</span><span>' + detail.shipStatus + '</span>';
+  }
+  renderDetail();
+
+  // 照 OrderDetail.tsx 的 confirmCancel 彈窗
+  document.getElementById('openDetailCancel').addEventListener('click', function () {
+    var o = detail;
+    var html = '<div class="gox-modal-box" style="min-width:400px"><h4>確認取消訂單</h4>' +
+      '<p>確定取消訂單「' + o.orderNumber + '」？' +
+      (o.printedAt ? '此單已印過，取消後農友端會提示撕單。' : '此單尚未印單。') +
+      '取消後可用「復原取消」還原。</p>';
+    if (o.shipStatus === '已出貨') {
+      html += '<p style="color:var(--gox-warning)">此單已出貨，貨可能已在運送中。取消只會改訂單狀態，不會攔件。</p>';
+    }
+    if (o.isSplitMain) {
+      html += '<p style="color:var(--gox-warning)">這是含副單的拆單主單，請選擇下面兩種取消方式之一。' +
+        '「只取消主單」<strong>不會退還購物金與優惠券</strong>，需要退款請聯絡客服在主站處理。</p>';
+      // 新增：付款提示
+      var kind = getMode() === 'after' ? CancelHint.hintKind(o) : null;
+      if (kind) html += '<p class="cancel-pay-hint">' + CancelHint.TEXT[kind] + '</p>';
+    }
+    html += reasonSelect('cancel-reason') + '<div class="gox-modal-actions">' +
+      '<button class="gox-btn gox-btn-default" data-close>取消</button>';
+    if (o.isSplitMain) {
+      html += '<button class="gox-btn gox-btn-default" data-done="已取消主單（副單續出）✓">只取消主單</button>' +
+        '<button class="gox-btn gox-btn-danger" data-done="已取消（含副單）✓">連帶副單一起取消</button>';
+    } else {
+      html += '<button class="gox-btn gox-btn-danger" data-done="已取消 ✓">確定取消訂單</button>';
+    }
+    html += '</div></div>';
+    openModal(html);
+    bindDone();
+  });
+
+  function bindDone() {
+    document.querySelectorAll('#modalRoot [data-done]').forEach(function (b) {
+      b.addEventListener('click', function () { toast(b.getAttribute('data-done')); });
+    });
+  }
+
+  // ── 出貨總覽＋批次操作列 ──
+  function renderRows() {
+    document.getElementById('rows').innerHTML = ORDERS.map(function (o) {
+      return '<tr><td class="cell-center"><input type="checkbox" data-id="' + o.id + '"' + (selected[o.id] ? ' checked' : '') + ' aria-label="選取 ' + o.orderNumber + '"></td>' +
+        '<td>' + o.orderNumber + '</td><td>' + (o.isSplitMain ? '主單' : '') + '</td>' +
+        '<td>' + o.paymentType + '</td><td>' + PAY_LABEL[o.isPay] + '</td><td>' + o.shipStatus + '</td></tr>';
+    }).join('');
+    document.querySelectorAll('#rows input[type=checkbox]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        if (cb.checked) selected[cb.dataset.id] = true; else delete selected[cb.dataset.id];
+        renderBar();
+      });
+    });
+  }
+  document.getElementById('checkAll').addEventListener('change', function (e) {
+    selected = {};
+    if (e.target.checked) ORDERS.forEach(function (o) { selected[o.id] = true; });
+    renderRows(); renderBar();
+  });
+
+  function selectedOrders() { return ORDERS.filter(function (o) { return selected[o.id]; }); }
+
+  function renderBar() {
+    var n = selectedOrders().length;
+    var bar = document.getElementById('batchBar');
+    if (n === 0) { bar.innerHTML = ''; return; }
+    var s = 'padding:4px 12px;font-size:13px';
+    bar.innerHTML = '<div class="gox-card" style="margin-bottom:12px;border-color:var(--gox-green);background:#f2f8f4">' +
+      '<div class="gox-card-body" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px">' +
+      '<strong>已選 ' + n + ' 筆</strong>' +
+      '<span style="width:1px;height:20px;background:var(--gox-card-border);margin:0 2px"></span>' +
+      '<button class="gox-btn gox-btn-danger" style="' + s + '" id="batchCancel">批次取消</button>' +
+      '<button class="gox-btn gox-btn-default" style="' + s + '">批次指定出貨日</button>' +
+      '<button class="gox-btn gox-btn-default" style="' + s + '">批次不可出貨日</button>' +
+      '<button class="gox-btn gox-btn-default" style="' + s + '">批次標改單待重印</button>' +
+      '<button class="gox-btn gox-btn-default" style="' + s + '">批次不開放印單</button>' +
+      '<button class="gox-btn-op" style="margin-left:auto" id="clearSel">清除選取</button></div></div>';
+    document.getElementById('clearSel').addEventListener('click', function () { selected = {}; document.getElementById('checkAll').checked = false; renderRows(); renderBar(); });
+    document.getElementById('batchCancel').addEventListener('click', openBatchCancel);
+  }
+
+  // 照 BatchActionBar.tsx 的 action === 'cancel'
+  function openBatchCancel() {
+    var list = selectedOrders();
+    var n = list.length;
+    var html = '<div class="gox-modal-box" style="min-width:420px"><h4>批次取消 ' + n + ' 筆</h4>';
+    if (n > BATCH_CANCEL_LIMIT) {
+      html += '<p style="color:var(--gox-danger)">批量取消單次最多 ' + BATCH_CANCEL_LIMIT + ' 筆，請減少勾選數量。</p>';
+    } else {
+      html += '<p>將取消選取的 ' + n + ' 筆訂單（已到貨 / 已取消 自動略過）。可用單筆「復原取消」還原。</p>' +
+        '<p style="color:var(--gox-text-muted);font-size:12px">＊皆為單筆取消，不會連帶取消其他關聯訂單。其中的拆單主單只會取消主單（副單續出），' +
+        '且<strong>不退還購物金與優惠券</strong> —— 需要連帶副單或退款請改用單筆取消。</p>';
+      if (getMode() === 'after') {
+        // 新增：勾到的拆單主單依付款方式分組
+        CancelHint.groupByHint(list).forEach(function (g) {
+          html += '<div class="cancel-pay-group"><div>' + g.label + ' ' + g.orders.length + ' 張：' +
+            g.orders.map(function (o) { return o.orderNumber; }).join('、') + '</div>' +
+            '<div class="msg">' + CancelHint.TEXT[g.kind] + '</div></div>';
+        });
+      }
+    }
+    html += reasonSelect('batch-cancel-reason') +
+      '<div class="gox-modal-actions"><button class="gox-btn gox-btn-default" data-close>取消</button>' +
+      '<button class="gox-btn gox-btn-danger" data-done="批次取消完成 ✓">確定批次取消</button></div></div>';
+    openModal(html);
+    bindDone();
+  }
+
+  renderRows();
+</script>
+</body>
+</html>

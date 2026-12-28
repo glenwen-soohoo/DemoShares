@@ -1,0 +1,17 @@
+/* demo 專用的對照切換列，不屬於正式站畫面，工程不用照抄 */
+.demo-toolbar {
+  position: sticky; top: 0; z-index: 2000;
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 16px; background: #32323a; color: #fff;
+  font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; font-size: 14px;
+}
+.demo-toolbar .demo-seg { display: inline-flex; border: 1px solid #888; border-radius: 4px; overflow: hidden; }
+.demo-toolbar .demo-seg button {
+  padding: 4px 16px; border: 0; background: transparent; color: #ccc;
+  font: inherit; cursor: pointer;
+}
+.demo-toolbar .demo-seg button + button { border-left: 1px solid #888; }
+.demo-toolbar .demo-seg button.is-active { background: #4ba83b; color: #fff; }
+.demo-toolbar a { color: #ccc; margin-left: auto; text-decoration: none; }
+.demo-toolbar a:hover { color: #fff; }
+.demo-toolbar select { font: inherit; padding: 2px 8px; border-radius: 4px; border: 1px solid #888; }

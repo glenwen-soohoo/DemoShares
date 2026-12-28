@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 主站後台訂單列表・取消主單的付款提示
+  改的是既有介面：主站後台訂單列表（GoX）  route /GoX/Orders/Index
+  這次要動的檔（改既有 2 支 ／ 新建 0 項）：
+    [改既有] fruit_web HuashanCRM/Areas/GoX/Views/Orders/Index.cshtml   Cancel() 的「刪除含有副單的主單」彈窗加付款提示；
+                                                                      取消圖示的 onclick 與勾選框多帶付款方式（PaymentType）與付款狀態（isPay）
+    [改既有] fruit_web HuashanCRM/Scripts/Admin/Web/OrderIndex.js       GoToBatchCancel() 確認彈窗依付款方式分組列出主單單號與提示
+    [只參考] fruit_web HuashanCRM/Scripts/plugin/sweetalert2/sweetalert2.js   彈窗套件 v6.10.3，demo 用同版本，不用改
+    [只參考] fruit_web OrdersController.CancelMainOrder／DeleteOrder          取消行為不變
+  規則來源：Obsidian 02_一般需求/202612_貨到付款客戶確認機制/D_取消主單提示/取消主單提示_業務.md
+  訂單列表本體是節錄（只留取消相關欄位），樣式以正式站為準。
+-->
+<meta charset="UTF-8">
+<title>主站後台訂單列表｜取消主單提示</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 既有：正式站 Index.cshtml 第 239-240 行載入的就是這個版本 -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/limonte-sweetalert2/6.10.3/sweetalert2.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/limonte-sweetalert2/6.10.3/sweetalert2.js"></script>
+<link rel="stylesheet" href="assets/demo-toolbar.css">
+<style>
+  body { margin: 0; font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; font-size: 14px; color: #333; background: #f1f2f7; }
+  .gox-header { height: 48px; display: flex; align-items: center; padding: 0 16px; background: #D7F4DA; border-bottom: 1px solid #c2dfc4; font-weight: 700; }
+  .content { padding: 16px; }
+  .panel { background: #fff; border: 1px solid #e6e6e6; border-radius: 4px; padding: 16px; }
+  .panel h2 { margin: 0 0 12px; font-size: 16px; }
+  .search_button { padding: 4px 12px; border: 0; border-radius: 4px; color: #fff; font: inherit; cursor: pointer; }
+  table.orders { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+  table.orders th { background: #fafafa; border: 1px solid #e6e6e6; padding: 8px; text-align: left; font-weight: 500; color: #666; white-space: nowrap; }
+  table.orders td { border: 1px solid #e6e6e6; padding: 8px; vertical-align: middle; }
+  table.orders td.check { width: 32px; text-align: center; }
+  .sep-tag { display: inline-block; padding: 0 4px; border: 1px solid #4ba83b; color: #4ba83b; border-radius: 2px; font-size: 12px; }
+  /* 新增：彈窗裡的付款提示。顏色沿用同一個彈窗的取消鈕色 #d33 */
+  .cancel-pay-hint { margin-top: 12px; color: #d33; font-size: 16px; line-height: 1.6; }
+  .cancel-pay-group { margin-top: 12px; text-align: left; font-size: 14px; line-height: 1.6; }
+  .cancel-pay-group .nums { color: #333; }
+  .cancel-pay-group .msg { color: #d33; }
+</style>
+</head>
+<body>
+<div class="demo-toolbar">
+  <span>對照</span>
+  <span class="demo-seg"><button type="button" data-set-mode="before">原本</button><button type="button" data-set-mode="after">改版</button></span>
+  <a href="index.html">回 demo 索引</a>
+</div>
+
+<div class="gox-header">無毒農後台　訂單管理</div>
+
+<div class="content">
+  <div class="panel">
+    <h2>訂單列表</h2>
+    <!-- 既有：Index.cshtml 第 1113 行 -->
+    <input type="button" value="批量取消訂單" class="search_button" onclick="GoToBatchCancel();" id="batch_cancel_orders" style="background-color: rgb(157, 167, 74);">
+
+    <table class="orders">
+      <thead>
+        <tr><th></th><th>訂單編號</th><th>主副單</th><th>付款方式</th><th>付款狀態</th><th>訂單狀態</th><th>刪除</th></tr>
+      </thead>
+      <tbody id="orderRows"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="assets/cancel-hint.js"></script>
+<script>
+  var getMode = CancelHint.initModeToggle();
+  var CDN = 'https://greenboxcdn.azureedge.net';
+
+  // 假資料：五種要看的情況各一張。Separate：1＝含副單的主單、2＝副單、0＝單一訂單
+  var ORDERS = [
+    { Id: 9101, OrderNumber: '261218100101', Separate: 1, PaymentType: '貨到付款', isPay: 1, OrdersStates: '待出貨' },
+    { Id: 9102, OrderNumber: '261218100102', Separate: 1, PaymentType: '信用卡',   isPay: 2, OrdersStates: '備貨中' },
+    { Id: 9103, OrderNumber: '261218100103', Separate: 1, PaymentType: 'ATM轉帳',  isPay: 1, OrdersStates: '處理中' },
+    { Id: 9104, OrderNumber: '261218100104', Separate: 2, PaymentType: '信用卡',   isPay: 2, OrdersStates: '待出貨' },
+    { Id: 9105, OrderNumber: '261218100105', Separate: 0, PaymentType: 'LinePay',  isPay: 2, OrdersStates: '已出貨' }
+  ];
+  var PAY_LABEL = { 1: '未付款', 2: '已付款', 3: '未退款', 4: '已退款' };
+  var SEP_LABEL = { 0: '', 1: '主單', 2: '副單' };
+
+  function toHintOrder(o) {
+    return { isSplitMain: parseInt(o.Separate) === 1, paymentType: o.PaymentType, isPay: o.isPay, orderNumber: o.OrderNumber };
+  }
+  function findOrder(id) { return ORDERS.filter(function (o) { return String(o.Id) === String(id); })[0]; }
+
+  document.getElementById('orderRows').innerHTML = ORDERS.map(function (o) {
+    var shipped = o.OrdersStates === '已出貨';
+    // 新增：data-payment-type、data-is-pay 兩個屬性給批量取消分組用；Cancel() 多帶 PaymentType 與 isPay
+    return '<tr>' +
+      '<td class="check"><input type="checkbox" name="item" class="delete" value="' + o.Id + '"' +
+        ' data-order-number="' + o.OrderNumber + '" data-separate="' + o.Separate + '"' +
+        ' data-is-shipped="' + shipped + '" data-can-cancel="true"' +
+        ' data-payment-type="' + o.PaymentType + '" data-is-pay="' + o.isPay + '"/></td>' +
+      '<td>' + o.OrderNumber + '</td>' +
+      '<td>' + (SEP_LABEL[o.Separate] ? '<span class="sep-tag">' + SEP_LABEL[o.Separate] + '</span>' : '') + '</td>' +
+      '<td>' + o.PaymentType + '</td>' +
+      '<td>' + PAY_LABEL[o.isPay] + '</td>' +
+      '<td>' + o.OrdersStates + '</td>' +
+      '<td><img src="' + CDN + '/images/Shared/delete30.png" style="cursor:pointer" alt="刪除"' +
+        ' onclick="Cancel(\'' + o.Id + '\', \'' + o.Separate + '\', ' + shipped + ', \'' + o.PaymentType + '\', ' + o.isPay + ');"/></td>' +
+      '</tr>';
+  }).join('');
+
+  // ── 單筆刪除：照 Index.cshtml 的 Cancel()，改版多兩個參數 paymentType、isPay ──
+  function Cancel(Id, separate, isShipped, paymentType, isPay) {
+    function showAlert() {
+      var IsMainOrder = (parseInt(separate) === 1);
+      if (IsMainOrder) {
+        var options = {
+          title: '刪除含有副單的主單',
+          text: '是否連帶副單刪除',
+          type: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#3085d6',
+          cancelButtonColor: '#d33',
+          confirmButtonText: '是',
+          cancelButtonText: '否(只刪主單)',
+          showLoaderOnConfirm: true,
+        };
+        if (getMode() === 'after') {
+          // 新增：依付款方式多一行提示
+          var kind = CancelHint.hintKind({ isSplitMain: true, paymentType: paymentType, isPay: isPay });
+          if (kind) {
+            delete options.text;
+            options.html = '是否連帶副單刪除<div class="cancel-pay-hint">' + CancelHint.TEXT[kind] + '</div>';
+          }
+        }
+        swal(options).then(function () {
+          deleteOrders(Id);
+        }, function (dismiss) {
+          if (dismiss == 'cancel') {
+            swal("刪除成功!", "", "success"); // demo：正式站這裡打 /GoX/Orders/CancelMainOrder
+          }
+        });
+      } else {
+        swal({
+          title: '刪除副單或單一主單',
+          text: '確認取消此筆訂單',
+          type: 'warning',
+          showCancelButton: true,
+          showLoaderOnConfirm: true,
+          confirmButtonColor: '#3085d6',
+          cancelButtonColor: '#d33',
+          confirmButtonText: '是',
+          cancelButtonText: '否',
+        }).then(function () {
+          deleteOrders(Id);
+        }, function () {});
+      }
+    }
+
+    if (isShipped) {
+      swal({
+        title: '取消訂單',
+        text: '此訂單為已出貨訂單，確認取消此訂單',
+        type: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#3085d6',
+        cancelButtonColor: '#d33',
+        confirmButtonText: '是',
+        cancelButtonText: '否',
+      }).then(function () {
+        showAlert();
+      }, function () {});
+    } else {
+      showAlert();
+    }
+  }
+
+  function deleteOrders(Id) {
+    swal("刪除成功!", "", "success"); // demo：正式站這裡打 /GoX/Orders/DeleteOrder
+  }
+
+  // ── 批量取消：照 OrderIndex.js 的 GoToBatchCancel() ──
+  function GoToBatchCancel() {
+    var checked = document.querySelectorAll('.delete:checked');
+
+    if (checked.length === 0) {
+      swal("請先勾選要取消的訂單", "", "warning");
+      return;
+    }
+    if (checked.length > 15) {
+      swal("批量取消單次最多 15 筆，請減少勾選數量", "", "warning");
+      return;
+    }
+
+    var cancelableIds = [];
+    var shipped = 0;
+    var notCancelable = 0;
+    var cancelableOrders = []; // 新增：給付款提示分組用
+
+    checked.forEach(function (el) {
+      var canCancel = el.dataset.canCancel === 'true';
+      if (!canCancel) { notCancelable++; return; }
+      cancelableIds.push(el.value);
+      if (el.dataset.isShipped === 'true') shipped++;
+      cancelableOrders.push({
+        isSplitMain: parseInt(el.dataset.separate) === 1,
+        paymentType: el.dataset.paymentType,
+        isPay: parseInt(el.dataset.isPay),
+        orderNumber: el.dataset.orderNumber
+      });
+    });
+
+    if (cancelableIds.length === 0) {
+      swal("勾選的訂單皆無法取消", "（例：已送達、已取消的訂單不可取消）", "warning");
+      return;
+    }
+
+    var processing = cancelableIds.length - shipped;
+    var bodyHtml = "處理中 " + processing + " 筆，已出貨 " + shipped + " 筆，請確認是否取消";
+    if (notCancelable > 0) {
+      bodyHtml += "<br>（另有 " + notCancelable + " 筆無法取消，將略過）";
+    }
+    bodyHtml += "<br><small style='color:#888'>＊取消若含主副單，皆為單筆取消，不會取消其他關聯訂單</small>";
+
+    if (getMode() === 'after') {
+      // 新增：勾到的主單依付款方式分組，列單號與該組提示
+      CancelHint.groupByHint(cancelableOrders).forEach(function (g) {
+        bodyHtml += "<div class='cancel-pay-group'>" +
+          "<div class='nums'>" + g.label + " " + g.orders.length + " 張：" +
+          g.orders.map(function (o) { return o.orderNumber; }).join("、") + "</div>" +
+          "<div class='msg'>" + CancelHint.TEXT[g.kind] + "</div></div>";
+      });
+    }
+
+    swal({
+      title: "批量取消訂單",
+      html: bodyHtml,
+      type: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "是",
+      cancelButtonText: "否",
+      showLoaderOnConfirm: true,
+    }).then(function () {
+      swal("批量取消完成", "", "success"); // demo：正式站這裡跑 submitBatchCancel(cancelableIds)
+    }, function () {});
+  }
+</script>
+</body>
+</html>

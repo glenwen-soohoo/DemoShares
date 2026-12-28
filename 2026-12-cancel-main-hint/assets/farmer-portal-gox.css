@@ -1,0 +1,271 @@
+/* ===== GoX Admin 後台樣式 =====
+   骨架與色票源自 Glen demo（glenwen-soohoo/FarmerPortal），有更好的做法就改，不必回頭對齊它。
+   刻意不設全域 body{} 與裸 a{}：這份樣式與農友端共存於同一個 SPA，全域選擇器會污染農友端，
+   所以一律掛在 .gox-page 底下。 */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  /* 品牌綠 */
+  --gox-green:           #4ba83b;
+  --gox-green-hover:     #3d8c30;
+  --gox-header-bg:       #D7F4DA;
+  --gox-header-border:   #c2dfc4;
+  /* 側欄深灰 */
+  --gox-sider-bg:        #32323a;
+  --gox-sider-sub-bg:    #28282e;
+  --gox-sider-active-bg: #202025;
+  --gox-sider-text:      #fff;
+  --gox-sider-sub-text:  #cccccc;
+  --gox-sider-active-text: bisque;
+  /* 內容區 */
+  --gox-content-bg:      #f1f2f7;
+  --gox-card-bg:         #ffffff;
+  --gox-card-border:     #e6e6e6;
+  /* 文字 */
+  --gox-text:            #333333;
+  --gox-text-sub:        #666666;
+  --gox-text-muted:      #888888;
+  /* AdminLayout 側欄用（原本只寫在 tsx 的 var() fallback、這裡沒定義 → 主題改不動它）。值＝原 fallback，故外觀不變。 */
+  --gox-primary:         #2f855a;
+  --gox-hover-bg:        #f6f8f6;
+  /* 語意色 */
+  --gox-danger:          #dc4e43;
+  --gox-danger-soft:     #ff4d4f;
+  --gox-warning:         #fbbf24;
+  --gox-info:            #2c98f0;
+  --gox-success:         #52c41a;
+  /* 尺寸 */
+  --gox-header-h:        49px;
+  --gox-sider-w:         160px;
+  --gox-radius:          4px;
+  --gox-radius-lg:       6px;
+  --gox-space-unit:      4px;
+  /* 字型 */
+  --gox-font-family:     'Noto Sans TC', 'Microsoft JhengHei', '微軟正黑體', -apple-system, BlinkMacSystemFont, sans-serif;
+  --gox-font-size-base:  14px;
+  --gox-font-size-sm:    13px;
+  --gox-font-size-xs:    12px;
+}
+
+.gox-page {
+  min-height: 100vh;
+  background: var(--gox-content-bg);
+  color: var(--gox-text);
+  font-family: var(--gox-font-family);
+  font-size: var(--gox-font-size-base);
+}
+.gox-page a { color: var(--gox-info); text-decoration: none; }
+.gox-page a:hover { text-decoration: underline; }
+
+/* ── header ── */
+.gox-header {
+  position: sticky; top: 0; z-index: 100;
+  height: var(--gox-header-h);
+  background: var(--gox-header-bg);
+  border-bottom: 1px solid var(--gox-header-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+  display: flex; align-items: center; padding: 0 20px; gap: 20px;
+  font-family: var(--gox-font-family);
+}
+.gox-header .gox-logo { display: inline-flex; align-items: center; flex-shrink: 0; font-weight: 700; color: #2b6b1f; }
+.gox-breadcrumb { display: flex; align-items: center; gap: 8px; color: var(--gox-text-sub); font-size: 15px; flex: 1; min-width: 0; }
+.gox-breadcrumb a { color: var(--gox-green); }
+.gox-breadcrumb .sep { color: var(--gox-text-muted); font-size: 12px; }
+.gox-breadcrumb strong { color: #000; font-weight: 700; }
+.gox-header-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; font-size: var(--gox-font-size-sm); }
+.gox-header-right .gox-user { color: var(--gox-text); white-space: nowrap; }
+.gox-header-right .gox-icon-btn {
+  background: transparent; border: 0; cursor: pointer; color: var(--gox-text-sub);
+  padding: 4px 8px; font-family: inherit; font-size: inherit;
+  display: inline-flex; align-items: center; gap: 4px; border-radius: var(--gox-radius); white-space: nowrap;
+}
+.gox-header-right .gox-icon-btn:hover { background: rgba(0,0,0,.05); color: var(--gox-text); }
+
+/* ── sidebar ── */
+.gox-sidebar {
+  width: var(--gox-sider-w); flex-shrink: 0;
+  background: var(--gox-sider-bg); color: var(--gox-sider-text);
+  padding: 8px 0; font-size: var(--gox-font-size-sm);
+  overflow-y: auto; position: sticky; top: var(--gox-header-h);
+  height: calc(100vh - var(--gox-header-h)); font-family: var(--gox-font-family);
+}
+.gox-sidebar .gox-menu-item, .gox-sidebar .gox-menu-title {
+  display: flex; align-items: center; gap: 6px; padding: 8px 14px;
+  color: var(--gox-sider-text); background: transparent; border: 0; width: 100%;
+  text-align: left; cursor: pointer; font-size: var(--gox-font-size-sm);
+  font-family: inherit; line-height: 1.5; user-select: none; text-decoration: none;
+}
+.gox-sidebar .gox-menu-item:hover, .gox-sidebar .gox-menu-title:hover { background: var(--gox-sider-sub-bg); color: var(--gox-sider-active-text); text-decoration: none; }
+.gox-sidebar .gox-menu-item.is-active { background: var(--gox-sider-active-bg); color: var(--gox-sider-active-text); font-weight: 600; }
+.gox-sidebar .gox-menu-item.is-disabled { cursor: default; color: #888; }
+.gox-sidebar .gox-menu-item.is-disabled:hover { background: transparent; color: #888; }
+.gox-sidebar .gox-arrow { display: inline-block; width: 12px; font-size: 9px; flex-shrink: 0; transition: transform .15s; }
+.gox-sidebar .gox-badge { margin-left: auto; background: var(--gox-danger); color: #fff; border-radius: 10px; padding: 0 6px; font-size: 11px; min-width: 16px; text-align: center; line-height: 16px; }
+.gox-sidebar .gox-menu-group.is-open .gox-menu-title { background: var(--gox-sider-sub-bg); color: var(--gox-sider-active-text); }
+.gox-sidebar .gox-menu-children { background: var(--gox-sider-sub-bg); }
+.gox-sidebar .gox-menu-child { display: block; padding: 8px 14px 8px 32px; color: var(--gox-sider-sub-text); text-decoration: none; font-size: var(--gox-font-size-sm); }
+.gox-sidebar .gox-menu-child:hover { background: #252530; color: var(--gox-sider-active-text); text-decoration: none; }
+.gox-sidebar .gox-menu-child.is-active { background: var(--gox-sider-active-bg); color: var(--gox-sider-active-text); font-weight: 600; }
+
+/* ── body / content ── */
+.gox-body { display: flex; min-height: calc(100vh - var(--gox-header-h)); }
+.gox-content { flex: 1; min-width: 0; padding: 16px; overflow-x: auto; background: var(--gox-content-bg); }
+.gox-toolbox { max-width: 960px; margin: 0 auto; width: 100%; }
+.gox-toolbox.is-narrow { max-width: 720px; }
+.gox-toolbox.is-wide { max-width: 1200px; }
+.gox-toolbox.is-fluid { max-width: none; }
+
+/* ── card ── */
+.gox-card { background: var(--gox-card-bg); border: 1px solid var(--gox-card-border); border-radius: var(--gox-radius-lg); margin-bottom: 16px; overflow: hidden; }
+.gox-card-title { margin: 0; padding: 12px 16px; background: var(--gox-card-bg); border-bottom: 1px solid var(--gox-card-border); font-size: 16px; font-weight: 600; color: var(--gox-text); }
+.gox-card-title.is-green { background: var(--gox-green); color: #fff; border-bottom: 0; }
+.gox-card-body { padding: 16px; }
+.gox-card-body.is-table-padding { padding: 0; }
+.gox-list-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+
+/* ── button ── */
+.gox-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 16px; border-radius: var(--gox-radius); font-size: var(--gox-font-size-base); font-family: inherit; cursor: pointer; border: 1px solid transparent; line-height: 1.5; transition: background .15s, border-color .15s, color .15s; white-space: nowrap; }
+.gox-btn:disabled { opacity: .5; cursor: not-allowed; }
+.gox-btn-primary { background: var(--gox-green); color: #fff; border-color: var(--gox-green); }
+.gox-btn-primary:hover:not(:disabled) { background: var(--gox-green-hover); border-color: var(--gox-green-hover); }
+.gox-btn-default { background: #fff; color: var(--gox-text); border-color: #ccc; }
+.gox-btn-default:hover:not(:disabled) { background: #f5f5f5; border-color: var(--gox-green); color: var(--gox-green); }
+.gox-btn-danger { background: #fff; color: var(--gox-danger); border-color: var(--gox-danger); }
+.gox-btn-danger:hover:not(:disabled) { background: var(--gox-danger); color: #fff; }
+.gox-btn-op { display: inline-block; margin-right: 4px; padding: 4px 10px; background: #fff; border: 1px solid #ccc; border-radius: var(--gox-radius); font-size: var(--gox-font-size-xs); color: var(--gox-text); cursor: pointer; font-family: inherit; text-decoration: none; }
+.gox-btn-op:hover { background: #f5f5f5; text-decoration: none; }
+
+/* ── pager ── */
+.gox-pager { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 12px 0; }
+.gox-pager-num { min-width: 34px; padding: 6px 8px; }
+.gox-pager-num.is-current { background: var(--gox-green); color: #fff; border-color: var(--gox-green); font-weight: 700; cursor: default; }
+.gox-pager-num.is-current:hover { background: var(--gox-green); color: #fff; border-color: var(--gox-green); }
+.gox-pager-gap { padding: 0 2px; color: var(--gox-text-muted); user-select: none; }
+.gox-pager-meta { margin-left: 4px; color: var(--gox-text-muted); font-size: var(--gox-font-size-xs); }
+.gox-pager-jump { display: flex; align-items: center; gap: 4px; margin-left: 8px; color: var(--gox-text-muted); font-size: var(--gox-font-size-xs); }
+.gox-pager-jump .gox-input { width: 60px; padding: 4px 6px; min-height: 28px; font-size: var(--gox-font-size-xs); }
+.gox-pager-jump .gox-btn { padding: 4px 10px; font-size: var(--gox-font-size-xs); }
+
+/* ── form ── */
+.gox-form-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.gox-form-row > label { min-width: 110px; color: var(--gox-text); font-weight: 500; }
+.gox-input, .gox-select, .gox-textarea { padding: 6px 10px; border: 1px solid #ccc; border-radius: var(--gox-radius); font-size: var(--gox-font-size-base); font-family: inherit; background: #fff; color: var(--gox-text); line-height: 1.5; min-height: 32px; box-sizing: border-box; }
+.gox-input:focus, .gox-select:focus, .gox-textarea:focus { outline: 2px solid var(--gox-green); outline-offset: -1px; border-color: var(--gox-green); }
+.gox-hint { color: var(--gox-text-muted); font-size: var(--gox-font-size-xs); }
+
+/* ── table ── */
+.gox-table { width: 100%; border-collapse: collapse; font-size: var(--gox-font-size-sm); background: #fff; }
+.gox-table th { background: #fafafa; border-bottom: 1px solid var(--gox-card-border); padding: 10px 8px; text-align: left; font-weight: 600; color: var(--gox-text-sub); white-space: nowrap; }
+.gox-table td { padding: 12px 8px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+.gox-table tr:hover td { background: #fafafa; }
+.gox-table .cell-center { text-align: center; }
+.gox-table .cell-right { text-align: right; }
+.gox-table .cell-ops { white-space: nowrap; }
+.gox-table .row-error td { background: #fff1f0; }
+
+/* ── tab ── */
+.gox-tab-group { display: inline-flex; border: 1px solid #ccc; border-radius: var(--gox-radius); overflow: hidden; }
+.gox-tab-btn { padding: 6px 20px; background: #fff; border: 0; cursor: pointer; font-size: var(--gox-font-size-base); font-family: inherit; border-right: 1px solid #ccc; color: var(--gox-text); }
+.gox-tab-btn:last-child { border-right: 0; }
+.gox-tab-btn.is-active { background: var(--gox-info); color: #fff; }
+
+/* ── switch / tag ── */
+.gox-switch { position: relative; display: inline-block; width: 40px; height: 22px; border-radius: 11px; border: 0; padding: 0; margin: 0; background: #d1d5db; cursor: pointer; transition: background .18s ease; vertical-align: middle; }
+.gox-switch.is-on { background: var(--gox-green); }
+.gox-switch.is-disabled { opacity: .5; cursor: not-allowed; }
+.gox-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: #fff; border-radius: 50%; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .18s ease; }
+.gox-switch.is-on::after { transform: translateX(18px); }
+.gox-tag { display: inline-block; padding: 2px 8px; border-radius: var(--gox-radius); font-size: var(--gox-font-size-xs); font-weight: 600; background: #f0f0f0; color: var(--gox-text-sub); border: 1px solid #e0e0e0; white-space: nowrap; }
+/* 標籤彩度調低（參考農友端常溫/冷藏淺底色系）；紅色維持原本警示強度 */
+.gox-tag.is-success { background: #e6f0e8; color: #1f6e43; border-color: #cfe3d4; }
+.gox-tag.is-info { background: #e1ecf7; color: #1e6fa8; border-color: #cbddef; }
+.gox-tag.is-warning { background: #fbf0dd; color: #8a5a12; border-color: #ecdcb6; }
+.gox-tag.is-danger { background: #fff1f0; color: var(--gox-danger); border-color: #ffccc7; }
+.gox-tag.is-frozen { background: #e0edef; color: #0f6e7b; border-color: #c7e0e3; }
+.gox-tag.is-ambient { background: #e6f0e8; color: #1f6e43; border-color: #cfe3d4; }
+
+/* ── icon button ── */
+.gox-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; background: transparent; border: 1px solid transparent; border-radius: var(--gox-radius); cursor: pointer; color: var(--gox-text-sub); font-size: 12px; font-family: inherit; transition: all .15s; }
+.gox-icon-btn:hover { background: #f0f4f8; color: var(--gox-info); border-color: #bcd4ea; }
+
+/* ── modal（彈窗）── */
+.gox-modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .4); display: flex; align-items: center; justify-content: center; z-index: 1000; animation: gbFade .18s ease-out both; }
+.gox-modal-overlay.is-hidden { display: none; }
+.gox-modal-box { background: #fff; border-radius: 8px; padding: 24px; min-width: 480px; max-width: 720px; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0, 0, 0, .3); animation: gbPop .2s cubic-bezier(.2, .8, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .gox-modal-overlay, .gox-modal-box { animation: none; } }
+.gox-modal-box h4 { margin: 0 0 16px; font-size: 16px; }
+.gox-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* ── 表單補件（訂單詳情的改單表單）──
+   .gox-btn-sm 讓小尺寸按鈕不必每處寫 inline padding/fontSize；
+   .gox-form-label 是給「一組控件共用一個標題」的列用的 —— 那種列沒有單一控件可指，
+   用 <label> 而不設 htmlFor 反而是壞的無障礙標記。 */
+.gox-btn-sm { padding: 4px 12px; font-size: var(--gox-font-size-sm); }
+.gox-form-row > .gox-form-label { min-width: 110px; color: var(--gox-text); font-weight: 500; }
+/* 欄位名 ＋ 旁邊的「?」共用標題欄的寬度。裡面的 label 不再是 .gox-form-row 的直接子元素，
+   min-width 與字色由這層給（label 只繼承）。 */
+.gox-form-labelwrap {
+  display: inline-flex; align-items: center; flex-shrink: 0;
+  min-width: 110px; color: var(--gox-text); font-weight: 500;
+}
+.gox-form-labelwrap > label, .gox-form-labelwrap > .gox-form-label { min-width: 0; }
+.gox-form-col { flex: 1; min-width: 160px; }
+.gox-form-sub { margin: 3px 0 0; color: var(--gox-text-muted); font-size: var(--gox-font-size-xs); line-height: 1.5; }
+
+/* 「?」與它的說明浮層。浮層由 React portal 掛到 document.body 並用 position:fixed ——
+   .gox-card 有 overflow:hidden（撐著標題列圓角），一般的絕對定位浮層會被裁掉，
+   而改全域 card 樣式的波及面太大。位置由 JS 依按鈕位置算並夾在視窗內。 */
+.gox-tip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 15px; height: 15px; padding: 0; margin-left: 5px;
+  border: 1px solid #c8c8c8; border-radius: 50%; background: #fff;
+  color: var(--gox-text-muted); font-family: inherit; font-size: 10px; font-weight: 700;
+  line-height: 1; cursor: pointer; vertical-align: 1px; flex-shrink: 0;
+}
+.gox-tip:hover { border-color: var(--gox-green); color: var(--gox-green); }
+.gox-tip:focus-visible { outline: 2px solid var(--gox-green); outline-offset: 1px; }
+.gox-tip.is-open { background: var(--gox-green); border-color: var(--gox-green); color: #fff; }
+/* 深底：讓它明確讀成「浮在內容之上的一層」，而不是又一段內文灰字。色值取側欄同一支。
+   z-index 高於 modal（1000），否則彈窗裡的「?」會被遮住。 */
+.gox-tip-pop {
+  position: fixed; z-index: 1100;
+  width: 320px; max-width: calc(100vw - 24px);
+  padding: 9px 11px;
+  background: var(--gox-sider-bg); color: #f2f2f2;
+  border-radius: var(--gox-radius);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .28);
+  font-size: var(--gox-font-size-xs); line-height: 1.75;
+}
+.gox-tip-pop strong { color: #fff; }
+/* 分組小標。刻意不畫延伸到右邊的橫線：一張卡三組就是三條線，加上卡片標題列的 border，
+   線的視覺重量會壓過內容。分組由留白與字重承擔，字色用 --gox-text 而非 text-sub ——
+   沒有橫線扶著才撐得住。 */
+.gox-form-group {
+  display: flex; align-items: center; gap: 8px; margin: 20px 0 10px;
+  font-weight: 600; font-size: var(--gox-font-size-sm); color: var(--gox-text);
+}
+.gox-form-group:first-child { margin-top: 0; }
+.gox-check-list label { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; font-size: var(--gox-font-size-sm); }
+.gox-check-list label.is-disabled { color: var(--gox-text-muted); }
+.gox-table-scroll { overflow-x: auto; }
+
+/* 稽核紀錄這類會一直累積的表：封高度 + 兩軸滾動，避免把所在的欄拉到很長。
+   表頭 sticky 才不會捲兩筆之後忘了哪欄是原值哪欄是新值；
+   sticky 的 th 在部分瀏覽器會吃掉 border-bottom，故改用 inset box-shadow 畫底線。 */
+/* 自帶邊框：它現在長在卡身內（有 padding），沒有卡片邊框幫它劃界會浮著。 */
+.gox-log-scroll {
+  max-height: 300px; overflow: auto;
+  border: 1px solid var(--gox-card-border); border-radius: var(--gox-radius);
+}
+.gox-log-scroll .gox-table th {
+  position: sticky; top: 0; z-index: 1;
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--gox-card-border);
+}
+
+/* 訂單／物流編號的尾碼強調（與農友端 OrderNo 同一個讀法：前段灰細、後 4 碼粗）。
+   後台自己一組類別而不是共用農友端的 Tailwind token —— 兩套色票不混用，
+   這裡的灰要跟隔壁欄位的 --gox-text-sub 是同一階，否則同一列會出現兩種灰。 */
+.gox-ono-head { color: var(--gox-text-sub); font-weight: 400; }
+.gox-ono-tail { color: var(--gox-text); font-weight: 700; }
