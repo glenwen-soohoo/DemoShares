@@ -542,6 +542,9 @@ function ops(a){
   if(a.type===3)return b('refund',a.status?'修改':'已退款',a.status?'btn-edit':'');
   return b('mark',a.status?'修改':'標記處理',a.status?'btn-edit':'');
 }
+/* 情境面板用：控制這一頁有哪些未處理的異常，不動資料本身。處理完成的照樣看得到 */
+var SC='all';
+function alerts(){return BP.s.alerts.filter(function(a){return VIEW.now||a.status>0||SC==='all'||(SC==='some'&&a.type<=2)})}
 function render(){
   var allDates=!VIEW.now&&$i('hs').value==='0',dn=$i('hs').value==='done'?'處理日期':'異常日期',d1=$i('d1').value,d2=$i('d2').value,bad='';
   $i('dl').textContent=dn;
@@ -551,9 +554,11 @@ function render(){
   if(bad&&VIEW.now){$i('rows').innerHTML='<tr class="empty"><td colspan="12">請先修正異常日期</td></tr>';return}
   var isDone=$i('hs').value==='done';
   function inDate(a,byHandle){var d=BP.day(byHandle?a.htime:a.time).replace(/\//g,'-');return d>=d1&&d<=d2}
-  var un=BP.s.alerts.filter(function(a){return a.status===0&&(!VIEW.now||inDate(a))}),ty=+$i('ty').value,hs=$i('hs').value,kw=$i('kw').value.trim();
+  var un=alerts().filter(function(a){return a.status===0&&(!VIEW.now||inDate(a))}),ty=+$i('ty').value,hs=$i('hs').value,kw=$i('kw').value.trim();
   $i('tabs').innerHTML='<div class="range">'+(VIEW.now?d1.replace(/-/g,'/')+' ～ '+d2.replace(/-/g,'/'):'<span class="st st-todo">未處理</span>')+'</div>'+[0].concat(types()).map(function(t){var n=un.filter(function(a){return !t||a.type===t}).length;
-    return '<button type="button" class="tab '+(hs==='0'&&!kw&&ty===t?'on':'')+'" data-t="'+t+'">'+(VIEW.now?(t?'未處理・'+BP.TYPES[t]:'全部未處理'):t?BP.TYPES[t]:'全部')+'<b'+(n||VIEW.now?'':' class="zero"')+'>'+n+'</b></button>'}).join('')+(VIEW.now?'':'<button type="button" class="tab bpu-done '+(isDone&&!kw&&!ty?'on':'')+'" data-done>處理完成<b>'+(bad?0:BP.s.alerts.filter(function(a){return a.status&&inDate(a,true)}).length)+'</b></button>');
+    /* 修改後：沒有未處理的類型不顯示，正在看的那一類留著 */
+    if(!VIEW.now&&t&&!n&&!(hs==='0'&&!kw&&ty===t))return '';
+    return '<button type="button" class="tab '+(hs==='0'&&!kw&&ty===t?'on':'')+'" data-t="'+t+'">'+(VIEW.now?(t?'未處理・'+BP.TYPES[t]:'全部未處理'):t?BP.TYPES[t]:'全部')+'<b'+(n||VIEW.now?'':' class="zero"')+'>'+n+'</b></button>'}).join('')+(VIEW.now?'':'<button type="button" class="tab bpu-done '+(isDone&&!kw&&!ty?'on':'')+'" data-done>處理完成</button>');
   var h=!isDone&&HELP[ty],row=function(k,v){return '<dt>'+k+'</dt><dd>'+v+'</dd>'};
   /* 「全部」不用說明，只留最下面兩行小灰字 */
   $i('help').classList.toggle('plain',!h&&!isDone);
@@ -563,7 +568,7 @@ function render(){
     (isDone?'預設顯示最近 3 個月內處理完的，要看更早的請改處理日期，一次最多查 12 個月。':'「未處理」不限日期，其他狀態預設顯示最近 3 個月，一次最多查 12 個月。')+'</div>';
   $i('d1').disabled=$i('d2').disabled=allDates;
   if(bad){$i('rows').innerHTML='<tr class="empty"><td colspan="12">請先修正異常日期</td></tr>';return}
-  var list=BP.s.alerts.filter(function(a){var x=BP.don(a.no);
+  var list=alerts().filter(function(a){var x=BP.don(a.no);
     return (!ty||a.type===ty)&&(hs==='all'||(isDone?a.status>0:a.status===+hs))&&(allDates||inDate(a,isDone))&&(!kw||(x.no+x.name+x.mobile).indexOf(kw)>=0)});
   list.sort(function(a,b){var k=isDone?'htime':'time';return a[k]<b[k]?1:a[k]>b[k]?-1:b.id-a.id});
   $i('rows').innerHTML=list.map(function(a){var x=BP.don(a.no);
@@ -587,7 +592,7 @@ $i('tabs').addEventListener('click',function(e){var b=e.target.closest('[data-t]
 ['ty','hs','d1','d2'].forEach(function(i){$i(i).addEventListener('change',render)});
 $i('f').addEventListener('submit',render);$i('clr').addEventListener('click',function(){clearF();render()});
 clearF();var q=new URLSearchParams(location.search);if(q.get('t'))$i('ty').value=q.get('t');
-BP.panel(null,render,{btn:'再試一次'});VIEW.on(function(){fillTypes();fillStatus();render()});render();
+BP.panel(function(){return VIEW.now?'':'<div class="k">現在有哪些異常</div>'+BP.opt('data-pick="all"',SC==='all','七類都有')+BP.opt('data-pick="some"',SC==='some','只有兩類有','沒有的類型不會出現在上方')+BP.opt('data-pick="none"',SC==='none','完全沒有異常')},render,{btn:'再試一次',pick:function(v){SC=v;clearF();render()}});VIEW.on(function(){fillTypes();fillStatus();render()});render();
 
 </script>
 </body>
