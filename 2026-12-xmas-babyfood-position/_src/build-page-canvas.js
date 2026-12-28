@@ -1,7 +1,7 @@
 // 產生 page-canvas-mob-page(Kitchenette).html：底稿是 2026-12-28 正式站 /Products/Kitchenette 手機版的渲染結果（kitchenette-mob-live.html）。
-// 用法：node build.js <playwright-core 路徑>
+// 用法：node build-page-canvas.js <playwright-core 路徑>
 const { chromium } = require(process.argv[2]); const fs = require('fs'), path = require('path'), url = require('url');
-const HEADER = fs.readFileSync(path.join(__dirname, 'header.txt'), 'utf8');
+const HEADER = fs.readFileSync(path.join(__dirname, 'page-canvas-header.txt'), 'utf8');
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' }), p = await (await b.newContext({ javaScriptEnabled: true, viewport: { width: 390, height: 844 } })).newPage();
   await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
