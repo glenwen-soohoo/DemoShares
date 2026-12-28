@@ -64,10 +64,13 @@
 .bpa .filters input:disabled{background:#eee;color:#999}
 .bpa .tab b.zero{color:#999}
 /* 後台一般螢幕（1440）要能一眼看到狀態與按鈕 */
-.is-new .bpa table.list{min-width:1080px;font-size:13px}.is-new .bpa table.list td,.is-new .bpa table.list th{padding:8px 4px}.is-new .bpa table.list th{white-space:normal}.is-new .bpa td.note-cell{min-width:80px}
+.is-new .bpa .tablebox{background:#fff;border:1px solid #ddd;border-radius:4px}
+.is-new .bpa table.list{min-width:1160px}.is-new .bpa table.list td,.is-new .bpa table.list th{padding:12px 8px}.is-new .bpa table.list th{border-bottom-width:1px}
+.is-new .bpa table.list td,.is-new .bpa table.list tbody tr:nth-child(even) td{background:#fff}.is-new .bpa table.list tbody tr:hover td{background:#f9f9f9}
+.is-new .bpa table.list tr:last-child td{border-bottom:0}.is-new .bpa table.list th:first-child,.is-new .bpa table.list td:first-child{padding-left:16px}
+.is-new .bpa td.note-cell{min-width:120px;word-break:break-word}.is-new .bpa .bpu-ops .btn{min-width:88px;text-align:center}
 /* 操作欄固定在右邊，表格要左右捲動時按鈕仍看得到 */
-.is-new .bpa table.list th:last-child,.is-new .bpa table.list td:last-child{position:sticky;right:0;background:#fff;box-shadow:-1px 0 0 #ddd}
-.is-new .bpa table.list th:last-child{background:#f5f6f8}.is-new .bpa table.list tbody tr:nth-child(even) td:last-child{background:#fafafa}
+.is-new .bpa table.list th:last-child,.is-new .bpa table.list td:last-child{position:sticky;right:0;width:128px;padding-right:16px}
 .bpu-err{color:#c9302c;min-height:20px}
 .bpu-warn{color:#a94442}
 .bpa-mask .req,.bpu-block .req{color:#c9302c;margin-left:2px}
@@ -100,3 +103,16 @@
 .devp .op.on:before{border-color:#4ba83b;background:#4ba83b;box-shadow:inset 0 0 0 2px #fff}
 .devp .rs{border:1px solid #5a5a66}.devp .rs:hover{border-color:#bbb}.devp button:focus-visible{outline:2px solid #fff;outline-offset:1px}.devp .lk{margin-top:8px}.devp a{color:#fff;text-decoration:underline}
 .devp .msg{margin-top:8px;padding:8px;background:#fff;color:#333;border-radius:4px}
+/* 異常訂單頁：格子上的數字是未處理筆數，顏色跟列表的「未處理」標籤一樣；0 筆是灰色 */
+.is-new .bpa .tab b{display:inline-block;min-width:24px;margin-left:8px;padding:0 8px;border-radius:12px;background:#fdecea;color:#c9302c;font-size:14px;line-height:24px;text-align:center}.is-new .bpa .tab b.zero{background:#eee;color:#999}
+.is-new .bpa .range .st{font-size:14px;line-height:24px;border-radius:12px}
+/* 說明框 */
+.bpu-help{background:#fff;border:1px solid #ddd;border-radius:4px;padding:16px;margin-bottom:16px;line-height:1.7}.bpu-help strong{font-size:16px}
+.bpu-help dl{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 8px;margin:8px 0 0}.bpu-help dt{color:#666;font-weight:400}.bpu-help dd{margin:0}.bpu-help ul{margin:0;padding-left:20px}.bpu-help li{list-style:disc}
+/* 處理完成：跟未處理的各格隔開，數字用灰色 */
+.bpa .bpu-done{margin-left:16px;position:relative}.bpa .bpu-done::before{content:"";position:absolute;left:-13px;top:4px;bottom:4px;border-left:1px solid #ccc}.is-new .bpa .bpu-done b{background:#eee;color:#666}
+.is-new .bpa .tab{padding:8px 12px}.is-new .bpa table.list th{white-space:nowrap}.is-new .bpa table.list td:nth-child(7){min-width:184px}
+@media(max-width:1400px){.bpa .bpu-done{margin-left:0}.bpa .bpu-done::before{content:none}}
+@media(max-width:1500px){.is-new .bpa table.list td:nth-child(7){min-width:152px}.is-new .bpa table.list,.is-new .bpa table.list td{font-size:13px}.is-new .bpa table.list th{font-size:13px;white-space:normal;word-break:keep-all}.is-new .bpa table.list th:nth-child(8),.is-new .bpa table.list td:nth-child(8){width:88px}}
+.bpu-help .more{margin-top:12px;font-size:12px;color:#757575}.bpu-help .more a{color:inherit;text-decoration:underline}
+.bpu-help.plain{padding:0;border:0;background:none}.bpu-help.plain .more{margin-top:0}

@@ -464,15 +464,15 @@
 <section id="main-content"><section class="wrapper">
 <section class="bpa">
     <!-- 既有區塊：來自 PeriodPayResultError.cshtml；類型由兩種變七種 -->
-    <div class="note only-new">這裡列出等家定期定額需要有人看的捐款。「未處理」不限日期，其他狀態預設顯示最近 3 個月，一次最多查 12 個月。<br>
-        失敗原因與每期授權明細請到綠界廠商後台：信用卡收單 → 定期定額查詢。</div>
     <div class="note only-now">這裡列出等家定期定額「扣款失敗」和「該扣沒扣」的捐款，一筆捐款一列。預設顯示最近 3 個月，要看更早的請改日期，一次最多查 12 個月。<br>
         失敗原因與每期授權明細請到綠界廠商後台：信用卡收單 → 定期定額查詢。</div>
     <div class="tabs" id="tabs"></div>
+    <!-- 說明框：正式站上方的黃色說明框（.note）併到這裡，並加上每種異常的說明 -->
+    <div class="bpu-help only-new" id="help"></div>
     <form id="f" class="filters" onsubmit="return false">
-        <span><label>異常日期<span class="req only-now">*</span></label><input type="date" id="d1" aria-label="異常日期起"> ～ <input type="date" id="d2" aria-label="異常日期迄"></span>
+        <span><label><span id="dl">異常日期</span><span class="req only-now">*</span></label><input type="date" id="d1" aria-label="異常日期起"> ～ <input type="date" id="d2" aria-label="異常日期迄"></span>
         <span><label for="ty">類型</label><select id="ty"></select></span>
-        <span><label for="hs">處理狀態</label><select id="hs"><option value="0">未處理</option><option value="1">已處理</option><option value="2">已恢復扣款</option><option value="all">全部</option></select></span>
+        <span><label for="hs">處理狀態</label><select id="hs"></select></span>
         <span><label for="kw">關鍵字</label><input class="kw" id="kw" placeholder="訂單編號／捐款人姓名／手機"></span>
         <button type="submit" class="btn btn-search">查詢</button>
         <button type="button" class="btn btn-clear" id="clr">清除條件</button>
@@ -496,10 +496,24 @@ document.querySelector('.sidebar-toggle-box').addEventListener('click',function(
 <script>
 
 var TAG={1:'tag-fail',2:'tag-miss',3:'tag-refund',4:'tag-stop',5:'tag-gap',6:'tag-gray',7:'tag-gray'};
+/* 每種異常的說明，顯示在格子下方的說明框：m 意思、e 例子、d 要做什麼 */
+var HELP={
+  1:{m:'綠界這個月有去扣款，但銀行沒有讓它過，例如額度不足、卡片過期。',e:'每月 10 號扣款，8/10 綠界刷了卡，銀行拒絕。',d:['第 1～5 次失敗：先不用做，綠界下個月會再扣一次，扣到後這一列會自動結案','連續第 6 次失敗：綠界會自動停扣。到綠界確認已經停了，再到訂單編輯頁按「整筆停扣」，原因選「綠界已終止」']},
+  2:{m:'該扣款的日子過了，綠界沒有告訴我們成功，也沒有告訴我們失敗，所以不知道到底有沒有扣。',e:'每月 10 號扣款，7/10 有扣到，到了 8/15 還沒有收到 8/10 的結果。',d:['到綠界後台查這筆訂單編號','綠界其實有扣到：到訂單編輯頁補這一期的付款','這一期沒扣到，但綠界還會繼續扣：按「標記處理」，等下個月','綠界已經停了：到訂單編輯頁按「整筆停扣」，原因選「綠界已終止」']},
+  3:{m:'我們已經按了停扣，綠界之後還是扣到一次。這筆錢不會入帳，要退給捐款人。',e:'8/5 按了整筆停扣，8/10 綠界還是扣了 599 元。',d:['到綠界後台把這一次扣款退掉','退完回來按「已退款」，填退款日期']},
+  4:{m:'客服已經按了停扣，但綠界還沒有停成功。放著不管，下個月可能還會再扣。',e:'8/18 按了整筆停扣，綠界沒有回應。',get d(){return BP.s.api?['先按「再試一次」','還是不行，就到綠界後台手動停，停好回來按「綠界已停」']:['到綠界後台手動停，停好回來按「綠界已停」']}},
+  5:{m:'後面的期已經扣到，前面卻有一期沒有付款紀錄。捐款人可能付了錢，我們沒有記到。',e:'第 6 期已經入帳，第 5 期還是未付款。',d:['到綠界後台查那一期有沒有扣到','有扣到：按「補第 N 期付款」','沒有扣到：按「標記處理」，備註寫下查到的結果']},
+  6:{m:'這一期已經由客服補成已付款，後來綠界又通知同一期扣到。捐款人可能被扣了兩次。',e:'8/12 客服補了第 3 期的付款，8/15 綠界通知第 3 期扣到。',d:['到綠界後台看這一期是不是扣了兩次','扣了兩次：在綠界退掉一次','查完按「標記處理」，備註寫下查到的結果']},
+  7:{m:'同一支手機有兩筆定期定額同時在扣款。可能是本來就想捐兩筆，也可能是重複下單。',e:'原本每月捐 599 元，8/19 又新增一筆每月 599 元，兩筆都會扣。',d:['聯絡捐款人，問是不是要兩筆都捐','只要一筆：到不要的那筆訂單編輯頁按「整筆停扣」','查完按「標記處理」']}
+};
 var $i=function(i){return document.getElementById(i)};
 function types(){return VIEW.now?[1,2]:[1,2,3,4,5,6,7]}
 function fillTypes(){var v=$i('ty').value;$i('ty').innerHTML='<option value="0">全部</option>'+types().map(function(k){return '<option value="'+k+'">'+BP.TYPES[k]+'</option>'}).join('');$i('ty').value=types().indexOf(+v)>=0?v:'0'}
 fillTypes();
+/* 修改後：「處理完成」包含人工標記的已處理，與系統自動結案的已恢復扣款 */
+function fillStatus(){var v=$i('hs').value,o=VIEW.now?[['0','未處理'],['1','已處理'],['2','已恢復扣款'],['all','全部']]:[['0','未處理'],['done','處理完成'],['all','全部']];
+  $i('hs').innerHTML=o.map(function(k){return '<option value="'+k[0]+'">'+k[1]+'</option>'}).join('');$i('hs').value=o.some(function(k){return k[0]===v})?v:'0'}
+fillStatus();
 function clearF(){
   var to=BP.day(BP.s.now),d=BP.D(to);d.setMonth(d.getMonth()-3);
   $i('d1').value=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);$i('d2').value=to.replace(/\//g,'-');
@@ -529,27 +543,36 @@ function ops(a){
   return b('mark',a.status?'修改':'標記處理',a.status?'btn-edit':'');
 }
 function render(){
-  var allDates=!VIEW.now&&$i('hs').value==='0',d1=$i('d1').value,d2=$i('d2').value,bad='';
+  var allDates=!VIEW.now&&$i('hs').value==='0',dn=$i('hs').value==='done'?'處理日期':'異常日期',d1=$i('d1').value,d2=$i('d2').value,bad='';
+  $i('dl').textContent=dn;
   if(!allDates){var lim=d1?new Date(+d1.slice(0,4),+d1.slice(5,7)-1+12,+d1.slice(8)):0;
-    bad=!d1||!d2?'請選擇異常日期的起日與迄日。異常日期一定要填。':d1>d2?'異常日期的起日不能晚於迄日。':new Date(d2.replace(/-/g,'/'))>lim?'異常日期一次最多查 12 個月，請縮小範圍再查。如果需要查更長的期間，請跟 IT 說。':''}
+    bad=!d1||!d2?'請選擇'+dn+'的起日與迄日。'+dn+'一定要填。':d1>d2?dn+'的起日不能晚於迄日。':new Date(d2.replace(/-/g,'/'))>lim?dn+'一次最多查 12 個月，請縮小範圍再查。如果需要查更長的期間，請跟 IT 說。':''}
   $i('derr').hidden=!bad;$i('derr').textContent=bad;$i('d1').classList.toggle('bad',!!bad);$i('d2').classList.toggle('bad',!!bad);$i('tabs').hidden=!!bad&&VIEW.now;
   if(bad&&VIEW.now){$i('rows').innerHTML='<tr class="empty"><td colspan="12">請先修正異常日期</td></tr>';return}
-  function inDate(a){var d=BP.day(a.time).replace(/\//g,'-');return d>=d1&&d<=d2}
+  var isDone=$i('hs').value==='done';
+  function inDate(a,byHandle){var d=BP.day(byHandle?a.htime:a.time).replace(/\//g,'-');return d>=d1&&d<=d2}
   var un=BP.s.alerts.filter(function(a){return a.status===0&&(!VIEW.now||inDate(a))}),ty=+$i('ty').value,hs=$i('hs').value,kw=$i('kw').value.trim();
-  $i('tabs').innerHTML='<div class="range">'+(VIEW.now?d1.replace(/-/g,'/')+' ～ '+d2.replace(/-/g,'/'):'未處理')+'</div>'+[0].concat(types()).map(function(t){var n=un.filter(function(a){return !t||a.type===t}).length;
-    return '<button type="button" class="tab '+(hs==='0'&&!kw&&ty===t?'on':'')+'" data-t="'+t+'">'+(VIEW.now?(t?'未處理・'+BP.TYPES[t]:'全部未處理'):t?BP.TYPES[t]:'全部')+'<b'+(n||VIEW.now?'':' class="zero"')+'>'+n+'</b></button>'}).join('');
+  $i('tabs').innerHTML='<div class="range">'+(VIEW.now?d1.replace(/-/g,'/')+' ～ '+d2.replace(/-/g,'/'):'<span class="st st-todo">未處理</span>')+'</div>'+[0].concat(types()).map(function(t){var n=un.filter(function(a){return !t||a.type===t}).length;
+    return '<button type="button" class="tab '+(hs==='0'&&!kw&&ty===t?'on':'')+'" data-t="'+t+'">'+(VIEW.now?(t?'未處理・'+BP.TYPES[t]:'全部未處理'):t?BP.TYPES[t]:'全部')+'<b'+(n||VIEW.now?'':' class="zero"')+'>'+n+'</b></button>'}).join('')+(VIEW.now?'':'<button type="button" class="tab bpu-done '+(isDone&&!kw&&!ty?'on':'')+'" data-done>處理完成<b>'+(bad?0:BP.s.alerts.filter(function(a){return a.status&&inDate(a,true)}).length)+'</b></button>');
+  var h=!isDone&&HELP[ty],row=function(k,v){return '<dt>'+k+'</dt><dd>'+v+'</dd>'};
+  /* 「全部」不用說明，只留最下面兩行小灰字 */
+  $i('help').classList.toggle('plain',!h&&!isDone);
+  $i('help').innerHTML=(h?'<strong>'+BP.TYPES[ty]+'</strong><dl>'+row('意思',h.m)+row('例子',h.e)+row('要做什麼','<ul>'+h.d.map(function(v){return '<li>'+v+'</li>'}).join('')+'</ul>')+'</dl>':
+    isDone?'<strong>處理完成</strong><dl>'+row('意思','已經處理好的都在這裡，包含人工標記的，和後來扣到錢、系統自動結案的。人工標記錯了，按「修改」可以改回未處理。')+'</dl>':'')+
+    '<div class="more">綠界明細：失敗原因與每期授權明細請到<a href="https://vendor.ecpay.com.tw/" target="_blank" rel="noopener">綠界廠商後台</a>，登入後點：信用卡收單 → 定期定額查詢。<br>查詢範圍：'+
+    (isDone?'預設顯示最近 3 個月內處理完的，要看更早的請改處理日期，一次最多查 12 個月。':'「未處理」不限日期，其他狀態預設顯示最近 3 個月，一次最多查 12 個月。')+'</div>';
   $i('d1').disabled=$i('d2').disabled=allDates;
   if(bad){$i('rows').innerHTML='<tr class="empty"><td colspan="12">請先修正異常日期</td></tr>';return}
   var list=BP.s.alerts.filter(function(a){var x=BP.don(a.no);
-    return (!ty||a.type===ty)&&(hs==='all'||a.status===+hs)&&(allDates||inDate(a))&&(!kw||(x.no+x.name+x.mobile).indexOf(kw)>=0)});
-  list.sort(function(a,b){return a.time<b.time?1:a.time>b.time?-1:b.id-a.id});
+    return (!ty||a.type===ty)&&(hs==='all'||(isDone?a.status>0:a.status===+hs))&&(allDates||inDate(a,isDone))&&(!kw||(x.no+x.name+x.mobile).indexOf(kw)>=0)});
+  list.sort(function(a,b){var k=isDone?'htime':'time';return a[k]<b[k]?1:a[k]>b[k]?-1:b.id-a.id});
   $i('rows').innerHTML=list.map(function(a){var x=BP.don(a.no);
     return '<tr><td><span class="tag '+TAG[a.type]+'">'+BP.TYPES[a.type]+'</span></td><td><a href="order-stop(Edit).html?no='+x.no+'">'+x.no+'</a></td><td class="nw">'+BP.esc(x.name)+'<div class="sub">'+x.mobile+'</div></td><td>'+x.item+'</td><td class="nw">'+BP.money(x.amount)+'</td><td class="nw">'+BP.paidText(x)+'</td><td>'+situation(a,x)+'</td><td class="nw">'+BP.day(BP.lastPaid(x))+'</td><td class="nw">'+BP.day(a.time)+'</td><td class="nw">'+
-    (a.status===0?'<span class="st st-todo">未處理</span>':'<span class="st '+(a.status===2?'st-back">已恢復扣款':'st-done">已處理')+'</span><div class="sub">'+a.by+' '+a.htime+'</div>')+'</td><td class="note-cell">'+BP.esc(a.note)+'</td><td><div class="bpu-ops">'+ops(a)+'</div></td></tr>'}).join('')||'<tr class="empty"><td colspan="12">目前沒有符合條件的資料</td></tr>';
+    (a.status===0?'<span class="st st-todo">未處理</span>':'<span class="st '+(a.status===2?'st-back">已恢復扣款':'st-done">已處理')+'</span><div class="sub">'+a.by+(VIEW.now?' ':'<br>')+a.htime+'</div>')+'</td><td class="note-cell">'+BP.esc(a.note)+'</td><td><div class="bpu-ops">'+ops(a)+'</div></td></tr>'}).join('')||'<tr class="empty"><td colspan="12">目前沒有符合條件的資料</td></tr>';
 }
 function mark(a,x){
   var need=a.type===5||a.type===6;
-  BP.dialog({title:a.status?'修改處理狀態':'標記處理',body:'<div class="row">'+BP.info(x)+'</div><div class="row hs"><div class="k">處理狀態</div><label><input type="radio" name="hs" value="0"> 未處理</label><label><input type="radio" name="hs" value="1" checked> 已處理</label></div><div class="row"><div class="k">備註（'+(need?'必填':'選填')+'，最多 200 字）'+(need?'<span class="req">*</span>':'')+'</div><textarea name="note" maxlength="200">'+BP.esc(a.note)+'</textarea></div>',
+  BP.dialog({title:a.status?'修改處理狀態':'標記處理',body:'<div class="row">'+BP.info(x)+'</div><div class="row hs"><div class="k">處理狀態</div><label><input type="radio" name="hs" value="0"> 未處理</label><label><input type="radio" name="hs" value="1" checked> 已處理</label></div><div class="row"><div class="k">備註（'+(need?'必填':'選填')+'，最多 200 字）'+(need?'<span class="req">*</span>':'')+'</div><textarea name="note" maxlength="200">'+BP.esc(a.note)+'</textarea></div>'+(VIEW.now||a.status?'':'<div class="sub">儲存後會移到「處理完成」，之後還可以修改。</div>'),
     buttons:[{t:'取消'},{t:'儲存',main:true,done:render,fn:function(m){var s=+BP.val(m,'hs'),n=BP.val(m,'note').trim();if(need&&s&&!n)return BP.err('請填備註，寫下在綠界查到的結果');BP.handle(a.id,s,n)}}]});
 }
 function refunded(a,x){
@@ -560,11 +583,11 @@ function refunded(a,x){
 $i('rows').addEventListener('click',function(e){var b=e.target.closest('[data-op]');if(!b)return;var a=BP.s.alerts.filter(function(r){return r.id===+b.dataset.id})[0],x=BP.don(a.no);
   ({retry:function(){BP.stopResult(x.no,BP.retry(x.no),null,render)},stopped:function(){BP.askConfirmStopped(x.no,render)},paid:function(){BP.askMarkPaid(x.no,a.n,render)},mark:function(){mark(a,x)},refund:function(){refunded(a,x)}})[b.dataset.op]();
 });
-$i('tabs').addEventListener('click',function(e){var b=e.target.closest('[data-t]');if(b){$i('ty').value=b.dataset.t;$i('hs').value='0';$i('kw').value='';render()}});
+$i('tabs').addEventListener('click',function(e){var b=e.target.closest('[data-t]');if(e.target.closest('[data-done]')){$i('ty').value='0';$i('hs').value='done';$i('kw').value='';render()}else if(b){$i('ty').value=b.dataset.t;$i('hs').value='0';$i('kw').value='';render()}});
 ['ty','hs','d1','d2'].forEach(function(i){$i(i).addEventListener('change',render)});
 $i('f').addEventListener('submit',render);$i('clr').addEventListener('click',function(){clearF();render()});
 clearF();var q=new URLSearchParams(location.search);if(q.get('t'))$i('ty').value=q.get('t');
-BP.panel(null,render,{btn:'再試一次'});VIEW.on(function(){fillTypes();render()});render();
+BP.panel(null,render,{btn:'再試一次'});VIEW.on(function(){fillTypes();fillStatus();render()});render();
 
 </script>
 </body>
