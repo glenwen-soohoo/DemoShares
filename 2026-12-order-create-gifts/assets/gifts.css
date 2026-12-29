@@ -1,0 +1,22 @@
+/* 新增：帶入贈品按鈕，靠右；沒事可做時停用 */
+#import-gifts-btn { margin-left: auto; }
+#import-gifts-btn:disabled { opacity: 1; background: #f5f5f5; border-color: #e6e6e6; color: #666; }
+
+/* 開發預覽面板（工具，不屬於頁面） */
+.devpanel { position: fixed; right: 16px; bottom: 12px; z-index: 9000; width: 300px; background: #2b2f33; color: #e8eaed; border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.25); font-size: 13px; line-height: 1.6; text-align: left; }
+.devpanel-hd { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: #1f2225; border-radius: 6px; font-weight: 700; }
+.devpanel button { font-family: inherit; }
+.devpanel-hd button { background: none; border: 0; color: #e8eaed; font-size: 13px; cursor: pointer; }
+.devpanel-bd { padding: 12px; max-height: calc(100vh - 120px); overflow-y: auto; }
+.devpanel.is-collapsed .devpanel-bd { display: none; }
+.devpanel.is-collapsed { width: 160px; }
+.devpanel-note { margin: 0 0 8px; color: #aeb4ba; font-size: 12px; }
+.devpanel-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.devpanel-list button { border: 1px solid #555b61; border-radius: 4px; background: #363b40; color: #e8eaed; padding: 4px; font-size: 12px; cursor: pointer; }
+.devpanel-list button.is-on { background: #4ba83b; border-color: #4ba83b; color: #fff; }
+.devpanel-look { margin: 8px 0 0; }
+.devpanel-sent { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid #555b61; }
+.devpanel-sent:empty, .devpanel-look:empty { display: none; }
+
+/* 後台的提示固定在右下角，避開開發面板 */
+.alertify-logs { right: 332px; }
