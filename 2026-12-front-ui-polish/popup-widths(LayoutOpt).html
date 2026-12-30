@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 行銷彈窗：各種寬度並排對照
+  改的是既有介面：官網共用版型與粥寶寶版型的行銷彈窗（前台）  route / 與 /BabyFood
+  這次要動的檔（改既有 4 支 ／ 新建 1 項）：
+    [新建]   fruit_web HuashanCRM/Content/SCSS/Shared/_popupNotification.scss   內容就是 assets/popup-fix.css，兩份樣式檔共用　⚠ 檔名待工程定案
+    [改既有] fruit_web HuashanCRM/Content/SCSS/Home/LayoutOpt.scss   引用上面那份
+    [改既有] fruit_web HuashanCRM/Content/SCSS/Shared/BabyFoodLayoutOpt.scss   引用上面那份
+    [改既有] fruit_web HuashanCRM/Scripts/layoutbase.js   initialPopWindow() 拿掉 clientWidth < 960 時的位移（margin 22%、top -58px）
+    [改既有] fruit_web HuashanCRM/Dist/Scripts/adminIndex-min.js   同名函式一起改（官網實際載入的是這支，沒有建置流程）
+    [只參考] HuashanCRM/Views/Shared/LayoutOpt.cshtml、BabyFoodLayoutOpt.cshtml、LayoutOptCopyNoTitleForBaby.cshtml   彈窗結構不用改，只有樣式檔版本號要加
+  後台設定、活動圖都不用重傳；電腦圖與手機圖的切換點維持 992px
+  這一頁只是把 popup(LayoutOpt).html、popup-baby(BabyFoodLayoutOpt).html 用不同寬度排在一起看
+-->
+<meta charset="UTF-8">
+<title>行銷彈窗｜各種寬度對照 demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="assets/demo-panel.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:32px 24px 120px;background:#fafbfb;color:#1a1a1a;font-family:'Noto Sans TC',sans-serif}
+h1{font-size:24px;line-height:32px;margin:0 0 24px}
+.wrap{display:flex;flex-wrap:wrap;gap:32px 40px;align-items:flex-start}
+h2{font-size:16px;line-height:24px;margin:0 0 8px}
+.pair{display:flex;gap:12px}
+figure{margin:0}
+figcaption{font-size:13px;line-height:20px;color:#595757;margin-bottom:4px}
+.box{overflow:hidden;border:1px solid #e0e4e6;border-radius:4px;background:#fff}
+iframe{border:0;display:block;transform-origin:0 0}
+@media (max-width:767px){body{padding:24px 16px 120px}.pair{overflow-x:auto}.wrap>section{max-width:100%}}
+</style>
+</head>
+<body>
+<h1>行銷彈窗｜各種寬度對照</h1>
+<div class="wrap" id="wrap"></div>
+<script>window.DEMO_KEEP_HEADER=true;</script>
+<script src="assets/demo-common.js"></script>
+<script>
+(function(){
+  var SIZES=[[360,640,.5,'手機'],[390,844,.5,'手機'],[768,1024,.4,'平板直放'],[820,1180,.4,'平板直放'],[960,720,.4,'平板橫放'],[991,760,.4,'切換點前'],[1024,768,.4,'平板橫放'],[1440,900,.36,'電腦'],[844,390,.44,'手機橫放']];
+  var FILE={g:'popup(LayoutOpt).html',b:'popup-baby(BabyFoodLayoutOpt).html'}, state={p:'g',btn:'4'};
+  function render(){
+    document.getElementById('wrap').innerHTML=SIZES.map(function(s){
+      return '<section><h2>'+s[0]+' × '+s[1]+'　'+s[3]+'</h2><div class="pair">'+[['now','現況'],['new','新版']].map(function(v){
+        return '<figure><figcaption>'+v[1]+'</figcaption><div class="box" style="width:'+Math.round(s[0]*s[2]+2)+'px;height:'+Math.round(s[1]*s[2]+2)+'px"><iframe loading="lazy" title="'+s[0]+' '+v[1]+'" width="'+s[0]+'" height="'+s[1]+'" style="transform:scale('+s[2]+')" src="'+FILE[state.p]+'?embed=1&v='+v[0]+'&btn='+(state.p==='b'?Math.min(3,state.btn):state.btn)+'"></iframe></div></figure>';
+      }).join('')+'</div></section>';
+    }).join('');
+  }
+  demoPanel([
+    {key:'p',label:'頁面',options:[['g','一般頁'],['b','粥寶寶頁']]},
+    {key:'btn',label:'按鈕數量（粥寶寶頁最多 3 顆）',options:[['1','1'],['2','2'],['3','3'],['4','4']]}
+  ],state,render);
+  render();
+})();
+</script>
+</body>
+</html>

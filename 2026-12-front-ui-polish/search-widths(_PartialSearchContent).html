@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 搜尋：各種寬度對照
+  改的是既有介面：全站搜尋（前台，電腦版頁首的搜尋框、平板與手機的綠色搜尋列）  route 所有套 LayoutOpt 的頁面
+  這次要動的檔（改既有 6 支 ／ 新建 0 項）：
+    [改既有] fruit_web HuashanCRM/Views/Home/_PartialSearchContent.cshtml   web-area 換成 .search-cols，mob-area 換成 .search-panel 裡的 .search-hot
+    [改既有] fruit_web HuashanCRM/Views/Shared/_PartialLayoutHeader.cshtml   #search-plus 整段換成 .search-full；#search-web 的小框保留
+    [改既有] fruit_web HuashanCRM/Views/Shared/LayoutOpt.cshtml   #search-mob 底下加 .search-panel、前面加 .search-mask；拿掉 #search-content；setSearchAutocomplete 改成 assets/search.js 的 fill()
+    [改既有] fruit_web HuashanCRM/Views/Shared/LayoutOptCopyNoTitleForBaby.cshtml   同 LayoutOpt.cshtml 那三處
+    [改既有] fruit_web HuashanCRM/Scripts/layoutbase.js   搜尋那段換成 assets/search.js（標「以下 demo 用」之後的不用抄）；search() 改讀目前看得到的那個框。改完要重新打包 Dist/Scripts/adminIndex-min.js
+    [改既有] fruit_web HuashanCRM/Content/SCSS/Home/LayoutOpt.scss   #search-plus、#search-content 換成 assets/search-fix.css
+    [只參考] fruit_web HomeController._PartialSearchContent、/api/ProductSearch/SuggestNames   熱門內容與建議清單照用，不用改
+  這一頁只是把 search(_PartialSearchContent).html 用不同寬度排在一起看
+-->
+<meta charset="UTF-8">
+<title>搜尋｜各種寬度對照 demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="assets/demo-panel.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:32px 24px 360px;background:#fafbfb;color:#1a1a1a;font-family:'Noto Sans TC',sans-serif}
+h1{font-size:24px;line-height:32px;margin:0 0 24px}
+.wrap{display:flex;flex-wrap:wrap;gap:32px 40px;align-items:flex-start}
+h2{font-size:16px;line-height:24px;margin:0 0 8px}
+.pair{display:flex;flex-direction:column;gap:8px}
+.pair.row{flex-direction:row;flex-wrap:wrap;gap:16px}
+figure{margin:0}
+figcaption{font-size:13px;line-height:20px;color:#595757;margin-bottom:4px}
+.box{overflow:hidden;border:1px solid #e0e4e6;border-radius:4px;background:#fff}
+iframe{border:0;display:block;transform-origin:0 0}
+@media (max-width:767px){body{padding:24px 16px 120px}.pair{overflow-x:auto}.wrap>section{max-width:100%}}
+</style>
+</head>
+<body>
+<h1>搜尋｜各種寬度對照</h1>
+<div class="wrap" id="wrap"></div>
+<script>window.DEMO_KEEP_HEADER=true;</script>
+<script src="assets/demo-common.js"></script>
+<script>
+(function(){
+  var SIZES=[[390,844,'手機',.8],[820,1180,'平板直放',.5],[960,720,'平板橫放',.6],[1440,900,'電腦',.6]], state={st:'hot'};
+  function render(){
+    var room=document.documentElement.clientWidth-50;
+    document.getElementById('wrap').innerHTML=SIZES.map(function(s){
+      var w=s[0], h=s[1], k=Math.min(s[3],room/w);
+      return '<section><h2>'+w+' × '+h+'　'+s[2]+'</h2><div class="pair row">'+[['now','現況'],['new','新版']].map(function(v){
+        return '<figure><figcaption>'+v[1]+'</figcaption><div class="box" style="width:'+Math.round(w*k+2)+'px;height:'+Math.round(h*k+2)+'px"><iframe title="'+w+' '+v[1]+'" width="'+w+'" height="'+h+'" style="transform:scale('+k+')" src="search(_PartialSearchContent).html?embed=1&v='+v[0]+'&st='+state.st+'"></iframe></div></figure>';
+      }).join('')+'</div></section>';
+    }).join('');
+  }
+  demoPanel([{key:'st',label:'搜尋',options:[['off','沒點開'],['hot','點開'],['type','打「蘋果」'],['none','找不到']]}],state,render);
+  render();
+})();
+</script>
+</body>
+</html>

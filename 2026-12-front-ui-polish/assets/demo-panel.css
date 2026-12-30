@@ -1,0 +1,16 @@
+/* 情境面板：只給預覽用，工程不用抄 */
+.devpanel{position:fixed;bottom:16px;left:16px;z-index:1030;width:248px;background:#2b2f33;color:#e8eaed;border-radius:6px;font-size:13px;line-height:1.5;font-family:'Noto Sans TC',sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.24);text-align:left}
+.devpanel *{box-sizing:border-box}
+.devpanel-hd{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#1f2225;border-radius:6px 6px 0 0;font-weight:700}
+.devpanel-hd button{background:none;border:0;color:#e8eaed;font-size:13px;line-height:20px;padding:0 4px;cursor:pointer;font-family:inherit}
+.devpanel-bd{padding:12px;max-height:calc(100vh - 96px);overflow-y:auto}
+.devpanel.collapsed{width:auto}
+.devpanel.collapsed .devpanel-hd{border-radius:6px;gap:12px}
+.devpanel.collapsed .devpanel-bd{display:none}
+.devrow{margin-bottom:12px}
+.devrow>label{display:block;margin:0 0 4px;font-weight:400;font-size:12px;color:#c4c9ce}
+.devseg{display:flex;flex-wrap:wrap;gap:4px}
+.devseg button,.devact{flex:1 1 auto;padding:4px 8px;background:#3a3f44;border:1px solid #4a5057;border-radius:4px;color:#e8eaed;font-size:12px;line-height:20px;cursor:pointer;font-family:inherit}
+.devseg button.on{background:#4ba83b;border-color:#4ba83b;color:#fff}
+.devact{width:100%}
+.co-omit{background:#f2f2f0;color:#8a8a8a;font-size:13px;line-height:20px;padding:12px 16px;margin:8px 0;text-align:left}

@@ -1,0 +1,73 @@
+/* 新增：本次需求　搜尋。電腦版點搜尋框進搜尋模式（整塊蓋住頁首），平板與手機從綠色搜尋列底下展開 */
+#search-plus,#search-content{display:none!important}
+.search-panel{position:absolute;z-index:120;box-sizing:border-box;background:#fff;color:#424242;text-align:left;font-size:15px;line-height:24px;overflow-y:auto;overscroll-behavior:contain}
+.search-panel[hidden],.search-panel [hidden],.search-mask[hidden]{display:none}
+.search-panel *{box-sizing:border-box}
+body.search-open #All-Page-BackTop{visibility:hidden}
+.search-hot{padding:16px}
+.search-title{margin:0 0 8px;font-size:16px;font-weight:700;line-height:24px}
+.search-keys{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.search-keys a{padding:4px 12px;border:1px solid #4ba83b;border-radius:4px;color:#424242;font-size:14px;line-height:24px}
+.search-goods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin:0 -4px}
+.search-good{display:flex;gap:12px;padding:4px;border-radius:4px;color:#424242}
+.search-panel .search-good img{flex:none;width:96px;height:72px;object-fit:cover;border-radius:4px}
+.search-good-info{display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.search-good-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:#4ba83b;font-weight:700;line-height:20px}
+.search-good-price{font-weight:700;line-height:24px}
+.search-good-price del{margin-left:8px;color:#808080;font-size:13px;font-weight:400}
+.search-suggest{padding:8px 0}
+.search-suggest a{display:block;padding:8px 16px;color:#424242;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search-suggest a b{color:#4ba83b}
+.search-suggest .is-on a,.search-suggest a:hover,.search-good:hover,.search-keys a:hover{background:#f2f2f0}
+.search-panel .search-suggest .search-empty{padding:8px 16px;color:#808080}
+.search-panel-close{position:absolute;top:8px;right:16px;width:40px;height:40px;padding:0;border:0;background:none;color:#048724;font-size:28px;line-height:40px}
+/* 941px 以上：頁首裡只留低調的小框，點了才進搜尋模式 */
+.search-full[hidden],.search-full [hidden]{display:none}
+@media (min-width:941.02px){
+  #search-web{top:7px;left:24px}
+  #search-web input{width:160px;height:28px;padding:0 8px 0 28px;border:1px solid #d3d3d3;border-radius:4px;background:#fff;font-size:14px;line-height:20px}
+  #search-web input::placeholder{color:#808080}
+  #search-web>a{top:0;left:8px;font-size:14px;line-height:28px}
+  body.search-open #menu{visibility:hidden}
+  /* 搜尋模式：logo 留在原位，搜尋列、關鍵字、商品的左右邊都對齊頁面內容 */
+  .search-full{position:absolute;top:0;left:0;right:0;z-index:130;max-height:100vh;overflow-y:auto;background:#fff;color:#424242;text-align:left;border-bottom:1px solid rgba(211,211,211,.74);box-shadow:0 4px 16px rgba(0,0,0,.15);animation:search-in .2s ease-out}
+  .search-full *{box-sizing:border-box}
+  .search-full-in{width:min(1050px,calc(100% - 20px));margin:0 0 0 max(10px,calc((100vw - 1050px)/2));padding-bottom:32px}
+  .search-full-logo{display:block;width:124px;height:48px;padding-top:6px}
+  .search-full-logo img{display:block;width:124px}
+  .search-line{display:flex;align-items:center;height:48px;border-bottom:1px solid #424242}
+  .search-line button{flex:none;height:40px;padding:0;border:0;background:none;color:#4ba83b;line-height:40px}
+  .search-line-go{width:24px;margin-right:12px;font-size:24px;text-align:left}
+  .search-line input{flex:1;min-width:0;height:40px;padding:0;border:0;outline:0;background:none;color:#424242;font-size:20px;line-height:28px}
+  .search-line input::placeholder{color:#808080}
+  .search-line .search-panel-close{position:static;width:40px;color:#048724;font-size:32px;text-align:right;margin-right:-4px}
+  .search-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:40px;min-height:316px;padding-top:24px;font-size:15px;line-height:24px}
+  .search-full .search-title{margin-bottom:12px;font-size:18px}
+  .search-full .search-keys{flex-direction:column;align-items:flex-start;gap:12px;margin:0;padding:0}
+  .search-full .search-goods{gap:24px;margin:0}
+  .search-full .search-good{padding:0}
+  .search-full .search-good img{flex:none;width:128px;height:96px;object-fit:cover;border-radius:4px}
+  .search-full .search-good-name{-webkit-line-clamp:3;font-size:16px;line-height:24px}
+  .search-full .search-good-price{font-size:16px}
+  .search-full .search-good:hover{background:none}
+  .search-full .search-good:hover .search-good-name{text-decoration:underline}
+  .search-full .search-suggest{padding:0;margin:0 0 0 -8px}
+  .search-full .search-suggest a{padding:4px 8px;border-radius:4px;white-space:normal}
+  .search-full .search-empty{padding:4px 8px;color:#808080}
+}
+@media (min-width:1100px){.search-full .search-good img{width:148px;height:112px}}
+/* 從頁首高度往下拉開，過程不透明，不會跟後面的頁面疊在一起 */
+@keyframes search-in{from{clip-path:inset(0 0 calc(100% - 90px) 0)}to{clip-path:inset(0 0 -24px 0)}}
+@keyframes search-mask-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.search-full,.search-mask{animation:none!important}}
+/* 941px 以下：綠色搜尋列 */
+@media (max-width:941px){
+  .search-full{display:none}
+  #search-mob input{height:36px;padding:0 44px 0 12px;font-size:16px;line-height:24px;border-radius:4px}
+  #search-mob{height:52px}
+  #search-mob .search-area{padding:8px 10px}
+  #search-mob i{top:8px;right:10px;width:40px;height:36px;line-height:36px;text-align:center}
+  #search-mob .search-panel{top:52px;left:0;right:0;max-height:calc(100vh - 160px);max-height:calc(100dvh - 160px);box-shadow:0 4px 16px rgba(0,0,0,.15)}
+}
+.search-mask{position:fixed;top:0;right:0;bottom:0;left:0;z-index:100;background:rgba(0,0,0,.5);animation:search-mask-in .2s ease-out}
+@media (max-width:599px){.search-goods{grid-template-columns:minmax(0,1fr)}}

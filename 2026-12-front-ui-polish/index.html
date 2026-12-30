@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 前台 UI 優化 demo・portal 入口
+  portal 無對應正式站檔案（純 demo 索引頁，工程不需照抄）。各子頁的檔頭有自己的對照
+-->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>前台 UI 優化・demo</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{ box-sizing:border-box; }
+  body{ margin:0; padding:56px 20px; font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;
+        font-size:16px; line-height:1.7; color:#1a1a1a; background:#fafbfb; }
+  .wrap{ max-width:960px; margin:0 auto; }
+  h1{ font-size:30px; margin:0 0 4px; color:#4ba83b; }
+  .sub{ color:#999; font-size:14px; margin:0 0 32px; }
+
+  .side{ margin-bottom:40px; }
+  .side>h2{ font-size:20px; font-weight:700; color:#1a1a1a; margin:0 0 16px; padding-left:12px; border-left:4px solid #4ba83b; }
+
+  .entries{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  @media (max-width:760px){ .entries{ grid-template-columns:1fr; } }
+
+  .entry{ display:flex; flex-direction:column; background:#fff; border:1px solid #e0e4e6; border-radius:4px;
+          padding:20px; text-decoration:none; color:inherit; transition:border-color .15s, box-shadow .15s, transform .15s; }
+  .entry.ready:hover{ border-color:#4ba83b; box-shadow:0 4px 14px rgba(0,0,0,.08); transform:translateY(-2px); }
+  .entry .name{ font-size:16px; font-weight:700; color:#1a1a1a; margin-bottom:4px; }
+  .entry.ready .name{ color:#4ba83b; }
+  .entry .desc{ font-size:13px; color:#595757; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>前台 UI 優化・demo</h1>
+<p class="sub">2026-12</p>
+<div class="side">
+<h2>結帳</h2>
+<div class="entries">
+<a class="entry ready" href="confirm-free-shipping(ConfirmOrder).html"><span class="name">確認訂單｜幫我湊免運按鈕</span><span class="desc">按鈕進到畫面放大一次，之後定時有光澤掃過</span></a>
+<a class="entry ready" href="fill-order-agreement(FillOrderInfo).html"><span class="name">填寫訂購資料｜沒勾同意書</span><span class="desc">按確認結帳，捲到沒勾的同意書，紅框晃一下</span></a>
+</div>
+</div>
+<div class="side">
+<h2>行銷彈窗</h2>
+<div class="entries">
+<a class="entry ready" href="popup(LayoutOpt).html"><span class="name">一般頁｜行銷彈窗</span><span class="desc">切現況與新版，1 到 4 顆按鈕</span></a>
+<a class="entry ready" href="popup-baby(BabyFoodLayoutOpt).html"><span class="name">粥寶寶頁｜行銷彈窗</span><span class="desc">同一套修正套在粥寶寶版型</span></a>
+<a class="entry ready" href="popup-widths(LayoutOpt).html"><span class="name">行銷彈窗｜各種寬度對照</span><span class="desc">手機、平板、電腦共 9 種尺寸，現況與新版並排</span></a>
+</div>
+</div>
+<div class="side">
+<h2>頁首</h2>
+<div class="entries">
+<a class="entry ready" href="member-links(_PartialLayoutHeader).html"><span class="name">電腦版頁首｜右上角會員連結</span><span class="desc">名字連會員中心，「我的訂單」連訂單</span></a>
+<a class="entry ready" href="member-links-widths(_PartialLayoutHeader).html"><span class="name">電腦版頁首｜各種寬度對照</span><span class="desc">寬 769 到 1920 共 8 種，看視窗拉窄後會不會跑版</span></a>
+</div>
+</div>
+<div class="side">
+<h2>搜尋</h2>
+<div class="entries">
+<a class="entry ready" href="search(_PartialSearchContent).html"><span class="name">頁首｜搜尋</span><span class="desc">點開、打字、找不到三種狀態，切現況與調整後</span></a>
+<a class="entry ready" href="search-widths(_PartialSearchContent).html"><span class="name">搜尋｜各種寬度對照</span><span class="desc">手機、平板、電腦共 4 種尺寸，現況與新版並排</span></a>
+</div>
+</div>
+</div>
+</body>
+</html>

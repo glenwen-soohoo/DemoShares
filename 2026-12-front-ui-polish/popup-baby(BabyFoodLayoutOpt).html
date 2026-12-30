@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 行銷彈窗：各種螢幕都置中（粥寶寶頁）
+  改的是既有介面：粥寶寶版型的行銷彈窗（前台）  route /BabyFood 與所有套 BabyFoodLayoutOpt 的頁面
+  這次要動的檔（改既有 4 支 ／ 新建 1 項）：
+    [新建]   fruit_web HuashanCRM/Content/SCSS/Shared/_popupNotification.scss   內容就是 assets/popup-fix.css，兩份樣式檔共用　⚠ 檔名待工程定案
+    [改既有] fruit_web HuashanCRM/Content/SCSS/Home/LayoutOpt.scss   引用上面那份
+    [改既有] fruit_web HuashanCRM/Content/SCSS/Shared/BabyFoodLayoutOpt.scss   引用上面那份
+    [改既有] fruit_web HuashanCRM/Scripts/layoutbase.js   initialPopWindow() 拿掉 clientWidth < 960 時的位移（margin 22%、top -58px）
+    [改既有] fruit_web HuashanCRM/Dist/Scripts/adminIndex-min.js   同名函式一起改（官網實際載入的是這支，沒有建置流程）
+    [只參考] HuashanCRM/Views/Shared/LayoutOpt.cshtml、BabyFoodLayoutOpt.cshtml、LayoutOptCopyNoTitleForBaby.cshtml   彈窗結構不用改，只有樣式檔版本號要加
+  後台設定、活動圖都不用重傳；電腦圖與手機圖的切換點維持 992px
+-->
+<meta charset="UTF-8">
+<title>行銷彈窗｜粥寶寶頁 demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+<!-- 既有樣式：BabyFoodLayoutOpt.cshtml -->
+<link href="https://greenbox.tw/Content/styleNew.css" rel="stylesheet">
+<link href="https://greenbox.tw/Content/slidebars.css" rel="stylesheet">
+<link href="https://greenbox.tw/Content/example-styles.css" rel="stylesheet">
+<link href="https://greenbox.tw/Content/ihover.css" rel="stylesheet">
+<link href="https://greenbox.tw/Content/tooltip.css" rel="stylesheet">
+<link href="https://greenbox.tw/Content/jQuery/confirm.css" rel="stylesheet">
+<link href="https://greenbox.tw/Content/bootstrap.min.css" rel="stylesheet">
+<link href="https://greenbox.tw/Content/iconcss/normalize.css" rel="stylesheet">
+<link href="https://greenbox.tw/Content/iconcss/component.css" rel="stylesheet">
+<link href="https://greenbox.tw/Scripts/animations/css/animations.min.css" rel="stylesheet">
+<link href="https://greenbox.tw/Content/LayoutCustomSetting.css" rel="stylesheet">
+<link rel="stylesheet" href="https://greenbox.tw/Content/plugin/slick/slick.css?v=1.0.2">
+<link rel="stylesheet" href="https://greenbox.tw/Content/plugin//slick/slick-theme.css?v=1.0.2">
+<link href="https://greenbox.tw/Dist/Css/Shared/BabyFoodLayoutOpt-min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://greenbox.tw/Dist/Css/BabyFood/BabyFoodLayout-min.css?v=4.1">
+<link href="https://greenbox.tw/Dist/Css/BabyFood/BabyFoodFooter-min.css?v=0.2" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.5.2/animate.min.css">
+<link href="https://greenbox.tw/Dist/Css/BabyFood/IndexNewest-min.css?v=0.3" rel="stylesheet">
+<link href="https://greenbox.tw/Content/swiper.min.css" rel="stylesheet">
+<!-- 新增：本次需求 -->
+<link href="assets/popup-fix.css" rel="stylesheet" id="popup-fix">
+<style>body .devpanel{z-index:10200}</style>
+<style>
+/* demo：正式站輪播、手機圖由 Vue 切換，這裡用寬度切 */
+.activityBanner-area .swiper-wrapper{transform:none!important}
+.activityBanner-area .swiper-slide{width:100%!important}
+@media (max-width:767px){.activityBanner-area .swiper-slide img:first-child,.banner-area>img:first-child{display:none!important}.activityBanner-area .swiper-slide img:last-child,.banner-area>img:nth-child(2){display:block!important}}
+</style>
+<link href="assets/demo-panel.css" rel="stylesheet">
+</head>
+<body>
+<!-- 既有區塊：粥寶寶首頁（BabyFoodLayoutOpt.cshtml、BabyFood/Index），當背景 -->
+<div class="web-menu row">
+        <div class="webshow container">
+            <div class="col-xs-3 logo">
+                <a href="https://greenbox.tw/BabyFood">
+                    <img src="https://fruitbox.blob.core.windows.net/pagematerials/babyfood/layout/logo1@2x.png"  >
+                </a>
+            </div>
+            <div class="col-xs-9" style=" display: flex; align-items: flex-end;padding:0">
+                <div class="col-xs-12 main-layout" style="padding: 0">
+                    <ul class="babyfood-layout-opt-menu">
+                 <li class="layout-li-basic babyfood-layout-opt-menu-item">
+                   <a href="https://greenbox.tw/BabyFood/BrandStory" class="" style="null">認識粥寶寶</a>
+                      <ul class="toggle-menu">
+                            <li style="border-bottom:none !important null">
+                              <a href="https://greenbox.tw/BabyFood/BrandStory" class="">品牌故事</a>
+                            </li>
+                            <li style="border-bottom:none !important null">
+                              <a href="https://greenbox.tw/Home/DailyReport" class="">純淨好食材</a>
+                            </li>
+                            <li style="border-bottom:none !important null">
+                              <a href="https://greenbox.tw/BabyFood/SafeAndTest" class="">安全與檢驗</a>
+                            </li>
+                            <li style="border-bottom:none !important null">
+                              <a href="https://greenbox.tw/BabyFood/BlogDetail/7738/" class="">好評推薦</a>
+                            </li>
+                      </ul>
+                 </li>
+                 <li class="layout-li-basic babyfood-layout-opt-menu-item">
+                   <a href="https://greenbox.tw/Products/Kitchenette" class="" style="null">買好粥</a>
+                 </li>
+                 <li class="layout-li-basic babyfood-layout-opt-menu-item">
+                   <a href="https://greenbox.tw/BabyFood/Blog" class="" style="null">副食品知識</a>
+                      <ul class="toggle-menu">
+                            <li style="border-bottom:none !important null">
+                              <a href="https://greenbox.tw/BabyFood/Blog" class="">最新消息</a>
+                            </li>
+                            <li style="border-bottom:none !important null">
+                              <a href="https://greenbox.tw/BabyFood/BlogDetail/8083" class="">加熱方式</a>
+                            </li>
+                            <li style="border-bottom:none !important null">
+                              <a href="https://greenbox.tw/BabyFood/QandA" class="">常見問題</a>
+                            </li>
+                            <li style="border-bottom:none !important null">
+                              <a href="https://greenbox.tw/BabyFood/Delivery" class="">配送及退貨</a>
+                            </li>
+                      </ul>
+                 </li>
+                 <li class="layout-li-basic babyfood-layout-opt-menu-item">
+                   <a href="https://greenbox.tw/BabyFood/ContactUs" class="" style="null">實體通路</a>
+                      <ul class="toggle-menu">
+                            <li style="border-bottom:none !important null">
+                              <a href="https://greenbox.tw/BabyFood/BlogDetail/7764/shop-baobaoporridge" class="">實體銷售據點</a>
+                            </li>
+                            <li style="border-bottom:none !important null">
+                              <a href="https://greenbox.tw/campaign/babyfood-b2b/" class="">通路合作申請</a>
+                            </li>
+                      </ul>
+                 </li>
+                 <li class="layout-li-basic babyfood-layout-opt-menu-item">
+                   <a href="https://greenbox.tw/BabyFood/BlogDetail/6416" class="" style="null">新客活動</a>
+                      <ul class="toggle-menu">
+                            <li style="border-bottom:none !important null">
+                              <a href="https://greenbox.tw/BabyFood/BlogDetail/6416" class="">新客優惠</a>
+                            </li>
+                      </ul>
+                 </li>
+                        <li class="layout-li-basic">
+                                <a class="next member-wrap-link" href="https://greenbox.tw/Login/Index">登入</a>
+                                <span>/</span>
+                                <a class="next member-wrap-link" href="https://greenbox.tw/Login/Register_2">註冊</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-xs-12 mobile-header" style="z-index:5">
+            <div>
+                <a href="https://greenbox.tw/BabyFood" class="homeArea">
+                    <img style="" src="https://fruitbox.blob.core.windows.net/pagematerials/babyfood/HomePage/material/small_baby_icon.svg">
+                    <span>首頁</span>
+                </a>
+            </div>
+            <div id="user-info" style="color:white;display:flex">
+                    <a class="next member-wrap-link" href="https://greenbox.tw/Login/Index">
+                        <p style="white-space:nowrap;color:white">
+                            登入
+                        </p>
+                    </a>
+                    <span>/</span>
+                    <a class="next member-wrap-link" href="https://greenbox.tw/Login/Register_2">
+                        <p style="white-space:nowrap;color:white">
+                            註冊
+                        </p>
+                    </a>
+            </div>
+        </div>
+    </div>
+    <div class="mob-menu col-xs-12" style="z-index:1;">
+        <ul>
+                <li id="mob_BrandStory_menu" class="row ">
+                        <div class="ulClick">
+                            <a href="javascript:void(0)" style="width:240px;display: flex;align-items: center;">
+                                認識粥寶寶
+                                <i style="margin-left:30px" class="fas fa-angle-right arrowcss"></i>
+                            </a>
+                        </div>
+                        <ul class="arrow toggle-menu">
+                                <li class="">
+                                    <a href="https://greenbox.tw/BabyFood/BrandStory">品牌故事</a>
+                                </li>
+                                <li class="">
+                                    <a href="https://greenbox.tw/BabyFood/FoodMaterial">純淨好食材</a>
+                                </li>
+                                <li class="">
+                                    <a href="https://greenbox.tw/BabyFood/SafeAndTest">安全與檢驗</a>
+                                </li>
+                        </ul>
+                </li>
+                <li id="mob_Kitchenette_menu" class="row ">
+<a href="https://greenbox.tw/Products/Kitchenette">買好粥</a>                </li>
+                <li id="mob_Blog_menu" class="row ">
+                        <div class="ulClick">
+                            <a href="javascript:void(0)" style="width:240px;display: flex;align-items: center;">
+                                副食品知識
+                                <i style="margin-left:30px" class="fas fa-angle-right arrowcss"></i>
+                            </a>
+                        </div>
+                        <ul class="arrow toggle-menu">
+                                <li class="">
+                                    <a href="https://greenbox.tw/BabyFood/Blog">最新消息</a>
+                                </li>
+                                <li class="">
+                                    <a href="https://greenbox.tw/BabyFood/HeatMethod">加熱方式</a>
+                                </li>
+                                <li class="">
+                                    <a href="https://greenbox.tw/BabyFood/QandA">常見問題</a>
+                                </li>
+                                <li class="">
+                                    <a href="https://greenbox.tw/BabyFood/Delivery">配送及退貨</a>
+                                </li>
+                        </ul>
+                </li>
+                <li id="mob_ContactUs_menu" class="row ">
+                        <div class="ulClick">
+                            <a href="javascript:void(0)" style="width:240px;display: flex;align-items: center;">
+                                實體通路
+                                <i style="margin-left:30px" class="fas fa-angle-right arrowcss"></i>
+                            </a>
+                        </div>
+                        <ul class="arrow toggle-menu">
+                                <li class="">
+                                    <a href="https://greenbox.tw/BabyFood/BlogDetail/7764/shop-baobaoporridge">實體銷售據點</a>
+                                </li>
+                                <li class="">
+                                    <a href="https://greenbox.tw/campaign/babyfood-b2b/">通路合作申請</a>
+                                </li>
+                        </ul>
+                </li>
+                <li id="mob_/BlogDetail/6416_menu" class="row ">
+                        <div class="ulClick">
+                            <a href="javascript:void(0)" style="width:240px;display: flex;align-items: center;">
+                                新客活動
+                                <i style="margin-left:30px" class="fas fa-angle-right arrowcss"></i>
+                            </a>
+                        </div>
+                        <ul class="arrow toggle-menu">
+                                <li class="">
+                                    <a href="https://greenbox.tw/BabyFood/BlogDetail/6416">新客優惠</a>
+                                </li>
+                                <li class="">
+                                    <a href="https://greenbox.tw/Products/ItemDetail/63070">新客試吃</a>
+                                </li>
+                        </ul>
+                </li>
+        </ul>
+    </div>
+    <div class="body-m-t">
+        <div class="RenderBody">
+            <link href="https://greenbox.tw/Dist/Css/BabyFood/IndexNewest-min.css?v=0.3" rel="stylesheet">
+<link href="https://greenbox.tw/Content/swiper.min.css" rel="stylesheet">
+<div id="app"><div class="banner-area container"><img src="https://fruitbox.blob.core.windows.net/pagematerials/babyfood/HomePage/20260807170448.png"> <img src="https://fruitbox.blob.core.windows.net/pagematerials/babyfood/HomePage/20260420175742.png" style="display: none;"> <div><span style="color: rgb(146, 94, 40);">究好豬聯名系列</span> <a href="https://greenbox.tw/Products/Kitchenette" style="color: rgb(237, 116, 84); background-color: white; border: 1px solid rgb(237, 116, 84);">購買金玉究好豬肉</a></div></div> <div class="wave-bg"><img src="https://fruitbox.blob.core.windows.net/pagematerials/babyfood/HomePage/material/bg/img01.svg"></div> <div class="content-area-1"><div class="container"><div class="activityBanner-area"><div class="swiper-container activityBanners swiper-container-initialized swiper-container-horizontal"><div class="swiper-wrapper" style="transform: translate3d(-1040px, 0px, 0px); transition-duration: 1500ms;"><div class="swiper-slide swiper-slide-prev" style="width: 1040px;"><a href="https://greenbox.tw/campaign/anniversary-2026/"><img src="https://fruitbox.blob.core.windows.net/banner/Image/Desktop/20261228150318.webp"> <img src="https://fruitbox.blob.core.windows.net/banner/Image/Mobile/20261228150320.webp" style="display: none;"></a></div><div class="swiper-slide swiper-slide-active" style="width: 1040px;"><a href="https://greenbox.tw/Products/ItemDetail/79758"><img src="https://fruitbox.blob.core.windows.net/banner/Image/Desktop/20261222104842.webp"> <img src="https://fruitbox.blob.core.windows.net/banner/Image/Mobile/20261222104844.webp" style="display: none;"></a></div><div class="swiper-slide swiper-slide-next" style="width: 1040px;"><a><img src="https://fruitbox.blob.core.windows.net/banner/Image/Desktop/20261006140404.webp"> <img src="https://fruitbox.blob.core.windows.net/banner/Image/Mobile/20261006140405.webp" style="display: none;"></a></div></div><span class="swiper-notification" aria-live="assertive" aria-atomic="true"></span></div> <div class="swiper-button-prev activity-prev" tabindex="0" role="button" aria-label="Previous slide" aria-disabled="false"></div> <div class="swiper-button-next activity-next" tabindex="0" role="button" aria-label="Next slide" aria-disabled="false"></div></div> </div></div></div>
+            <div class="container"><div class="co-omit">粥寶寶首頁其他區塊與頁尾（略）…</div></div>
+        </div>
+    </div>
+<div class="col-xs-12 p-0 bottom-tab" style="position:fixed;bottom:0;z-index:999">
+        <div class="icon">
+            <a href="https://greenbox.tw/BabyFood/BrandStory">
+                <img src="https://fruitbox.blob.core.windows.net/pagematerials/babyfood/HomePage/material/bottomIcon/bottom_tab_1.svg">
+                <span>
+                    認識粥寶寶
+                </span>
+            </a>
+        </div>
+        <div class="icon">
+            <a href="https://greenbox.tw/Products/Kitchenette">
+                <img src="https://fruitbox.blob.core.windows.net/pagematerials/babyfood/HomePage/material/bottomIcon/bottom_tab_2.svg">
+                <span>
+                    買好粥
+                </span>
+            </a>
+        </div>
+        <div class="icon">
+            <a href="https://greenbox.tw/BabyFood/Blog">
+                <img src="https://fruitbox.blob.core.windows.net/pagematerials/babyfood/HomePage/material/bottomIcon/bottom_tab_3.svg">
+                <span>
+                    副食品知識
+                </span>
+            </a>
+        </div>
+        <div class="icon">
+            <a href="https://greenbox.tw/BabyFood/QandA">
+                <img src="https://fruitbox.blob.core.windows.net/pagematerials/babyfood/HomePage/material/bottomIcon/bottom_tab_QnA.svg">
+                <span>
+                    常見問題
+                </span>
+            </a>
+        </div>
+        <div class="icon">
+            <a href="https://greenbox.tw/BabyFood/BlogDetail/6416">
+                <img src="https://fruitbox.blob.core.windows.net/pagematerials/babyfood/HomePage/material/bottomIcon/bottom_tab_5.svg">
+                <span style="color: rgba(238, 141, 141, 1) ">
+                    新客優惠
+                </span>
+            </a>
+        </div>
+    </div>
+    
+<!-- 既有區塊：行銷彈窗（BabyFoodLayoutOpt.cshtml #layout-notification-modal） -->
+<section id="layout-notification-modal" class="modal fade modal-style layout-modal">
+        <div class="modal-dialog" role="document" style="color:black">
+            <div id="notice-modal-1" class="modal-content ModalBody">
+                <div class="modal-header" style="text-align:center;border-bottom:0px solid; height:0px; ">
+                </div>
+                <div class="modal-body" style="text-align:center;display: inline-block;">
+                    <a class="visible-md visible-lg">
+                        <img id="pop-web-img" style="border-radius:5px" src="data:," />
+                    </a>
+                    <a class="visible-xs visible-sm">
+                        <img id="pop-mob-img" style="border-radius:5px" src="data:," />
+                    </a>
+                    <div class="notification-content" style="color: #7a1a39;font-size:1.3em;padding: 2% 0% 0% 0%;">
+                        <div class="visible-md visible-lg">
+                            <a class="pop-btn pop-save-cookie" href="javascript: void(0)">今日不再顯示</a>
+                            <a class="pop-btn" href="javascript: void(0)">關閉</a>
+                            <a class="pop-btn pop-btn-cus" href="https://greenbox.tw/Activity/ShoppingFestival" >點擊進入</a>
+                        </div>
+                        <div class="visible-xs visible-sm">
+                            <div class="col-xs-12 p-0">
+                                <a class="pop-btn-mob col-xs-12 pop-btn-cus" href="https://greenbox.tw/Activity/Anniversary" style="display:inline-block;" >點擊進入</a>
+                            </div>
+                            <div class="col-xs-8 p-0">
+                                <a class="pop-btn-mob pop-save-cookie" style="width: 96%;margin: 2% 4% 1% 0%; display:inline-block;" href="javascript: void(0)">今日不再顯示</a>
+                            </div>
+                            <div class="col-xs-4 p-0">
+                                <a class="pop-btn-mob" style="margin: 5% 4% 1% 0%; padding: 1.5% 1%; width: 98%; display:inline-block;" href="javascript: void(0)">關閉</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+<script>window.POP_BABY=true;window.DEMO_KEEP_HEADER=true;</script>
+<script src="assets/demo-common.js"></script>
+<script src="assets/popup-demo.js"></script>
+</body>
+</html>

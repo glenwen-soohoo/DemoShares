@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 右上角會員區：各種寬度對照
+  改的是既有介面：官網頁首右上角會員區（前台、電腦版）  route 所有套 LayoutOpt 的頁面
+  這次要動的檔（改既有 2 支 ／ 新建 0 項）：
+    [改既有] fruit_web HuashanCRM/Views/Shared/_PartialLayoutHeader.cshtml   同 member-links(_PartialLayoutHeader).html
+    [改既有] fruit_web HuashanCRM/Content/SCSS/Home/LayoutOpt.scss   同 member-links(_PartialLayoutHeader).html
+  這一頁只是把 member-links(_PartialLayoutHeader).html 用不同寬度排在一起看
+-->
+<meta charset="UTF-8">
+<title>右上角會員區｜各種寬度對照 demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="assets/demo-panel.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:32px 24px 360px;background:#fafbfb;color:#1a1a1a;font-family:'Noto Sans TC',sans-serif}
+h1{font-size:24px;line-height:32px;margin:0 0 24px}
+.wrap{display:flex;flex-wrap:wrap;gap:32px 40px;align-items:flex-start}
+h2{font-size:16px;line-height:24px;margin:0 0 8px}
+.pair{display:flex;flex-direction:column;gap:8px}
+figure{margin:0}
+figcaption{font-size:13px;line-height:20px;color:#595757;margin-bottom:4px}
+.box{overflow:hidden;border:1px solid #e0e4e6;border-radius:4px;background:#fff}
+iframe{border:0;display:block;transform-origin:0 0}
+@media (max-width:767px){body{padding:24px 16px 120px}.pair{overflow-x:auto}.wrap>section{max-width:100%}}
+</style>
+</head>
+<body>
+<h1>右上角會員區｜各種寬度對照</h1>
+<div class="wrap" id="wrap"></div>
+<script>window.DEMO_KEEP_HEADER=true;</script>
+<script src="assets/demo-common.js"></script>
+<script>
+(function(){
+  var SIZES=[769,842,960,1024,1097,1280,1440,1920], state={open:'1920',hd:'top',name:'short'};
+  function render(){
+    var room=document.documentElement.clientWidth-50;
+    document.getElementById('wrap').innerHTML=SIZES.map(function(w){
+      var k=Math.min(1,room/w);
+      return '<section><h2>寬 '+w+'</h2><div class="pair">'+[['now','現況'],['new','新版']].map(function(v){
+        return '<figure><figcaption>'+v[1]+'</figcaption><div class="box" style="width:'+Math.round(w*k+2)+'px;height:'+Math.round(96*k+2)+'px"><iframe title="'+w+' '+v[1]+'" width="'+w+'" height="96" style="transform:scale('+k+')" src="member-links(_PartialLayoutHeader).html?embed=1&v='+v[0]+'&hd='+state.hd+'&name='+state.name+(state.open==='1920'?'&from=1920':'')+'"></iframe></div></figure>';
+      }).join('')+'</div></section>';
+    }).join('');
+  }
+  demoPanel([
+    {key:'open',label:'視窗',options:[['1920','從 1920 拉到這個寬度'],['0','直接用這個寬度開']]},
+    {key:'hd',label:'登入',options:[['top','已登入'],['out','沒登入']]},
+    {key:'name',label:'名字',options:[['short','一般'],['long','很長']]}
+  ],state,render);
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<!--
+  DemoShares 交接對照 | 填寫訂購資料頁：沒勾訂閱制同意書的提醒
+  改的是既有介面：填寫訂購資料（前台）  route /Orders/FillOrderInfo
+  這次要動的檔（改既有 2 支 ／ 新建 0 項）：
+    [改既有] fruit_web HuashanCRM/Views/Orders/FillOrderInfo.cshtml   同意書勾選那一層加 id="AgreeContractArea"、改 #AgreeWarning 文字、加紅框樣式
+    [改既有] fruit_web HuashanCRM/Scripts/Web/Orders/ConfirmOrder.js   placeOrder() 開頭的同意書檢查移進 validateBeforeCheckout()，沒勾時跟其他必填一起標、一起捲動；捲到定位後紅框晃一次；勾選後清掉提示
+    [只參考] fruit_web ConfirmOrder.js setFieldError()、scrollToFirstError()   紅框、晃動、捲到最上面那個錯誤，都沿用現有做法
+    [只參考] Dist/Css/Order/FillOrderInfo-min.css、order-payment-min.css   樣式沿用，不用改
+  同意書內容來源：Mongo CommonConfiguration（OrderConfiguration）SubscriptionProduct.GeneralContract
+-->
+<meta charset="UTF-8">
+<title>填寫訂購資料｜沒勾同意書的提醒 demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+<!-- 既有樣式：前台共用版型（LayoutOpt.cshtml） -->
+<link href="https://greenbox.tw/Dist/Css/layout-min.css?v=3.3.4.4" rel="stylesheet">
+<link href="https://greenbox.tw/Dist/Css/Shared/layoutOpt-min.css?v=12" rel="stylesheet">
+<link href="https://greenbox.tw/css/gb-login.css?v=1" rel="stylesheet">
+<link href="https://greenbox.tw/Dist/Css/Activity/Carnaval-min.css?v=3.0" rel="stylesheet">
+<link href="https://greenbox.tw/Content/jQuery/jquery-ui.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.7.2/animate.min.css" rel="stylesheet">
+<link href="assets/layout-runtime.css" rel="stylesheet">
+<!-- 既有樣式：_PartialLayoutHeader.cshtml 內的 style -->
+<style>
+    .coupon-dot { display: none; position: absolute; top: 2px; right: -2px; width: 9px; height: 9px; border-radius: 50%; background: #e24b4a; border: 1.5px solid #fff; }
+    .coupon-bubble { position: fixed; z-index: 10001; background: #e24b4a; color: #fff; font-size: 13px; line-height: 1.4; padding: 7px 10px; border-radius: 8px; white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,.18); display: flex; align-items: center; gap: 8px; transition: opacity .4s; }
+    .coupon-bubble::after { content: ''; position: absolute; top: 50%; right: -6px; transform: translateY(-50%); border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 6px solid #e24b4a; }
+    .coupon-bubble-text { cursor: pointer; }
+    .coupon-bubble-x { cursor: pointer; opacity: .85; font-size: 15px; }
+    .m-gb-coupon-btn { display: none; }
+    @media (max-width: 768px) { .m-gb-coupon-btn { display: block !important; float: right !important; margin-right: 10px; } }
+    @media (min-width: 768px) {
+        .transitionFromFbToMobileMbHint {
+            display: none;
+        }
+    }
+
+    /* 主選單 / 購物車按鈕點擊後焦點殘留的 :focus outline 抑制（這幾個是 platform CDN React 元件，
+       outline 形狀會被內部 absolute dropdown 撐大、視覺礙眼，所以滑鼠 click 整個關掉）。
+       購物車按鈕在 _PartialLayoutHeader.cshtml 內依版型有三個 id：
+         #cartbtn（手機 m-gb-cart-btn）、#web-cart-btn（桌機）、#groupCartBtn（團購首頁）
+       #shopping-cart 是 cart/index.js React mount 點，用 descendant 一併覆蓋裡面 a/button。
+       詳見 D:\Obsidian\GreenBox\02_一般需求\202605_彈窗壓縮優化與首頁選單active殘留\首頁選單active殘留排查.md */
+    #navbar a:focus:not(:focus-visible),
+    #shopping-cart :focus:not(:focus-visible),
+    #cartbtn:focus:not(:focus-visible),
+    #web-cart-btn:focus:not(:focus-visible),
+    #groupCartBtn:focus:not(:focus-visible) {
+        outline: none;
+    }
+
+    /* 關閉瀏覽器在連結 / 按鈕 / 表單元素上的預設 focus 外框（含偶發黑框；常見於滑鼠點擊後被
+       :focus-visible 判定為「需顯示焦點」而冒出的黑色 outline，例如商品圖片連結 .example-image-link、
+       購買 <button>、slick 切換箭頭）。站上雖有 :focus{outline:0} reset，但部分元件因載入順序 / 外掛
+       腳本未被擋住，這條放在全站皆載入的 header <style>、特異性 (0,1,1) 高於 reset，可確實覆蓋。
+       下面會員中心兩處規則特異性更高 ((0,2,0)/(0,2,1))，仍保留品牌綠外框，不受這條影響。 */
+    a:focus,
+    button:focus,
+    input:focus,
+    select:focus,
+    textarea:focus,
+    [tabindex]:focus,
+    .example-image-link:focus {
+        outline: none;
+    }
+
+    /* focus outline 只保留在「會員中心入口」與「會員中心左側選單」兩處，使用品牌綠 #98cd90，
+       滑鼠 click + 鍵盤 Tab 都顯示，作為「點到了」的反饋。
+       其餘全站連結（商品卡、看更多等）的 focus outline 維持 styleNew.css reset 的關閉狀態
+       （:focus{outline:0} / a{outline:none}），避免滑鼠點擊後殘留綠框。
+       本組 selector 特異性（.member-wrap-link:focus = 0,2,0；.left_menu a:focus = 0,2,1）皆高於 reset，故能正確覆蓋。
+       border-radius 讓 outline 圓角；Chrome 94+ / Firefox 88+ / Safari 16.4+ 會跟著 outline 一起渲染圓角。 */
+    .member-wrap-link:focus,
+    .left_menu a:focus {
+        outline: 2px solid #98cd90;
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
+    /* 2026-10 購物車結帳流程優化：右下浮動鈕直向堆疊，由上到下＝回頂端 → 小幫手（產線頁面的列表頁小幫手入口，見 _ListAssistantEntry.cshtml，有小幫手時把回頂端再往上挪一格）→ 購物車。
+       桌機購物車／小幫手 52px 靠右 50、回頂端 40px 靠右 56；手機維持原本貼邊 5 / 11。圓心都對齊同一條線。
+       回頂端原本的位置樣式在 Dist/Css（不進版控），所以在這裡覆寫。 */
+    /* 桌機：購物車底 34（52 高 → 上緣 86），回頂端留 12px 間距 → 底 98 */
+    @media (min-width: 768px) {
+        #All-Page-BackTop { bottom: 98px !important; right: 56px !important; }
+    }
+    /* 手機：維持原本貼邊（購物車／小幫手 right 5），回頂端 right 11 讓圓心對齊、底 92 */
+    @media (max-width: 767px) {
+        #All-Page-BackTop { bottom: 92px !important; right: 11px !important; }
+    }
+</style>
+<style>
+    /* 要蓋過：首頁／列表頁商品彈窗（antd 10000）、商品頁手機底部購買列（10500）與規格選單（12500） */
+    #modal_login { z-index: 13000; }
+    /* 這版 Bootstrap（3.3.0~3.3.4）的遮罩放在 .modal 裡、absolute＋開啟當下算好的高度，
+       內容變長（例如進到註冊步驟）或捲動時下半部就露出來 → 固定蓋滿視窗。遮罩在 .modal 裡，層級跟著 #modal_login 走 */
+    .modal-backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; height: auto !important; }
+    #modal_login .modal-dialog { width: auto; max-width: 400px; margin: 12px auto; padding: 0 12px; }
+    #modal_login .modal-content.gb-login { position: relative; border: none; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.18); overflow: hidden; }
+    #modal_login.is-step-register .gbl-banner { display: none; }
+    @media (min-width: 768px) {
+        #modal_login .modal-dialog { margin-top: 90px; }
+    }
+</style>
+<link href="https://greenbox.tw/Scripts/plugin/bootstrap/css/bootstrap.css" rel="stylesheet">
+<link href="https://greenbox.tw/Content/Web/CreateReceiver.css" rel="stylesheet">
+<link href="https://greenbox.tw/Content/Web/Receiver.css" rel="stylesheet">
+<!-- 既有樣式：FillOrderInfo.cshtml -->
+<style>
+    .fast-ship-tag, .fast-ship-btn-tag, .fast-ship-cart-tag, .fast-ship-order-tag {
+        display: inline-block; padding: 0 7px 0 5px; border-radius: 10px; color: #fff; font-weight: 600; white-space: nowrap; vertical-align: middle;
+        background: linear-gradient(180deg, #FFA61B 0%, #FF7600 100%);
+    }
+    .fast-ship-tag::before, .fast-ship-btn-tag::before, .fast-ship-cart-tag::before, .fast-ship-order-tag::before {
+        content: ""; display: inline-block; width: 17px; height: 12px; margin-right: 3px; vertical-align: -1px;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cpath d='M1 5.5h4M0 8.5h3M1 11.5h4' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3Crect x='6' y='2' width='10' height='9' rx='1.5' fill='%23FFD011'/%3E%3Cpath d='M16 5h3.3l2.7 3.2V11h-6V5z' fill='%23FFD011'/%3E%3Cpath d='M17.4 6.3h1.6l1.5 1.8h-3.1z' fill='%23fff'/%3E%3Ccircle cx='9.5' cy='12.2' r='2' fill='%23333'/%3E%3Ccircle cx='9.5' cy='12.2' r='.7' fill='%23fff'/%3E%3Ccircle cx='18' cy='12.2' r='2' fill='%23333'/%3E%3Ccircle cx='18' cy='12.2' r='.7' fill='%23fff'/%3E%3C/svg%3E") no-repeat center / contain;
+    }
+    .fast-ship-tag { margin-left: 8px; font-size: 13px; line-height: 22px; }
+    .fast-ship-btn-tag { margin-left: 4px; font-size: 12px; line-height: 18px; }
+    .fast-ship-cart-tag { margin-left: 4px; font-size: 12px; line-height: 20px; }
+    .fast-ship-order-tag { font-size: 12px; line-height: 20px; }
+    /* 說明框：淡橘底、橘框、深橘字；日期粗體用深一點的橘色讓字看得清楚 */
+    .fast-ship-box, .fast-ship-cart-notice, .fast-ship-cart-box {
+        border-radius: 6px; background: #FFF6EC; border: 1px solid #FFC78A; color: #8A3D00; line-height: 1.6;
+    }
+    .fast-ship-box b, .fast-ship-cart-notice b, .fast-ship-cart-box b { color: #D95F00; }
+    .fast-ship-box { margin: 6px 0 4px; padding: 10px 12px; font-size: 16px; }
+    .fast-ship-cart-notice { margin: 4px 0 8px; padding: 8px 10px; font-size: 12px; line-height: 1.5; }
+    .fast-ship-cart-box { margin: 6px 0; padding: 10px 12px; font-size: 14px; }
+    .fast-ship-cart-legend { color: #666; font-size: 13px; }
+    /* 結帳頁三句快速出貨提醒（收件人、付款方式、到貨日）：跟欄位標題一樣大、淡橘提示框，付款前一定看得到（UAT 新-03） */
+    .fast-ship-checkout-notice { display: block; padding: 8px 12px; border-radius: 6px; background: #FFF6EC; border: 1px solid #FFC78A; color: #8A3D00; font-size: 15px; line-height: 1.6; }
+    .fast-ship-checkout-notice b { color: #D95F00; }
+    .fast-ship-cart-date { color: #D95F00; font-weight: bold; }
+    .fast-ship-order { margin-top: 4px; line-height: 1.6; }
+    .fast-ship-order-date { display: block; color: #D95F00; font-weight: bold; font-size: 13px; white-space: nowrap; }
+</style>
+<style>
+    /*----------用来移除叉叉按钮----------*/
+    input[type="date"]::-webkit-clear-button {
+        display: none;
+    }
+    /*----------用来移除上下箭頭----------*/
+    input[type="date"]::-webkit-inner-spin-button {
+        display: none;
+    }
+    .spinner svg {
+        animation: spin 1s linear infinite; /* 應用旋轉動畫 */
+    }
+    @keyframes spin {
+        100% {
+            transform: rotate(360deg); /* 360 度旋轉 */
+        }
+    }
+</style>
+<!-- Add fancyBox main JS and CSS files -->
+<link rel="stylesheet" type="text/css" href="https://greenbox.tw/Scripts/fancybox/jquery.fancybox.css?v=2.1.5" media="screen">
+<link href="https://greenbox.tw/Content/animate.css" media="all" rel="stylesheet" type="text/css">
+<link href="https://greenbox.tw/Dist/Css/Order/order-payment-min.css?v=6" rel="stylesheet">
+<link href="https://greenbox.tw/Dist/Css/Order/FillOrderInfo-min.css?v=4" rel="stylesheet">
+
+<style>
+    html {
+        font-size: 10px;
+    }
+    .buyer-mobile-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; }
+    .buyer-mobile-row .form-control { min-width: 0; max-width: 100%; }
+    .buyer-mobile-row [data-valmsg-for] { order: 1; flex-basis: 100%; }
+    .buyer-mobile-row [data-valmsg-for]:empty { display: none; }
+</style>
+<style>
+    .field-error { border: 1px solid #d9534f !important; background: #fff6f6; }
+    .field-error-msg { color: #d9534f; font-size: 13px; margin-top: 4px; display: block; }
+    @keyframes fieldShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    .field-error.shake, .field-error-msg.shake { animation: fieldShake .4s; }
+    .btn.btn-disabled, .btn-disabled { background: #bdbdbd !important; color: #efefef !important; cursor: not-allowed !important; }
+    #modal-shippingtime .select-area { border: 1px solid #dbdbdb; border-radius: 6px; padding: 14px; margin: 8px 0; cursor: pointer; font-weight: bold; text-align: center; background: #fff; color: #333; }
+    #modal-shippingtime .select-area:hover, #modal-shippingtime .select-area.active { background: #4ba83b; color: #fff; border-color: #4ba83b; }
+    #confirm-modal.modal-has-shippingtime .modal-dialog { top: 40% !important; left: 50% !important; transform: translate(-50%, -50%) !important; margin: 0 !important; }
+    #confirm-modal.modal-has-shippingtime .modal-content .modal-header { padding: 15px 15px 0 15px !important; }
+</style>
+<style>
+/* 新增：本次需求　同意書沒勾時的紅框。平常先留透明邊框，出現提示時畫面不會跳動 */
+#AgreeContractArea{border:1px solid transparent;border-radius:4px;padding:8px 12px 0!important}
+#AgreeContractArea.shake{animation:fieldShake .4s}
+#AgreeContractArea.field-error #AgreeWarning{color:#d9534f!important;font-weight:700}
+@media (prefers-reduced-motion:reduce){#AgreeContractArea.shake{animation:none}}
+</style>
+<style>
+/* demo 切換用 */
+.demo-nosub,.demo-sub{display:contents}
+p.demo-sub{display:block}
+body.has-sub .demo-nosub,body:not(.has-sub) .demo-sub{display:none!important}
+body.ver-now #AgreeContractArea{padding:0!important;border:0}
+#confirm-modal.in{display:block;opacity:1;background:rgba(0,0,0,.5)}
+</style>
+<link href="assets/demo-panel.css" rel="stylesheet">
+</head>
+<body>
+<div id="All-Page-BackTop">
+    <a href="javascript:void(0)">
+        <i class="fa fa-angle-up" aria-hidden="true"></i>
+    </a>
+</div>
+<header canvas="" id="fixed-top" class="sb-slide gb-head-h">
+    <div class="col-xs-12 p-0 originLayout" style="display: block;">
+        <div id="menu">
+            <ul class="menu-bar navigation" style="padding-left: 5px; padding-top: 5px; height: 46px; margin-bottom: 0px; font-family: initial;">
+                <li id="sidebar" style="padding: 13px 10px;"><button type="button" title="sidebar" class="relative z-[100] block h-[40px] w-[40px] rounded-full border-0 bg-gb-green p-[10px]"><span class="absolute block h-[2px] w-[20px] rounded-sm bg-[#ECF0F1]" style="top: 30%;"></span><span class="absolute block h-[2px] w-[20px] rounded-sm bg-[#ECF0F1]" style="top: 48%;"></span><span class="absolute block h-[2px] w-[20px] rounded-sm bg-[#ECF0F1]" style="top: 66%;"></span></button></li>
+                <input id="replyCount" name="replyCount" type="hidden" value="0">
+                <li class="greenbox-logo">
+                    <a href="https://greenbox.tw/" style="outline: none;">
+                        <img style="width: 8.8571em; outline: none; margin-left: 12px;" src="https://fruitbox.blob.core.windows.net/pagematerials/shared/2022_logo.svg" id="logo" class="img-hover" title="無毒農，友善環境的安心水果" alt="無毒農，友善環境的安心水果">
+                    </a>
+                </li>
+                <li id="search-web">
+                    <a href="javascript:void(0)">
+                        <i class="fa fa-search"></i>
+                    </a>
+                    <input id="search-input" type="text" placeholder="請輸入關鍵字" autocomplete="off">
+                </li>
+                <li class="menu-icon m-gb-cart-btn">
+                    <a id="cartbtn" class="next" style="text-align: right; display: none;" href="#">
+                        <div class="cart-btn_icon-wrap" style="text-align: center;">
+                            <i style="font-size: 20px;" class="fa fa-shopping-basket" alt="無毒農菜籃"></i>
+                        </div>
+                        <div class="apppp ckkkk cart_no" style="display: none; font-size: 12px"></div>
+                        <div class="buy-pd"></div>
+                    </a>
+                </li>
+                <li id="header-top" class="webshowpart">
+                    <div class="top_member-wrap" style="min-width:600px;text-align:right">
+                        <a class="next member-wrap-link" style="position: relative; margin-right: 8px;" href="https://greenbox.tw/Volunteers/index#coupon" aria-label="我的優惠券">
+                            <svg width="30" height="20" viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="1.6" style="vertical-align: middle;" aria-hidden="true"><path d="M4 4 H30 a2 2 0 0 1 2 2 V9 a2 2 0 0 0 0 4 V16 a2 2 0 0 1 -2 2 H4 a2 2 0 0 1 -2 -2 V13 a2 2 0 0 0 0 -4 V6 a2 2 0 0 1 2 -2 Z"></path><line x1="17" y1="7" x2="17" y2="15" stroke-dasharray="2 2"></line></svg>
+                        </a>&ensp;
+                        <a class="next member-wrap-link" href="https://greenbox.tw/Volunteers/Orders">
+                            <img src="https://fruitbox.blob.core.windows.net/pagematerials/home/about-Vip/2023/smallVIP.svg" width="16" />
+                            林小農 &ensp;| &ensp;會員中心&ensp;| &ensp;
+                        </a>
+                        <a class="next member-wrap-link" href="https://greenbox.tw/Login/Off">
+                            登出
+                        </a>&ensp;
+                    </div>
+                     
+                    <a id="web-cart-btn" class="next web-cart-b-frame" href="#" style="display: none;">
+                        <div class="cart-btn_icon-wrap cart-web-size" style="text-align: center">
+                            <i class="fa fa-shopping-basket" alt="無毒農菜籃"></i>
+                            <div class="apppp ckkkk cart_no cart_no_pos" style="display: none; font-size: 12px"></div>
+                        </div>
+                        <div class="buy-pd"></div>
+                    </a>
+                </li>
+            </ul>
+            <div id="navbar"><nav class="demo-nav-pc relative inline-flex w-full px-4 css-1cf8a31"><span class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl">關於無毒農<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Home/AboutNew">品牌理念</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Home/AboutTeam">團隊介紹</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Activity/RecommendFarmer">好農推薦</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Home/DailyReport">安心檢驗日報</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/campaign/inspection-center/">無毒農檢驗中心</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Activity/CompanyGift">企業送禮</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/campaign/babyfood-b2b/">通路合作申請</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/campaign/anniversary-2026/">2026週年慶</a></div></span><span class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl">粥寶寶<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/BabyFood" target="_blank">關於粥寶寶</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/Kitchenette">購買粥寶寶</a></div></span><span class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl">益菓保<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Eaglebabee" target="_blank">關於益菓保</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/Eaglebabee">購買益菓保</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogNew?CategoryId=4153">保健知識</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogPostNew/7766/">購物須知</a></div></span><span class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl"><span style="color: red; margin-right: 4px;">NEW!</span>綠時光<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Activity/GreenSmoothie" target="_blank">關於綠時光</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/GreenSmoothie">購買綠時光</a></div></span><span class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl">產地直送(免運)<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#fast-ship">【NEW】產地快速出貨</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#new">新品快報</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#popular-items">人氣商品</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#hot">在地小農</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#Safe-Vegetables">安心時蔬</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#pre-order">嚴選好物</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#gift">送禮專區</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ItemNew#seafood">水產直送</a></div></span><span class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl">冷凍超市<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/FrozenFood#hotpot">暖心火鍋季</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/FrozenFood#seafood">海鮮水產</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/FrozenFood#meats">嚴選肉品</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/FrozenFood#seasonalspecials">限定好物</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/FrozenFood#frozenvegetable">冷凍蔬果</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/FrozenFood#cherish-food">惜食專區</a></div></span><span class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl">等家寶寶<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Baby/About">關於等家寶寶</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Baby/Donate" style="color: red;">我要贊助</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Products/ChristmasVolunteers2021">志工團招募</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Activity/CSRPromotion">CSR企業專區</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Baby/Dreamer">圓夢計畫</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Baby/ChristmasGift"><span style="color: red; margin-right: 4px;">NEW!</span>聖誕傳情</a></div></span><span class="MuiTypography-root MuiTypography-menu group !opacity-100 hover:!text-[#caa940] false css-85mdcl">部落格<div class="invisible absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white group-hover:visible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogNew?CategoryId=3045">產地故事</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogNew?CategoryId=3051">水果百科</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogNew?CategoryId=3048">鮮食知識</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogNew?CategoryId=4130">料理廚房</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/BabyFood/Blog">副食品知識</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Baby/Article?articleType=FruitCredit">蔬果配送週報</a><a class="MuiTypography-root MuiTypography-menuItem hover:!text-[#caa940] css-1nzc4s" href="https://greenbox.tw/Blog/BlogNew?CategoryId=4153">保健知識</a></div></span></nav><nav class="demo-nav-mb relative inline-flex w-full px-4 css-1cf8a31"><span class="MuiTypography-root MuiTypography-menu group text-center !opacity-100 false css-85mdcl" style="word-break: keep-all;">產地直送(免運)<div class="absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white pt-1 invisible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/ItemNew#fast-ship">【NEW】產地快速出貨</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/ItemNew#new">新品快報</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/ItemNew#popular-items">人氣商品</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/ItemNew#hot">在地小農</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/ItemNew#Safe-Vegetables">安心時蔬</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/ItemNew#pre-order">嚴選好物</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/ItemNew#gift">送禮專區</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/ItemNew#seafood">水產直送</a></div></span><span class="MuiTypography-root MuiTypography-menu group text-center !opacity-100 false css-85mdcl" style="word-break: keep-all;">冷凍超市<div class="absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white pt-1 invisible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/FrozenFood#hotpot">暖心火鍋季</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/FrozenFood#seafood">海鮮水產</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/FrozenFood#meats">嚴選肉品</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/FrozenFood#seasonalspecials">限定好物</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/FrozenFood#frozenvegetable">冷凍蔬果</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/FrozenFood#cherish-food">惜食專區</a></div></span><span class="MuiTypography-root MuiTypography-menu group text-center !opacity-100 false css-85mdcl" style="word-break: keep-all; color: rgb(202, 169, 64); text-decoration-line: underline; text-underline-offset: 4px;">綠時光<div class="absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white pt-1 invisible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Activity/GreenSmoothie" style="word-break: keep-all;">關於 綠時光</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/GreenSmoothie" style="word-break: keep-all;">購買 綠時光</a></div></span><span class="MuiTypography-root MuiTypography-menu group text-center !opacity-100 false css-85mdcl" style="word-break: keep-all;">粥寶寶<div class="absolute top-full left-0 right-0 flex flex-col divide-y divide-black/10 bg-white pt-1 invisible MuiBox-root css-dmot3n"><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/BabyFood" target="_blank">關於我</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/Kitchenette">買好粥</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Eaglebabee" target="_blank" style="word-break: keep-all;">關於 益菓保</a><a class="MuiTypography-root MuiTypography-menuItemMB css-1wc22gp" href="https://greenbox.tw/Products/Eaglebabee" style="word-break: keep-all;">購買 益菓保</a></div></span></nav></div>
+        </div>
+        <section id="search-plus" class="container" style="display:none;">
+            <div>
+                <a href="https://greenbox.tw/" style="outline: none;">
+                    <img style="width: 8.8571em; outline: none; margin-left: 12px;" src="https://fruitbox.blob.core.windows.net/pagematerials/shared/2022_logo.svg" id="logo" class="img-hover" title="無毒農，友善環境的安心水果" alt="無毒農，友善環境的安心水果">
+                </a>
+                <button type="button" class="search-close-web" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
+            <div class="search-input">
+                <a href="javascript:void(0)">
+                    <i class="fa fa-search"></i>
+                </a>
+                <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input type="text" id="search-input-content" placeholder="請輸入關鍵字" class="ui-autocomplete-input" autocomplete="off">
+            </div>
+        </section>
+    </div>
+    <div style="display:none" id="cart-toggles"></div>
+    <div class="col-xs-12 groupLayout " style="display: none;">
+        <div class="col-xs-12 p-0" style="display:flex;flex-wrap:wrap">
+            <div class="col-xs-3 col-md-3" style="text-align: center">
+                <img id="groupLogo">
+            </div>
+            <div class="col-xs-9 col-md-6 p-0" style="text-align: center; display: flex; justify-content: center; align-items: center;">
+                <a class="groupTitleLink" href="javascript:void(0)">
+                    <text id="groupTitle"></text>
+                </a>
+            </div>
+            <div id="featuresArea" class="col-xs-12 col-md-3" style="text-align: center; display: flex; justify-content: center; align-items: center;">
+            </div>
+        </div>
+    </div>
+</header>
+<div canvas="container" class="body-m-t sb-site-container">
+    <section id="search-mob">
+        <div class="search-area">
+            <input id="search-input-mob" placeholder="請輸入關鍵字" type="text" autocomplete="off"/>
+        </div>
+        <div>
+            <i class="fa fa-search"></i>
+        </div>
+    </section>
+    <section id="RenderBody">
+<!-- 既有區塊：填寫訂購資料（FillOrderInfo.cshtml） -->
+<section id="page-top">
+    <div class="container web-show">
+        <div class="col-xs-2 p-0 titles">訂單結帳</div>
+        <div class="col-xs-10 step">
+            <span class="num-empty">1</span>確認訂單 ------------
+            <span class="num">2</span>填寫資訊 ------------
+            <span class="num-empty">3</span>訂購成功
+        </div>
+    </div>
+    <div class="container mob-show">
+        <div class="col-xs-12 p-0 titles">訂單結帳</div>
+        <div class="col-xs-12 p-0 step">
+            <span class="num-empty">1</span>確認訂單 &gt;
+            <span class="num">2</span>填寫資訊 &gt;
+            <span class="num-empty">3</span>訂購成功
+        </div>
+    </div>
+</section>
+<form class="order-form" id="form1" onsubmit="return false">
+    <fieldset class="container">
+        <a class="order-field-basc border-style-1" id="訂購人資料">
+            <div class="titles">
+                訂購人資料
+                <div class="mob-show-noneimpotant">
+                    <div class="col-xs-12 p-0">
+                        <span id="Buyer_Mobile-top"></span>
+                        <span id="Buyer_Name-top"></span>
+                    </div>
+                </div>
+                <i class="fa fa-sort-up mob-show"></i>
+            </div>
+        </a>
+        <section class="order-field-basc slide-content border-style-2">
+            <div class="content">
+                <p>
+                    <span class="red-star">*</span>手機
+                </p>
+                <div class="buyer-mobile-row">
+<input class="form-control bs-input" data-val="true" data-val-required="手機 必填欄位" id="Buyer_Mobile" name="Buyer.Mobile" placeholder="格式：0912345678" type="text" value="0912345678"><span class="field-validation-valid" data-valmsg-for="Buyer.Mobile" data-valmsg-replace="true"></span>
+                </div>
+            </div>
+            <div class="content">
+                <p>
+                    <span class="red-star">*</span>姓名
+                </p>
+                <input class="form-control bs-input" data-val="true" data-val-length="姓名 欄位字數過多" data-val-length-max="25" data-val-required="姓名 必填欄位" id="Buyer_Name" maxlength="25" name="Buyer.Name" type="text" value="林小農">
+                <span class="field-validation-valid" data-valmsg-for="Buyer.Name" data-valmsg-replace="true"></span>
+            </div>
+            <div class="content">
+                <div class="buyer-display-checkbox">
+                    <input data-val="true" data-val-required="The 我要送禮，請幫讓收件人知道誰贈送(不顯示金額) field is required." id="DisplayBuyerName" name="DisplayBuyerName" type="checkbox" value="true"> 我要送禮，請幫讓收件人知道誰贈送(不顯示金額)
+                </div>
+            </div>
+        </section>
+            <div class="demo-nosub"><!-- 沒有訂閱制商品時才有（FillOrderInfo.cshtml 的 !hasSubscriptionProduct） -->
+        <a class="order-field-basc border-style-1" id="物流方式">
+                <div class="titles">
+                    物流方式
+                    <div class="mob-show-noneimpotant">
+                        <div class="col-xs-12 p-0">
+                            <span id="ship-select-top">
+                            宅配到府
+                        </span>
+                        </div>
+                    </div>
+                    <i class="fa fa-sort-up mob-show"></i>
+                </div>
+            </a>
+            <section class="order-field-basc slide-content border-style-2" style="padding: 0px 0 20px 15px;">
+                <div class="col-xs-12 p-0">
+                    <div class="order-shiptype">
+                        <a class="ship ship-select" id="ship_home" href="javascript:void(0)">
+                            宅配到府
+                        </a>
+                        <a class="ship" id="ship_fami" style="" href="javascript:void(0)">
+                            全家取貨<br>(限冷凍)
+                        </a>
+                        <input data-val="true" data-val-required="必填欄位" id="DeliveryType" name="DeliveryType" type="hidden" value="3">
+                    </div>
+                </div>
+                <div id="store-name-area" class="col-xs-12 p-0 fami-display-area" style="display:none; margin-top:1%;">
+                    <span style="font-weight:bold;">取貨店鋪 : <span id="store-name" style="font-weight:bold;"></span></span>
+                </div>
+                <div id="store-Address-area" class="col-xs-12 p-0 fami-display-area" style="display:none; margin-top:1%;">
+                    <span style="font-weight:bold;">店鋪地址 : <span id="store-Address" style="font-weight:bold;"></span></span>
+                </div>
+                        <div class="col-xs-12 p-0">
+                            <span style="color: red; font-size: 12pt;">※全家取貨預計三天送達指定門市，並請於送達門市五日內前往取貨</span>
+                        </div>
+                        <div class="col-xs-12 p-0">
+                            <span style="color: darkblue; font-size: 12pt;">※全家訂單成立後，欲更改訂單資訊或指定出貨日，須取消原訂單重新訂購</span>
+                        </div>
+                    <div class="col-xs-12 p-0">
+                        <span style="color: red; font-size: 12pt;">全家取貨僅限冷凍超市、冷凍粥寶寶 (單筆訂單限折扣前3,000元內)。</span>
+                    </div>
+            </section>
+        </div>
+        <a class="order-field-basc border-style-1" id="付款方式">
+            <div class="titles">
+                付款方式
+                <div class="mob-show-noneimpotant">
+                    <div class="col-xs-12 p-0">
+                        <span id="pay-select-top">
+                        線上刷卡
+                    </span>
+                    </div>
+                </div>
+                <i class="fa fa-sort-up mob-show"></i>
+            </div>
+        </a>
+        <section class="order-field-basc slide-content border-style-2" style="padding: 0px 0 20px 15px;">
+            <div class="col-xs-12 p-0">
+                <div class="order-paytype">
+                    <a class="pay pay-select" id="pay_card" href="javascript:void(0)" style="display: block;">
+                        線上刷卡
+                    </a>
+                    <span class="demo-nosub"><a class="pay" id="pay_atm" style="display: block;" href="javascript:void(0)">
+                        ATM轉帳
+                    </a>
+                    <a class="pay" id="pay_afterpay" style="display: block;" href="javascript:void(0)">
+                        貨到付款
+                    </a>
+                    <a class="pay" id="pay_pickup" style="display: block;" href="javascript:void(0)">
+                        現金付款
+                    </a>
+                    <a class="pay" id="pay_linepay" style="display: block;" href="javascript:void(0)">
+                        LINE Pay
+                    </a></span>
+                    <input data-val="true" data-val-required="必填欄位" id="PaymentType" name="PaymentType" type="hidden" value="信用卡">
+                    <input id="CodConsentVersion" name="CodConsentVersion" type="hidden" value="">
+                    <input data-val="true" data-val-required="The CreditCardPlan field is required." id="CreditCardPlan" name="CreditCardPlan" type="hidden" value="OneTime">
+                    <input id="InstalmentSavedCardId" name="InstalmentSavedCardId" type="hidden" value="">
+                    <input id="InstalmentPeriods" name="InstalmentPeriods" type="hidden" value="3">
+                </div>
+            </div>
+            <div class="payWayStyle" id="selfPickContent" style="display: none;">
+                <div>
+                    <span>自取地點在：</span>台北市大安區復興南路一段205號8樓，下午2點前訂購，可在隔日下午5點半後至取貨點取貨，周日不開放，請於2天內取貨完成。
+                </div>
+                <div>
+                    <span>公司營業時間：</span>星期一至星期五，上午10點至晚上6點。<br>
+                </div>
+            </div>
+            <div class="payWayStyle" id="afterPayContent" style="display: none;">
+                <div>物流代收費30元</div>
+                <div id="codConsentAgreed" class="cod-consent-agreed" style="display:none;">
+                    ✓ 已閱讀並同意貨到付款說明　<a href="javascript:void(0)">再看一次</a>
+                </div>
+            </div>
+            <div class="payWayStyle" id="pay_five_card" style="color: red; display: inline-block;">
+            </div>
+            <div class="col-xs-12" id="SelectCard" style="display: block;">
+<input data-val="true" data-val-required="The 選擇的卡類型 field is required." id="CardAction" name="CardAction" type="hidden" value="0">            </div>
+        </section>
+        <a class="order-field-basc border-style-1" id="收件人資料">
+            <div class="titles">
+                收件人資料
+                <div class="mob-show-noneimpotant">
+                    <div class="col-xs-12 p-0">
+                        <span id="Receiver_Mobile-top"></span>
+                        <span id="Receiver_Name-top"></span>
+                    </div>
+                    <div id="mob-receiver-home-area-top">
+                        <div class="col-xs-12 p-0">
+                            <span id="twzipcode-district-top"></span>
+                            <span id="twzipcode-county-top"></span>
+                        </div>
+                        <div class="col-xs-12 p-0">
+                            <span id="Address-top"></span>
+                        </div>
+                        <div class="col-xs-12 p-0">
+                            <span id="ReceiveTime-top">13時前</span>
+                        </div>
+                    </div>
+                </div>
+                <i class="fa fa-sort-up mob-show"></i>
+            </div>
+        </a>
+        <section class="order-field-basc slide-content border-style-2">
+                <label>
+                    <input type="checkbox" name="copy" id="copy"><span>同訂購人資料</span>
+                </label>
+                <br>
+            <div class="content">
+                <p>
+                    <span class="red-star">*</span>手機
+                </p>
+<input class="form-control bs-input" data-val="true" data-val-regex="電話號碼必須為數字" data-val-regex-pattern="^\d+$" data-val-required="必填欄位" id="Receiver_Mobile" name="Receiver.Mobile" placeholder="格式：0912345678" type="text" value="0912345678">                <span class="field-validation-valid" data-valmsg-for="Receiver.Mobile" data-valmsg-replace="true"></span>
+            </div>
+            <div class="content">
+                <p>
+                    <span class="red-star">*</span>姓名
+                </p>
+                <input class="form-control bs-input" data-val="true" data-val-length="姓名 欄位字數過多" data-val-length-max="25" data-val-required="姓名 必填欄位" id="Receiver_Name" maxlength="25" name="Receiver.Name" type="text" value="林小農">
+                <span class="field-validation-valid" data-valmsg-for="Receiver.Name" data-valmsg-replace="true"></span>
+                <div id="store-receiver-name-area" class="col-xs-12 p-0 fami-display-area" style="display:none; margin-bottom:3px;">
+                    <span style="color: red; font-size: 12pt;">請填寫與證件相符之真實姓名</span>
+                </div>
+            </div>
+            <div class="div-receiver-home-area p-0">
+                <div class="content addr">
+                    <p>
+                        <span class="red-star">*</span>地址
+                    </p>
+                    <div id="twzipcode"><select id="county" name="county" data-val="true" data-val-required="縣市 欄位是必要項。" required="" class="county form-control"><optgroup><option value="">縣市</option><option value="基隆市">基隆市</option><option value="台北市" selected>台北市</option><option value="新北市">新北市</option><option value="宜蘭縣">宜蘭縣</option><option value="新竹市">新竹市</option><option value="新竹縣">新竹縣</option><option value="桃園市">桃園市</option><option value="苗栗縣">苗栗縣</option><option value="台中市">台中市</option><option value="彰化縣">彰化縣</option><option value="南投縣">南投縣</option><option value="嘉義市">嘉義市</option><option value="嘉義縣">嘉義縣</option><option value="雲林縣">雲林縣</option><option value="台南市">台南市</option><option value="高雄市">高雄市</option><option value="屏東縣">屏東縣</option><option value="台東縣">台東縣</option><option value="花蓮縣">花蓮縣</option><option value="金門縣">金門縣</option><option value="連江縣">連江縣</option><option value="澎湖縣">澎湖縣</option></optgroup></select><select id="district" name="district" class="district form-control"><option value="">鄉鎮市區</option><option value="大安區" selected>大安區</option></select><input type="text" name="zipcode" placeholder="郵遞區號" class="zipcode form-control"></div>
+                    <input autocomplete="off" class="form-control address-main" data-val="true" data-val-required="地址 必填欄位" id="Address" name="Address" placeholder="不包括縣市" type="text" value="仁愛路四段2號">
+                    <span id="island-warning" class="field-error-msg" style="display:none;"></span>
+                    <span id="outerIslandNote" style="display:none;color: #dc4e43;">
+                        ※ 外島冷凍超市免運門檻為1888，寶寶粥免運門檻為2500
+                        <br>
+                        ※ 以下區域恕不提供宅急便包裹收送服務：澎湖縣馬公市(虎井島、桶盤島)、望安鄉、七美鄉、白沙鄉(大倉嶼、員貝嶼、鳥嶼、吉貝嶼)， 金門縣烈嶼(大膽島、二膽島)、烏坵鄉，台東縣蘭嶼鄉，釣魚台列嶼、東沙群島、南沙群島 。
+                        <br>
+                    </span>
+                    <span id="form_remark-tip">
+                        ※ 請勿填寫英文地址
+                    </span>
+                    <p class="demo-sub" style="margin-top:5px;color:#ce0000">
+                        以上資訊將做為訂閱制商品配送預設地址，可以在會員中心設定出貨時修改。
+                    </p>
+                </div>
+                <br>
+                    <div class="demo-nosub"><!-- 沒有訂閱制商品時才有（FillOrderInfo.cshtml 的 !hasSubscriptionProduct） -->
+        <div class="content">
+                        <p>
+                            <span class="red-star">*</span>配達時段
+                        </p>
+                        <div class="col-xs-12 p-0">
+                                <label id="SameDay" class="form_option-margin" style="display:none;">
+                                    <input id="SameDayDelivery" name="DeliveryMethod" type="radio" value="1" style="display: none;">
+                                    <span style="color: #4ba83b;">雙北宅配 (商品預計於後天18時前送達)</span>
+                                </label>
+                                <label id="NewRegion" class="form_option-margin" style="display:none;">
+                                    <input id="NewRegionDelivery" name="DeliveryMethod" type="radio" value="1" style="display: none;">
+                                    <span style="color: #4ba83b;">宅配：明日出貨、後天送達 (實際配送時間將依物流公司安排為主)</span>
+                                </label><div id="SameDayMessages" style="display: none;">
+                                        <div class="col-xs-12 p-0">
+                                            <span style="color: #000;margin:1rem 0;">粥寶寶不同溫層產品合併計算一筆運費。(免運活動僅限單一溫層)</span>
+                                        </div>
+                                </div>
+                        </div>
+                        <div class="col-xs-12 p-0">
+                            <label id="RegularDeliveryText" class="form_option-margin">
+                                <input id="RegularDelivery" name="DeliveryMethod" type="radio" value="0" checked="checked">
+                                <span style="color: #4ba83b;">
+                                    宅急便
+                                </span>
+                                    <span style="color: #4ba83b;">
+                                        ：明日出貨、後天送達 (實際配送時間將依物流公司安排為主)
+                                    </span>
+                            </label>
+                        </div>
+                        <div class="col-xs-12 p-0" id="ReceiveTime-area" style="display: none;">
+                            <label class="form_option-margin">
+                                <input id="ReceiveTime4" name="ReceiveTime" type="radio" value="4">
+                                <span id="ReceiveTime4-text">不指定</span>
+                            </label>
+                            <label class="form_option-margin">
+                                <input id="ReceiveTime1" name="ReceiveTime" type="radio" value="1" checked="checked">
+                                <span id="ReceiveTime1-text">13時前</span>
+                            </label>
+                            <label class="form_option-margin">
+                                <input id="ReceiveTime2" name="ReceiveTime" type="radio" value="2">
+                                14時~18時
+                            </label>
+                            <input id="ReceiveTime5" name="ReceiveTime" type="radio" value="5" style="display:none;">
+                        </div>
+                        <div id="same-day-text" class="col-xs-12 p-0">
+                                    <p style="margin:0;">選擇當日配，快速到貨跟生鮮肉舖金額累計滿999即可免運費！(如果未達999也只要算一次運費喔)</p>
+                        </div>
+                        <div class="col-xs-12 p-0" style="margin-bottom:8px;">
+                        </div>
+                    </div>
+            </div>
+            </div>
+                <div class="demo-nosub"><!-- 沒有訂閱制商品時才有（FillOrderInfo.cshtml 的 !hasSubscriptionProduct） -->
+        <div class="content">
+                    <p>
+                        出貨備註
+                    </p>
+                    <div class="div-receiver-home-area p-0">
+                        <input data-val="true" data-val-required="The IsCollectTranfer field is required." id="IsCollectTranfer" name="IsCollectTranfer" type="checkbox" value="true">
+                        <span>管理員代收</span>
+                        <input data-val="true" data-val-required="The IsContactReceiver field is required." id="IsContactReceiver" name="IsContactReceiver" type="checkbox" value="true">
+                        <span>請務必聯繫收件人</span>
+                        <div id="Is_Recycle" style="display:none">
+                            <input data-val="true" data-val-required="The IsRecycle field is required." id="IsRecycle" name="IsRecycle" type="checkbox" value="true">
+                            <span>需回收紙箱包材</span>
+                        </div>
+                    </div>
+                    <textarea class="form-control Remarks-input" cols="20" data-val="true" data-val-length="備註 欄位字數過多" data-val-length-max="400" id="Remarks" name="Remarks" placeholder="會盡力依照您的備註需求安排配送，但可能因物流狀況等因素影響，感謝您的理解。" rows="5"></textarea>
+                    <span class="field-validation-valid" data-valmsg-for="Remarks" data-valmsg-replace="true"></span>
+                    <span id="form_remark-tip">
+                        ※ 若為永久特殊需求，請致電客服人員或至 <a class="remark-tip_link" target="_blank" href="https://line.me/ti/p/@fpv1746s">留言</a>。
+                    </span>
+                    <br>
+                    <div class="div-receiver-home-area p-0">
+                        <span>
+                            ※ 提醒您! 指定出貨日期或延後出貨，產品效期縮短情況下不得辦理退換貨。
+                        </span>
+                        <div class="content" style="display:none">
+                            <p>
+                                <span class="red-star">*</span>姓名
+                            </p>
+                            <input>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <a class="order-field-basc border-style-1" id="發票開立">
+            <div class="titles">
+                發票開立
+                <div class="mob-show-noneimpotant">
+                    <div class="col-xs-12 p-0">
+                        <span id="invoice-top">捐贈</span>
+                    </div>
+                </div>
+                <i class="fa fa-sort-up mob-show"></i>
+            </div>
+        </a>
+        <section class="order-field-basc slide-content border-style-2">
+            <input type="hidden" id="hasCarruer" value="false">
+            <div class="content">
+                <input checked="checked" data-val="true" data-val-required="The InvoiceType field is required." id="InvoiceType_1" name="InvoiceInfo.InvoiceType" type="radio" value="捐贈發票"> 捐贈-等家寶寶協會
+            </div>
+            <div class="content">
+                <input id="InvoiceType_2" name="InvoiceInfo.InvoiceType" type="radio" value="二聯式"> 個人電子發票
+                <span class="invoice_color-gray"> (中獎會主動通知)</span>
+            </div>
+            <div class="content" id="Invoice1" style="display:none">
+                <div id="invoiceEmail">
+                    <p>
+                        <span class="red-star">*</span>Email
+                    </p>
+                    <input class="form-control bs-input" id="Email" name="Email" type="text" value="">
+                    <span class="valid-text" id="EmailValid">必填欄位</span>
+                </div>
+                <p>
+                    <span class="red-star">*</span> 載具類型
+                </p>
+                <select id="CarruerType-select" class="form-control">
+                    <option value="" selected="">無載具</option>
+                    <option value="3">手機載具</option>
+                    <option value="2">自然人載具</option>
+                </select>
+                <p>
+                    <span class="red-star">*</span> 載具號碼
+                </p>
+<input class="form-control" disabled="" id="InvoiceInfo_CarruerNum" name="InvoiceInfo.CarruerNum" placeholder="無載具" type="text" value="">
+                <span class="valid-text" id="CarruerNumValid">格式錯誤</span>
+            </div>
+            <div class="content">
+                <input id="InvoiceType_3" name="InvoiceInfo.InvoiceType" type="radio" value="三聯式Email"> 三聯式
+                <span class="invoice_color-gray"> (電子發票將以Email發送)</span>
+            </div>
+            <div class="content" id="Invoice2" style="display:none">
+                <div class="sub-item">
+                    <p>
+                        <span class="red-star">*</span>公司抬頭
+                    </p>
+                    <input class="form-control bs-input" data-val="true" data-val-required="請輸入公司抬頭" id="InvoiceInfo_CompanyName" name="InvoiceInfo.CompanyName" type="text" value="">
+                    <span class="field-validation-valid" data-valmsg-for="InvoiceInfo.CompanyName" data-valmsg-replace="true"></span>
+                </div>
+                <div class="sub-item">
+                    <p>
+                        <span class="red-star">*</span> 統一編號
+                    </p>
+                    <input class="form-control bs-input" data-val="true" data-val-length="統一編號 必須為 8 個數字。" data-val-length-max="8" data-val-length-min="8" data-val-regex="請輸入數字" data-val-regex-pattern="^[0-9]*$" data-val-required="請輸入正確統一編號" id="InvoiceInfo_TaxId" maxlength="8" name="InvoiceInfo.TaxId" type="text" value="">
+                    <span class="field-validation-valid" data-valmsg-for="InvoiceInfo.TaxId" data-valmsg-replace="true"></span>
+                    <div class="Valid" id="TaxIdValid" style="display: none;">必填欄位</div>
+                </div>
+                <div class="sub-item col-xs-12 p-0" id="CompanyEmailArea">
+                    <p>
+                        <span class="red-star">*</span> Email
+                    </p>
+                    <input id="CompanyEmail" class="form-control bs-input" name="CompanyEmail">
+                    <span id="CompanyEmailValidationMessage" style="display:none;" class="field-validation-error">Email 欄位是必要項</span>
+                </div>
+            </div>
+            <div class="content" id="Invoice3">
+            </div>
+        </section>
+            
+        <a class="order-field-basc border-style-1" id="總金額">
+            <div class="titles">
+                總金額
+                <div class="mob-show-noneimpotant" style="width: 50%;">
+                    <div class="col-xs-12 p-0">
+                        <span id="order-total-top"></span>
+                    </div>
+                </div>
+            </div>
+        </a>
+        <section class="order-field-basc slide-content " id="order-total-top">
+            <div class="col-xs-6 field-name">
+                <div class="shipping-total-area" id="shipping-total-container" style="display: none;">
+                    <span id="shipping-total-category-title-for-new-logic"></span>
+                </div>
+                <div class="amount_payment-fee" style="display: none;">
+                    物流代收費：
+                </div>
+                <div class="outer-freight" style="display: none;">
+                    <span>離島運費：</span>
+                </div>
+                <div class="total">
+                    訂單總金額：
+                </div>
+            </div>
+            <div class="col-xs-6 number">
+                <div class="shipping-total-area" id="shipping-total-price-container" style="display: none;">
+                    <span id="shipping-total-price-text"></span>
+                </div>
+                <div class="amount_payment-fee" style="display: none;">
+                    + 30
+                </div>
+                <div class="outer-freight" style="display: none;">
+                    <span>+ <span id="outer-freight-val">0</span></span>
+                </div>
+                <div class="total">
+                    <span id="amount_cart-total" name="FrontTotal">$5600</span>
+                </div>
+            </div>
+        </section>
+        <!-- 既有區塊：訂閱制商品同意書（FillOrderInfo.cshtml :1417-1453） -->
+        <div class="demo-sub">
+            <a class="order-field-basc border-style-1">
+                <div class="titles">
+                    訂閱制商品同意書
+                </div>
+            </a>
+            <section class="order-field-basc slide-content ">
+                <div class="content">
+                    <p>
+                        <span class="red-star">*</span>同意書
+                    </p>
+                    <div class="col-xs-12 p-0" style="margin:5px 0;">
+                        <div class="p-4" style="border:1px solid #e9e9e9; border-radius:5px;">
+                            <h4 style="color:#ce0000; font-weight:bold;">【訂閱制】綠拿鐵 經典超值16入組</h4>
+                            1.訂閱制僅接受信用卡付款。<br />2.訂閱制無「當日配服務」。<br />3.如需調整配送日期或數量，請於出貨前<span style='color:red; font-weight:bold;'> 3 日</span>至訂閱制系統修改。<br />4.本次訂閱商品為限時限量活動，為確保出貨正常須於<span style='color:red; font-weight:bold;'> 2027/06/30 </span>前出貨完畢，若未能在期限前出貨完畢請來電或來信客服。<br />5.若收件人因個人因素在「已出貨時」或未在「準備出貨前」修改地址、不在地點、拒收或未接電話，導致當天無法送達，將安排原箱隔日送達(配達日如遇週日則會調整在週一送達)。<br />6.如欲取消訂閱方案請於出貨日前5個工作天來電或來信客服。<br />7.於期數未滿取消訂閱，剩餘金額會轉為購物金退回會員帳戶，如您訂閱的商品有折扣優惠或贈品，需扣除優惠價差或贈品金額。<br />8.恕無法使用優惠券、折扣碼、紅利點數、購物金等相關優惠。<br />9.<span style='color:red; font-weight:bold;'>蜜蘋果高湯食譜非訂閱制商品</span>，但因系統設定需勾選後才能訂購，此商品訂購規則依網頁為主。
+                        </div>
+                    </div>
+                    <!-- 新增：本次需求　外層加 id="AgreeContractArea"（紅框加在這一層）；警告文字改成「請先勾選同意書，才能繼續付款」 -->
+                    <div class="col-xs-12 p-0" id="AgreeContractArea">
+                        <label class="checkbox-inline">
+                            <input type="checkbox" id="AgreeContract" name="AgreeContract" value="false" />
+                            <span>我已詳細閱讀並同意以上訂閱制商品同意書</span>
+                        </label>
+                        <p id="AgreeWarning" style="visibility:hidden; color:red;">請先勾選同意書，才能繼續付款</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+        <section class="col-xs-12 p-0 next-step">
+            <a class="gray" href="confirm-free-shipping(ConfirmOrder).html">回上一頁</a>
+            <button class="checkout-btn" type="button" id="btnPlaceOrder">確認結帳</button>
+        </section>
+    </fieldset>
+</form>
+<section id="confirm-modal" class="modal fade modal-style">
+    <div class="modal-dialog" role="document" style="color:black" data-modal-bypass="">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>溫馨提醒!</span>
+            </div>
+            <div class="modal-body">
+                <div>
+                    <div class="col-xs-12 p-0">
+                        <img src="https://fruitbox.blob.core.windows.net/pagematerials/orders/FillPaymentInfo/step3-icon@3x.png">
+                    </div>
+                    <p>訂單送出後，將無法修改</p>
+                    <p>如需修改或取消訂單，需透過官方line或於上班時間(10:00-18:00)來電更改訂單。</p>
+                </div>
+                <div id="modal-shippingtime" style="display:none; text-align:left; margin-top:8px;">
+                    <p style="color:#4ba83b; font-weight:bold; font-size:14px; margin-bottom:6px;">產地直送到貨日（農友另行安排出貨，將依照果物熟成時間依序出貨）</p>
+                    <div class="select-area" id="modal-shippingTime-0">A 不指定 (最快到貨)</div>
+                    <div class="select-area" id="modal-shippingTime-1">B 僅平日可收貨 (周一至周五)</div>
+                    <div class="select-area" id="modal-shippingTime-2">C 僅周六可收貨</div>
+                    <p style="color:#d9534f; font-size:13px; margin-top:6px;">請先選擇到貨日，才能送出訂單</p>
+                </div>
+                <div class="col-xs-12 p-0 btn-area">
+                    <div class="col-xs-6" style="text-align:right">
+                        <button class="btn btn-white" id="btnViewOrder">
+                            檢視訂單
+                        </button>
+                    </div>
+                    <div class="col-xs-6" style="text-align: left;">
+                        <button id="confirm-submit-btn" class="btn">
+                            確認送出
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+    </section>
+</div>
+<div id="mainLayoutFooter" canvas="" class="sb-slide">
+    <div class="container">
+        <div class="footer-top-area">
+            <div class="footer-link-container">
+                    <div class="footer-link-collection">
+                        <h3 style="font-size:14px;font-weight:bold">無毒農標準</h3>
+                        <div class="footer-links">
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Home/DailyReport" target="_self">安心檢驗日報</a>
+                                </div>
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Home/AboutPGS" target="_self">PGS參與式驗證</a>
+                                </div>
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Blog/BlogNew" target="_self">無毒農部落格</a>
+                                </div>
+                        </div>
+                    </div>
+                    <div class="footer-link-collection">
+                        <h3 style="font-size:14px;font-weight:bold">安心選購</h3>
+                        <div class="footer-links">
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/BabyFood" target="_blank">粥寶寶</a>
+                                </div>
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Eaglebabee" target="_blank">益菓保</a>
+                                </div>
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Products/ItemNew" target="_self">產地直送</a>
+                                </div>
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Products/FrozenFood" target="_self">冷凍超市</a>
+                                </div>
+                        </div>
+                    </div>
+                    <div class="footer-link-collection">
+                        <h3 style="font-size:14px;font-weight:bold">幫助/政策</h3>
+                        <div class="footer-links">
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Home/QuestionAndAnswer" target="_self">常見問題</a>
+                                </div>
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Home/Privacy" target="_self">隱私權政策</a>
+                                </div>
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Home/TermsConditions" target="_self">使用者條款</a>
+                                </div>
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Home/ReturnPolicy" target="_self">退貨辦法</a>
+                                </div>
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Home/AboutVip" target="_self">會員制度/紅利積點</a>
+                                </div>
+                        </div>
+                    </div>
+                    <div class="footer-link-collection">
+                        <h3 style="font-size:14px;font-weight:bold">認識無毒農</h3>
+                        <div class="footer-links">
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Home/AboutNew" target="_self">關於無毒農</a>
+                                </div>
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Home/AboutTeam" target="_self">團隊介紹</a>
+                                </div>
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://www.104.com.tw/company/1a2x6blzu5" target="_blank">人才招募</a>
+                                </div>
+                                <div class="footer-link">
+                                    <a style="font-size:13px;color:#fff;" href="https://greenbox.tw/Baby/About" target="_self">等家寶寶</a>
+                                </div>
+                        </div>
+                    </div>
+            </div>
+            <div class="footer-contact">
+                <div class="footer-community">
+                    <h3 style="font-size:14px;font-weight:bold;color:#fff;">追蹤我們</h3>
+                        <div class="footer-communities">
+                                <a href="https://www.facebook.com/GreenBox.in.tw" target="_blank">
+                                    <div class="footer-community-item">
+                                        <img src="https://greenboxcdn.azureedge.net/pagematerials/Layout/Footer/footer_facebook_icon_green.svg">
+                                    </div>
+                                </a>
+                                <a href="https://lin.ee/djMfdxH" target="_blank">
+                                    <div class="footer-community-item">
+                                        <img src="https://greenboxcdn.azureedge.net/pagematerials/Layout/Footer/footer_line_icon_green.svg">
+                                    </div>
+                                </a>
+                                <a href="https://www.instagram.com/greenbox_tw/" target="_blank">
+                                    <div class="footer-community-item">
+                                        <img src="https://greenboxcdn.azureedge.net/pagematerials/Layout/Footer/footer_instagram_icon_green.svg">
+                                    </div>
+                                </a>
+                                <a href="https://www.youtube.com/channel/UC1fp9pohpxLtAVtUkQKNLHQ" target="_blank">
+                                    <div class="footer-community-item">
+                                        <img src="https://greenboxcdn.azureedge.net/pagematerials/Layout/Footer/footer_youtube_icon_green.svg">
+                                    </div>
+                                </a>
+                        </div>
+                    <div class="footer-contactus">
+                            <a style="color:#fff;font-size:13px;font-weight:bold;" target="_blank" href="https://goo.gl/maps/4yPrLgGGkRhuGT9R7">總部地址：106臺北市大安區仁愛路四段2號11樓</a>
+                        <p style="color:#fff;font-size:13px;font-weight:bold;">電話：(02)2771-2900</p>
+                        <p style="color:#fff;font-size:13px;font-weight:bold;">客服時間：</p>
+                                <p style="color:#fff;font-size:13px;font-weight:bold;">週一至週五 09:00-18:00（不含國定假日）</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom-area">
+            <div class="footer-slogan">
+                    <img src="https://greenboxcdn.azureedge.net/pagematerials/Layout/Footer/logo_white_horizontal.svg" alt="無毒農logo">
+                    <span style="font-size:14px;color:#fff;font-weight:bold;">用信任連結產地和餐桌</span>
+            </div>
+            <div class="footer-legal-info">
+                        <p style="font-size:12px;font-weight:bold;color:#fff;">舒果農企業有限公司/無毒農 統編：42829375</p>
+                        <p style="font-size:12px;font-weight:bold;color:#fff;">食品業者登錄字號：A-142829375-00000-8</p>
+                        <p style="font-size:12px;font-weight:bold;color:#fff;">© 2023 無毒農 All Rights Reserved.</p>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="assets/demo-common.js"></script>
+<script>
+/* 送出檢查：validateBeforeCheckout 那一段給工程對照，其餘是 demo 切換情境用 */
+(function(){
+  var $=function(s){ return document.querySelector(s); };
+  var state={v:'new',sub:'1',miss:'agree'};
+  var WARN={now:'購買訂閱制商品需詳閱並勾選同意按鈕','new':'請先勾選同意書，才能繼續付款'};
+  var FULL={Buyer_Mobile:'0912345678',Buyer_Name:'林小農',Receiver_Mobile:'0912345678',Receiver_Name:'林小農',Address:'仁愛路四段2號'};
+
+  // 既有：setFieldError()、clearAllFieldErrors()、scrollToFirstError()（ConfirmOrder.js :457-499）
+  function setFieldError(sel,message,shake){
+    var el=$(sel); if(!el) return;
+    el.classList.add('field-error');
+    var msg=el.nextElementSibling;
+    if(!msg||!msg.matches('.field-error-msg.js-fe')){ msg=document.createElement('span'); msg.className='field-error-msg js-fe'; el.after(msg); }
+    msg.textContent=message;
+    if(shake){ el.classList.add('shake'); msg.classList.add('shake'); setTimeout(function(){ el.classList.remove('shake'); msg.classList.remove('shake'); },450); }
+  }
+  function clearAllFieldErrors(){
+    document.querySelectorAll('.field-error').forEach(function(e){ e.classList.remove('field-error','shake'); });
+    document.querySelectorAll('.field-error-msg.js-fe').forEach(function(e){ e.remove(); });
+  }
+  function scrollToFirstError(anchors,done){           // done：本次新增，捲到定位後才呼叫
+    var top=null;
+    anchors.forEach(function(s){ var el=$(s); if(el){ var t=el.getBoundingClientRect().top+window.scrollY; if(top===null||t<top) top=t; } });
+    if(top===null) return;
+    var from=window.scrollY, dist=top-120-from, t0=null, ms=matchMedia('(prefers-reduced-motion:reduce)').matches?0:400;   // 正式站是 $("html, body").animate(…, 400)
+    requestAnimationFrame(function step(t){
+      if(t0===null) t0=t;
+      var p=ms?Math.min(1,(t-t0)/ms):1;
+      window.scrollTo(0,from+dist*(.5-Math.cos(p*Math.PI)/2));
+      if(p<1) requestAnimationFrame(step); else if(done) done();
+    });
+  }
+
+  // 新增：本次需求　同意書的提示與清除
+  function setAgreeError(){
+    var area=$('#AgreeContractArea');
+    $('#AgreeWarning').style.visibility='visible';
+    area.classList.add('field-error');
+  }
+  function shakeAgree(){                                // 等畫面捲到了才晃，不然手機上還沒看到就晃完了
+    var area=$('#AgreeContractArea'); if(!area.classList.contains('field-error')) return;
+    area.classList.add('shake');
+    setTimeout(function(){ area.classList.remove('shake'); },450);
+  }
+  function clearAgreeError(){
+    $('#AgreeWarning').style.visibility='hidden';
+    $('#AgreeContractArea').classList.remove('field-error','shake');
+  }
+  $('#AgreeContract').addEventListener('change',function(){ if(this.checked&&state.v==='new') clearAgreeError(); });
+
+  function validateBeforeCheckout(){
+    clearAllFieldErrors();
+    var anchors=[];
+    function fail(sel,msg){ setFieldError(sel,msg,true); if(anchors.indexOf(sel)<0) anchors.push(sel); }
+    if(!$('#Buyer_Mobile').value) fail('#Buyer_Mobile','請確認訂購人手機號碼是否正確');
+    if(!$('#Receiver_Mobile').value) fail('#Receiver_Mobile','請確認收件人手機號碼是否正確');
+    if(!$('#Buyer_Name').value) fail('#Buyer_Name','請輸入訂購人姓名');
+    if(!$('#Receiver_Name').value) fail('#Receiver_Name','請輸入收件人姓名');
+    if(!$('#county').value) fail('#twzipcode','請選擇收件人縣市');
+    if(!$('#district').value) fail('#twzipcode','請選擇收件人鄉鎮區域');
+    if(!$('#Address').value) fail('#Address','請輸入收件地址');
+    // 新增：本次需求　同意書沒勾，跟其他必填一起標、一起捲
+    if(state.v==='new'&&state.sub==='1'){
+      if(!$('#AgreeContract').checked){ setAgreeError(); anchors.push('#AgreeContractArea'); }
+      else clearAgreeError();
+    }
+    if(anchors.length){ scrollToFirstError(anchors,shakeAgree); return false; }
+    return true;
+  }
+  function placeOrder(){
+    if(state.v==='now'&&state.sub==='1'){           // 現況：只有一行小字，畫面不動
+      if(!$('#AgreeContract').checked){ $('#AgreeWarning').style.visibility='visible'; return; }
+      $('#AgreeWarning').style.visibility='hidden';
+    }
+    if(validateBeforeCheckout()) $('#confirm-modal').classList.add('in');
+  }
+  $('#btnPlaceOrder').addEventListener('click',placeOrder);
+  ['#btnViewOrder','#confirm-submit-btn'].forEach(function(s){ $(s).addEventListener('click',function(){ $('#confirm-modal').classList.remove('in'); }); });
+
+  // 手機版點標題收合（slideArea，941px 以下）
+  document.querySelectorAll('#form1 a.border-style-1[id]').forEach(function(a){
+    a.addEventListener('click',function(){ if(innerWidth<=941){ var s=a.nextElementSibling; s.style.display=getComputedStyle(s).display==='none'?'':'none'; } });
+  });
+
+  function apply(st,key){
+    document.body.classList.toggle('has-sub',state.sub==='1');
+    document.body.classList.toggle('ver-now',state.v==='now');
+    $('#amount_cart-total').textContent=state.sub==='1'?'$5600':'$1129';
+    clearAllFieldErrors(); clearAgreeError();
+    $('#AgreeWarning').textContent=WARN[state.v];
+    $('#AgreeContract').checked=state.miss==='none';
+    Object.keys(FULL).forEach(function(id){ document.getElementById(id).value=FULL[id]; });
+    if(state.miss==='many'){ $('#Receiver_Name').value=''; $('#Address').value=''; }
+    if(state.miss==='buyer'){ $('#Buyer_Name').value=''; }
+    $('#confirm-modal').classList.remove('in');
+    if(key) toButton('auto');
+  }
+  function toButton(b){ var r=$('#btnPlaceOrder').getBoundingClientRect(); window.scrollTo({top:r.bottom+window.scrollY-innerHeight+24,behavior:b}); }
+  demoPanel([
+    {key:'v',label:'版本',options:[['now','現況'],['new','新版']]},
+    {key:'sub',label:'購物車',options:[['1','有訂閱制商品'],['0','沒有']]},
+    {key:'miss',label:'客人漏了什麼',options:[['agree','只漏同意書'],['many','同意書＋收件人'],['buyer','同意書＋訂購人'],['none','都填好了']]},
+    {action:function(){ toButton('smooth'); },label:'捲到「確認結帳」'}
+  ],state,apply);
+  apply();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+/* 新增：本次需求　電腦版頁首。兩排的左右邊都跟頁面內容（.container，內容寬 1050）對齊，視窗怎麼拉都一樣
+   取代 LayoutOpt.scss 裡 div#menu 各寬度的 margin 百分比與字級 */
+/* 768.02、941.02：螢幕縮放 125% 之類會出現 768.8 這種寬度，寫 769 會兩邊都套不到 */
+@media screen and (min-width:768.02px){
+  header.gb-head-h{height:90px!important}
+  /* 頁面內容用 100vw 置中（含捲軸寬），頁首左邊界照同一個算法 */
+  div#menu{position:relative;box-sizing:border-box;width:min(1050px,calc(100% - 20px));margin:0 0 0 max(10px,calc((100vw - 1050px)/2));padding:0;font-size:14px}
+  div#menu #logo{width:124px!important;margin-left:0!important}
+  /* 手機選單鈕在電腦版看不見但佔位，拿掉後 logo 才會貼齊左邊 */
+  div#menu #sidebar{display:none}
+  div#menu ul.menu-bar{padding-left:0!important}
+  /* 第二排選單：第一個字貼左、最後一個字貼右，中間平均分 */
+  div#menu #navbar nav{display:flex;justify-content:space-between;width:100%;padding:0}
+  div#menu #navbar nav>*{flex:0 0 auto;width:auto;min-width:0;padding-left:0;padding-right:0}
+  /* 下拉選單寬度跟自己的文字走，不跟著上面的字變窄；最後一個靠右展開才不會超出畫面 */
+  div#menu #navbar nav>*>.absolute{right:auto;width:max-content;min-width:100%}
+  div#menu #navbar nav>*:last-child>.absolute{right:0;left:auto}
+  div#menu #navbar nav>*>.absolute a{white-space:nowrap}
+  /* 右上角會員區：貼右邊，跟搜尋框、logo 同一條水平線 */
+  li#header-top{display:flex!important;align-items:center;top:8px;right:0!important;height:36px;padding-right:0}
+  li#header-top .top_member-wrap{display:flex;align-items:center;margin-top:0;margin-right:16px;line-height:24px;white-space:nowrap}
+  li#header-top .top_member-wrap .member-wrap-link{display:inline-flex;align-items:center;gap:4px}
+  li#header-top .top_member-wrap .member-coupon{position:relative;margin-right:16px}
+  li#header-top .member-sep{margin:0 8px}
+  li#header-top .member-warn{color:#ff4d4f}
+  /* 名字太長用刪節號，不換行、不把菜籃擠開 */
+  li#header-top .member-name{display:inline-block;max-width:8em;overflow:hidden;text-overflow:ellipsis}
+  li#header-top a.web-cart-b-frame{position:relative;top:auto;right:auto}
+}
