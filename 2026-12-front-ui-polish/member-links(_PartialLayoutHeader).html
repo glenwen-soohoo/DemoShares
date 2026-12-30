@@ -157,6 +157,7 @@ body{width:100vw!important}
                         <i onclick="search()" class="fa fa-search"></i>
                     </a>
                     <input id="search-input" onclick="displaySearchContent(event);" type="text" placeholder="請輸入關鍵字" autocomplete="off">
+                    <button type="button" class="search-panel-close" aria-label="關閉搜尋">×</button><!-- 新增：本次需求 -->
                 </li>
                 <li class="menu-icon m-gb-cart-btn">
                     <a id="cartbtn" class="next" style="text-align: right; display: inline-block;" href="#">
@@ -199,15 +200,9 @@ body{width:100vw!important}
                 <span role="status" aria-live="polite" class="ui-helper-hidden-accessible"></span><input type="text" id="search-input-content" placeholder="請輸入關鍵字" class="ui-autocomplete-input" autocomplete="off">
             </div>
         </section>
-        <!-- 新增：本次需求　電腦版搜尋模式，點頁首的搜尋框後整塊蓋上來，取代 #search-plus 與 #search-content -->
+        <!-- 新增：本次需求　電腦版搜尋面板。輸入一直在頁首原本的搜尋框，面板從搜尋框那排底下展開、蓋住第二排選單；取代 #search-plus 與 #search-content -->
         <section class="search-full" hidden>
             <div class="search-full-in">
-                <a class="search-full-logo" href="/"><img src="https://fruitbox.blob.core.windows.net/pagematerials/shared/2022_logo.svg" alt="無毒農，友善環境的安心水果"></a>
-                <div class="search-line">
-                    <button type="button" class="search-line-go" aria-label="搜尋" onclick="search()"><i class="fa fa-search"></i></button>
-                    <input id="search-input-full" type="text" placeholder="請輸入關鍵字" autocomplete="off">
-                    <button type="button" class="search-panel-close" aria-label="關閉搜尋">×</button>
-                </div>
                 <div class="search-cols">
                     <div class="search-left">
                         <div class="search-title" data-hot="熱門關鍵字" data-typing="搜尋建議">熱門關鍵字</div>

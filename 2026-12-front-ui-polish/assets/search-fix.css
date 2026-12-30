@@ -1,9 +1,11 @@
-/* 新增：本次需求　搜尋。電腦版點搜尋框進搜尋模式（整塊蓋住頁首），平板與手機從綠色搜尋列底下展開 */
+/* 新增：本次需求　搜尋。輸入一直在原本的搜尋框，點了框放大、面板從底下展開 */
 #search-plus,#search-content{display:none!important}
 .search-panel{position:absolute;z-index:120;box-sizing:border-box;background:#fff;color:#424242;text-align:left;font-size:15px;line-height:24px;overflow-y:auto;overscroll-behavior:contain}
 .search-panel[hidden],.search-panel [hidden],.search-mask[hidden]{display:none}
 .search-panel *{box-sizing:border-box}
 body.search-open #All-Page-BackTop{visibility:hidden}
+/* 搜尋時收起頁首選單，滑鼠經過才不會彈出下拉蓋住搜尋 */
+body.search-open #navbar{visibility:hidden;pointer-events:none}
 .search-hot{padding:16px}
 .search-title{margin:0 0 8px;font-size:16px;font-weight:700;line-height:24px}
 .search-keys{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
@@ -21,26 +23,21 @@ body.search-open #All-Page-BackTop{visibility:hidden}
 .search-suggest .is-on a,.search-suggest a:hover,.search-good:hover,.search-keys a:hover{background:#f2f2f0}
 .search-panel .search-suggest .search-empty{padding:8px 16px;color:#808080}
 .search-panel-close{position:absolute;top:8px;right:16px;width:40px;height:40px;padding:0;border:0;background:none;color:#048724;font-size:28px;line-height:40px}
-/* 941px 以上：頁首裡只留低調的小框，點了才進搜尋模式 */
+/* 941px 以上：平常是低調的小框，點了在原位放大，面板從搜尋框那排底下展開，蓋住第二排選單 */
 .search-full[hidden],.search-full [hidden]{display:none}
 @media (min-width:941.02px){
-  #search-web{top:7px;left:24px}
-  #search-web input{width:160px;height:28px;padding:0 8px 0 28px;border:1px solid #d3d3d3;border-radius:4px;background:#fff;font-size:14px;line-height:20px}
+  #search-web{position:relative;top:7px;left:24px}
+  #search-web input{box-sizing:border-box;width:160px;height:28px;padding:0 8px 0 28px;border:1px solid #d3d3d3;border-radius:4px;outline:0;background:#fff;color:#424242;font-size:14px;line-height:20px;transition:width .15s ease-out,height .15s ease-out,margin .15s ease-out,font-size .15s ease-out,padding .15s ease-out}
   #search-web input::placeholder{color:#808080}
-  #search-web>a{top:0;left:8px;font-size:14px;line-height:28px}
-  body.search-open #menu{visibility:hidden}
-  /* 搜尋模式：logo 留在原位，搜尋列、關鍵字、商品的左右邊都對齊頁面內容 */
-  .search-full{position:absolute;top:0;left:0;right:0;z-index:130;max-height:100vh;overflow-y:auto;background:#fff;color:#424242;text-align:left;border-bottom:1px solid rgba(211,211,211,.74);box-shadow:0 4px 16px rgba(0,0,0,.15);animation:search-in .2s ease-out}
+  #search-web>a{position:absolute;top:0;left:8px;z-index:1;color:#4ba83b;font-size:14px;line-height:28px;transition:font-size .15s ease-out}
+  #search-web .search-panel-close{display:none;top:-4px;right:0;width:36px;height:36px;font-size:24px;line-height:36px}
+  /* 放大：高度往上下各長 4px，margin 抵掉，第二排選單不會被推下去 */
+  body.search-open #search-web input{width:360px;height:36px;margin:-4px 0;padding:0 40px 0 36px;border-color:#4ba83b;font-size:18px;line-height:28px}
+  body.search-open #search-web>a{font-size:18px}
+  body.search-open #search-web .search-panel-close{display:block}
+  .search-full{position:absolute;top:52px;left:0;right:0;z-index:130;max-height:calc(100vh - 52px);overflow-y:auto;background:#fff;color:#424242;text-align:left;border-bottom:1px solid rgba(211,211,211,.74);box-shadow:0 4px 16px rgba(0,0,0,.15);animation:search-in .2s ease-out}
   .search-full *{box-sizing:border-box}
   .search-full-in{width:min(1050px,calc(100% - 20px));margin:0 0 0 max(10px,calc((100vw - 1050px)/2));padding-bottom:32px}
-  .search-full-logo{display:block;width:124px;height:48px;padding-top:6px}
-  .search-full-logo img{display:block;width:124px}
-  .search-line{display:flex;align-items:center;height:48px;border-bottom:1px solid #424242}
-  .search-line button{flex:none;height:40px;padding:0;border:0;background:none;color:#4ba83b;line-height:40px}
-  .search-line-go{width:24px;margin-right:12px;font-size:24px;text-align:left}
-  .search-line input{flex:1;min-width:0;height:40px;padding:0;border:0;outline:0;background:none;color:#424242;font-size:20px;line-height:28px}
-  .search-line input::placeholder{color:#808080}
-  .search-line .search-panel-close{position:static;width:40px;color:#048724;font-size:32px;text-align:right;margin-right:-4px}
   .search-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:40px;min-height:316px;padding-top:24px;font-size:15px;line-height:24px}
   .search-full .search-title{margin-bottom:12px;font-size:18px}
   .search-full .search-keys{flex-direction:column;align-items:flex-start;gap:12px;margin:0;padding:0}
@@ -56,14 +53,17 @@ body.search-open #All-Page-BackTop{visibility:hidden}
   .search-full .search-empty{padding:4px 8px;color:#808080}
 }
 @media (min-width:1100px){.search-full .search-good img{width:148px;height:112px}}
-/* 從頁首高度往下拉開，過程不透明，不會跟後面的頁面疊在一起 */
-@keyframes search-in{from{clip-path:inset(0 0 calc(100% - 90px) 0)}to{clip-path:inset(0 0 -24px 0)}}
+/* 從頁首底下往下拉開，過程不透明，不會跟後面的頁面疊在一起 */
+@keyframes search-in{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 -24px 0)}}
 @keyframes search-mask-in{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.search-full,.search-mask{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.search-full,.search-mask{animation:none!important}#search-web input,#search-web>a,#search-mob input{transition:none!important}}
 /* 941px 以下：綠色搜尋列 */
 @media (max-width:941px){
   .search-full{display:none}
   #search-mob input{height:36px;padding:0 44px 0 12px;font-size:16px;line-height:24px;border-radius:4px}
+  /* 放大：框上下各長 4px，綠色列的高度不變 */
+  #search-mob input{transition:height .15s ease-out,margin .15s ease-out,font-size .15s ease-out}
+  body.search-open #search-mob input{height:44px;margin:-4px 0;font-size:18px;line-height:28px}
   #search-mob{height:52px}
   #search-mob .search-area{padding:8px 10px}
   #search-mob i{top:8px;right:10px;width:40px;height:36px;line-height:36px;text-align:center}

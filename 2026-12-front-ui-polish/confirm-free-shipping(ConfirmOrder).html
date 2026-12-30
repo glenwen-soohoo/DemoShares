@@ -5,8 +5,8 @@
   DemoShares 交接對照 | 確認訂單頁：「幫我湊免運」按鈕動起來
   改的是既有介面：確認訂單（前台）  route /Orders/ConfirmOrder
   這次要動的檔（改既有 2 支 ／ 新建 0 項）：
-    [改既有] fruit_web HuashanCRM/Content/SCSS/Order/ConfirmOrder.scss   .fsf-btn 外框改成按鈕底色加深；加進場放大（fsfPop）與光澤掃過（::after、fsfSheen），含減少動態效果時停用
-    [改既有] fruit_web HuashanCRM/Scripts/Web/Orders/FreeShippingFill.js   按鈕畫出來後用 IntersectionObserver 看有沒有進到畫面；同一產線同一位置放大只播一次，換券重畫後只留光澤
+    [改既有] fruit_web HuashanCRM/Content/SCSS/Order/ConfirmOrder.scss   .fsf-btn 依產線換底色（冷凍超市 .is-frozen 深藍、粥寶寶 .is-porridge 深珊瑚粉、其餘深綠），#fsf-modal 的標題列、.fsf-add、.save 同色，白底從 .modal-content 移到 .modal-body；加進場放大（fsfPop）與光澤掃過（::after、fsfSheen），含減少動態效果時停用
+    [改既有] fruit_web HuashanCRM/Scripts/Web/Orders/FreeShippingFill.js   購物車各產線小計下的按鈕字改成「點我湊免運 ›」（renderSlots），buttonHtml 依 lineType 加產線 class，開視窗時 #fsf-modal 加同一個 class；按鈕畫出來後用 IntersectionObserver 看有沒有進到畫面；同一產線同一位置放大只播一次，換券重畫後只留光澤
     [只參考] HuashanCRM/Views/Shared/_ConfirmProduct.cshtml   .fsf-slot 的位置，不用改
     [只參考] HuashanCRM/Scripts/Web/Orders/ConfirmOrder.js   金額區由 renderCouponSummary 畫，不用改
   ⚠ Dist/Css/Order/ConfirmOrder-min.css 由 SCSS 產生，版本號要跟著加
@@ -124,13 +124,24 @@ html{font-size:10px}
     a.cart-product-pic, a.cart-product-pic:focus, a.cart-product-pic:active { outline: none; -webkit-tap-highlight-color: transparent; }
 </style>
 <style>
-/* 新增：本次需求　幫我湊免運按鈕的動態。都只動 transform，不會推到旁邊的版面 */
+/* 新增：本次需求　幫我湊免運的按鈕與視窗，主色依產線：益菓保、產地直送深綠，冷凍超市深藍，粥寶寶深珊瑚粉（原本的粉 #E0797F 加深，SCSS 可寫 darken(#E0797F, 8%)） */
+.fsf-btn.is-new,#fsf-modal.is-new{--fsf-color:#048724}
+.fsf-btn.is-new.is-frozen,#fsf-modal.is-new.is-frozen{--fsf-color:#0b60a9}
+.fsf-btn.is-new.is-porridge,#fsf-modal.is-new.is-porridge{--fsf-color:#d8585f}
+.fsf-btn.is-new{background:var(--fsf-color);border-color:var(--fsf-color)}
+#fsf-modal.is-new .modal-header{background:var(--fsf-color)!important}
+/* 白底只鋪在內容區：鋪在整個視窗時，標題列的圓角邊緣會漏出一圈白，看起來比下面的角圓 */
+#fsf-modal.is-new .modal-content{background:transparent}
+#fsf-modal.is-new .modal-body{background:#fff}
+#fsf-modal.is-new .fsf-add{background:var(--fsf-color)}
+#fsf-modal.is-new .fsf-foot .save{color:var(--fsf-color)}
+/* 動態都只動 transform，不會推到旁邊的版面 */
 .fsf-btn{position:relative;overflow:hidden}
 .fsf-btn::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;transform:translateX(-160%) skewX(-20deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
-.fsf-btn.is-pop{animation:fsfPop .3s ease-out 1}
-.fsf-btn.is-sheen::after{animation:fsfSheen 5s ease-in-out .5s infinite}
-@keyframes fsfPop{0%,100%{transform:scale(1)}40%{transform:scale(1.08)}}
-@keyframes fsfSheen{0%{transform:translateX(-160%) skewX(-20deg)}18%,100%{transform:translateX(320%) skewX(-20deg)}}
+.fsf-btn.is-pop{animation:fsfPop .4s ease-out 1}
+.fsf-btn.is-sheen::after{animation:fsfSheen 3s ease-in-out .5s infinite}
+@keyframes fsfPop{0%,100%{transform:scale(1)}40%{transform:scale(1.2)}}
+@keyframes fsfSheen{0%{transform:translateX(-160%) skewX(-20deg)}30%,100%{transform:translateX(320%) skewX(-20deg)}}
 @media (prefers-reduced-motion:reduce){.fsf-btn.is-pop{animation:none}.fsf-btn.is-sheen::after{animation:none}}
 </style>
 <style>
@@ -339,6 +350,41 @@ body.demo-rm .fsf-btn.is-pop,body.demo-rm .fsf-btn.is-sheen::after{animation:non
                         <div class="fsf-slot" data-group-key="porridge"></div>
                     </div>
                     <div class="fsf-msg-slot" data-line="1"></div>
+                </div>
+            </section>
+            <!-- 既有區塊：益菓保（_ConfirmProduct.cshtml） -->
+            <section class="col-xs-12 base-field order-field-basc categorey-title" data-type="11">
+                <img src="https://fruitbox.blob.core.windows.net/pagematerials/shared/益菓保_icon.png" />
+                <span>
+                    益菓保
+                </span>
+            </section>
+            <div class="col-xs-12 order-field-basc" style="font-weight: bolder; background-color: white; font-size: 1.3em; padding: 13px; ">
+                <span>常溫</span>
+            </div>
+            <div id="rows-eagle"></div>
+            <div class="col-xs-12 order-field-basc" style="padding:0 16px"><div class="co-omit">益菓保其他商品（相同版型，略）… <span id="omit-eagle"></span></div></div>
+            <section class="col-xs-12 order-field-basc cart-order-totel" data-type="11">
+                <div class="col-xs-12 content demo-pc">
+                    <div class="col-xs-9"></div>
+                    <div class="base-field field-pd-total col-xs-2 p-0">小計</div>
+                    <div class="base-field field-delete col-xs-1 cartorder_statistics-money" data-sub="eagle"></div>
+                </div>
+                <div class="col-xs-12 content demo-mob">
+                    <div class="col-xs-6"></div>
+                    <div class="base-field field-pd-total col-xs-3 p-0">小計</div>
+                    <div class="base-field field-delete col-xs-3 cartorder_statistics-money" data-sub="eagle"></div>
+                </div>
+                <div class="col-xs-12 content">
+                    <div id="hint-eagle">
+                        <a class="noteFreeFreight" href="javascript:void(0)">
+                            <span></span>
+                            <div></div>
+                        </a>
+                        <!-- 按鈕放在這格，由 FreeShippingFill.js 畫 -->
+                        <div class="fsf-slot" data-group-key="eagle"></div>
+                    </div>
+                    <div class="fsf-msg-slot" data-line="11"></div>
                 </div>
             </section>
         </section>
@@ -597,11 +643,13 @@ body.demo-rm .fsf-btn.is-pop,body.demo-rm .fsf-btn.is-sheen::after{animation:non
   var state={v:'new',rm:'0',cp:'none'};
   var GROUP={
     frozen:{line:7,cell:'冷凍超市(冷凍)',hint:'冷凍超市(冷凍)運費為150元，如滿1500元可享免運優惠',omit:429,rows:[{id:79540,name:'【無毒農嚴選】蒲燒鰻魚',price:310,qty:2,stock:28,img:'202611060706171.jpg'}]},
-    porridge:{line:1,cell:'粥寶寶/綠時光專區',hint:'粥寶寶/綠時光(冷凍)運費為150元，如滿1500元可享免運優惠',omit:352,rows:[{id:75608,name:'肉肉漢堡排',price:260,qty:3,stock:35,img:'202512180718541.png'}]}
+    porridge:{line:1,cell:'粥寶寶/綠時光專區',hint:'粥寶寶/綠時光(冷凍)運費為150元，如滿1500元可享免運優惠',omit:352,rows:[{id:75608,name:'肉肉漢堡排',price:260,qty:3,stock:35,img:'202512180718541.png'}]},
+    eagle:{line:11,cell:'益菓保(常溫)',hint:'益菓保(常溫)運費為100元，如滿1500元可享免運優惠',fee:100,omit:299,rows:[{id:65013,name:'護護好益生菌-芭樂口味(7入)',price:399,qty:1,stock:42,img:'202604140642531.png'}]}
   };
   var POOL={
     frozen:[[78391,'【無毒農嚴選】澳洲和牛紐約客燒烤片',429,'202609010348001.jpg',36],[74112,'【宅魚】-澎湖黃金鯧魚排',265,'202510170330031.png',40],[78390,'【無毒農嚴選】澳洲特選和牛手切燒肉片',265,'202609010345121.jpg',22],[42669,'【良牧牛】牛腱(切塊)',240,'202410310619201.jpg',15],[62277,'【究好豬】小排',200,'202410310615231.jpg',50],[62542,'【究好豬】梅花薄切肉片',180,'202410310614571.jpg',33]],
-    porridge:[[65164,'手指食物-小雞腿',176,'202411250619431.png',42],[66755,'【粥寶寶×潤米ROOMY】寶寶迷你饅頭',260,'202410171009001.png',60],[75612,'魚魚漢堡排',260,'202512230631481.png',18],[66773,'【粥寶寶×潤米ROOMY】寶寶迷你貝果',260,'202410180246251.png',24]]
+    porridge:[[65164,'手指食物-小雞腿',176,'202411250619431.png',42],[66755,'【粥寶寶×潤米ROOMY】寶寶迷你饅頭',260,'202410171009001.png',60],[75612,'魚魚漢堡排',260,'202512230631481.png',18],[66773,'【粥寶寶×潤米ROOMY】寶寶迷你貝果',260,'202410180246251.png',24]],
+    eagle:[[65011,'順順好益生菌-草莓口味(7入)',288,'202604140644141.png',30],[65012,'敏敏好益生菌-蘋果口味(7入)',299,'202604140643311.png',28],[78435,'【有橄生活】無調味橄欖油蔬菜片',410,'202608110337181.png',16],[79746,'【大頭叔叔】輕調味橄欖油脆片',99,'202612150627091.jpg',55]]
   };
   var COUPONS={
     friend:{name:'SVIP好友邀請券',face:'88折',off:function(t){ return Math.min(Math.round(t*.12),250); },cap:250,period:'2026/12/16 ~ 2027/01/15',limit:'最高折抵250元'},
@@ -612,9 +660,9 @@ body.demo-rm .fsf-btn.is-pop,body.demo-rm .fsf-btn.is-sheen::after{animation:non
 
   function total(k){ return GROUP[k].rows.reduce(function(s,r){ return s+r.price*r.qty; },GROUP[k].omit); }
   function calc(){
-    var c=COUPONS[state.cp], sum=total('frozen')+total('porridge'), off=c?c.off(sum):0, half=Math.floor(off/2);
+    var c=COUPONS[state.cp], KEYS=Object.keys(GROUP), sum=KEYS.reduce(function(n,k){ return n+total(k); },0), off=c?c.off(sum):0, part=Math.floor(off/KEYS.length);
     var mk=function(k,share){ var t=total(k), after=t-share; return {key:k,total:t,share:share,after:after,diff:TH-after}; };
-    return {c:c,sum:sum,off:off,cells:[mk('frozen',off-half),mk('porridge',half)]};
+    return {c:c,sum:sum,off:off,cells:KEYS.map(function(k,i){ return mk(k,i?part:off-part*(KEYS.length-1)); })};
   }
   function qtySel(k,i,r){ var o=''; for(var n=1;n<=12;n++) o+='<option'+(n===r.qty?' selected':'')+'>'+n+'</option>';
     return '<select class="form-control demo-qty" data-k="'+k+'" data-i="'+i+'" style="width: 65px; margin: auto; text-align: center; display: inline">'+o+'</select><div class="amt-alert">剩餘 '+r.stock+' 組</div>'; }
@@ -631,7 +679,9 @@ body.demo-rm .fsf-btn.is-pop,body.demo-rm .fsf-btn.is-sheen::after{animation:non
       '<div class="col-xs-12" style="padding: 5px 0;"><div class="base-field field-order-time col-xs-8"><div class="p-0 col-xs-12 m-order-p-margin"><span>出貨時間</span> 2026/12/30 ~</div></div>'+
       '<div class="base-field field-pd-total col-xs-4"><div class="order-content-price" style="text-decoration:none">NT$'+fmt(r.price*r.qty)+' </div></div></div></section>';
   }
-  function buttonHtml(k,label,where){ return '<button type="button" class="fsf-btn'+(k==='porridge'?' is-porridge':'')+'" data-group="'+k+'" data-where="'+where+'">'+label+'</button>'; }
+  // 新增：本次需求　依產線加 class（lineType 7 冷凍超市、9 粥寶寶），其餘用預設的深綠
+  function lineClass(k){ return (state.v==='new'?' is-new':'')+(k==='porridge'?' is-porridge':k==='frozen'?' is-frozen':''); }
+  function buttonHtml(k,label,where){ return '<button type="button" class="fsf-btn'+lineClass(k)+'" data-group="'+k+'" data-where="'+where+'">'+label+'</button>'; }
   function render(couponChanged){
     var r=calc();
     r.cells.forEach(function(s){
@@ -642,7 +692,7 @@ body.demo-rm .fsf-btn.is-pop,body.demo-rm .fsf-btn.is-sheen::after{animation:non
       var h=$('#hint-'+s.key); h.style.display=pre>0?'':'none';
       h.querySelector('.noteFreeFreight span').textContent=g.hint;
       h.querySelector('.noteFreeFreight div').textContent='(尚差'+fmt(pre)+')';
-      h.querySelector('.fsf-slot').innerHTML=pre>0?buttonHtml(s.key,s.share>0?'幫我湊免運 ›':'再買 '+fmt(pre)+' 元免運・幫我湊免運 ›','cart'):'';
+      h.querySelector('.fsf-slot').innerHTML=pre>0?buttonHtml(s.key,state.v==='new'?'點我湊免運 ›':s.share>0?'幫我湊免運 ›':'再買 '+fmt(pre)+' 元免運・幫我湊免運 ›','cart'):'';
       $('.fsf-msg-slot[data-line="'+g.line+'"]').innerHTML=msg&&msg.key===s.key?'<p class="fsf-msg">已加入 '+msg.n+' 樣商品，可以在上方調整數量或刪除</p>':'';
     });
     // 金額區
@@ -684,8 +734,9 @@ body.demo-rm .fsf-btn.is-pop,body.demo-rm .fsf-btn.is-sheen::after{animation:non
     $('#fsfTitle').textContent=(s.share?'用券後':'')+'再買 '+fmt(s.diff)+' 元就免運';
     $('#fsfShare').textContent=s.share?'已扣優惠券 '+fmt(s.share)+' 元，':'';
     $('#fsfList').innerHTML=sets.map(function(x,n){ return '<div class="fsf-set"><div class="fsf-items">'+x.map(function(p){ return '<div class="fsf-item"><img src="'+UP+p[3]+'" alt=""><p class="nm">'+p[1]+'</p><p class="pr">$'+fmt(p[2])+'</p></div>'; }).join('')+
-      '</div><div class="fsf-foot"><div><p class="sum">組合 $'+fmt(sum(x))+'<span>比差額多 '+fmt(sum(x)-s.diff)+' 元</span></p><p class="save">放入後達免運，省下運費 '+FEE+' 元</p></div><button type="button" class="fsf-add" data-n="'+n+'">整組放入購物車</button></div></div>'; }).join('');
+      '</div><div class="fsf-foot"><div><p class="sum">組合 $'+fmt(sum(x))+'<span>比差額多 '+fmt(sum(x)-s.diff)+' 元</span></p><p class="save">放入後達免運，省下運費 '+(GROUP[k].fee||FEE)+' 元</p></div><button type="button" class="fsf-add" data-n="'+n+'">整組放入購物車</button></div></div>'; }).join('');
     $('#fsf-modal').style.setProperty('--fsf-top',Math.max(0,$('#fixed-top').getBoundingClientRect().bottom)+'px');
+    $('#fsf-modal').className='modal fade'+lineClass(k);
     $('#fsf-modal').classList.add('in'); $('#fsf-backdrop').classList.add('in');
   }
   function closeAll(){ ['#fsf-modal','#fsf-backdrop','#coupon-modal','#cp-backdrop'].forEach(function(s){ $(s).classList.remove('in'); }); }

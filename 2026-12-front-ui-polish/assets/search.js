@@ -1,14 +1,13 @@
 /* 新增：本次需求　搜尋面板的行為（放進 Scripts/layoutbase.js，取代 displaySearchContent、closeSearchContent、GetSearchConetnt、displayRanderBody）
-   電腦版點頁首小框後整塊蓋上來；平板與手機從綠色搜尋列底下展開。用哪一個看當下哪個框看得到，不記開頁時的視窗寬 */
+   輸入一直在原本的搜尋框，點了框放大（body.search-open），面板從底下展開。用哪一個看當下哪個框看得到，不記開頁時的視窗寬 */
 var newSearch=(function(){
-  var small=document.getElementById('search-input');        // 電腦版頁首的小框，點了就換到搜尋模式的大框
-  var boxes=[['.search-full','search-input-full',small],['#search-mob .search-panel','search-input-mob']].map(function(b){
+  var boxes=[['.search-full','search-input'],['#search-mob .search-panel','search-input-mob']].map(function(b){
     var p=document.querySelector(b[0]), input=document.getElementById(b[1]);
-    return {input:input,probe:b[2]||input,panel:p,title:p.querySelector('[data-typing]'),hot:p.querySelector('.search-hot'),list:p.querySelector('.search-suggest'),on:-1};
+    return {input:input,panel:p,title:p.querySelector('[data-typing]'),hot:p.querySelector('.search-hot'),list:p.querySelector('.search-suggest'),on:-1};
   });
   var mask=document.querySelector('.search-mask');
   function esc(s){ return s.replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  function current(){ return boxes.filter(function(b){ return b.probe.offsetWidth; })[0]||boxes[0]; }
+  function current(){ return boxes.filter(function(b){ return b.input.offsetWidth; })[0]||boxes[0]; }
   function fill(b){
     var q=b.input.value.trim(); b.on=-1;
     b.hot.hidden=!!q; b.list.hidden=!q;
@@ -18,7 +17,7 @@ var newSearch=(function(){
     b.list.innerHTML=names.length?names.map(function(n){ return '<div role="option"><a href="'+searchUrl(n)+'" data-name="'+esc(n)+'">'+esc(n).split(esc(q)).join('<b>'+esc(q)+'</b>')+'</a></div>'; }).join(''):'<div class="search-empty">沒有符合「'+esc(q)+'」的商品</div>';
   }
   function open(b){ b=b||current(); boxes.forEach(function(x){ x.panel.hidden=x!==b; }); mask.hidden=false; document.body.classList.add('search-open'); fill(b); }
-  function close(){ small.value=boxes[0].input.value; boxes.forEach(function(b){ b.panel.hidden=true; }); mask.hidden=true; document.body.classList.remove('search-open'); }
+  function close(){ boxes.forEach(function(b){ b.panel.hidden=true; }); mask.hidden=true; document.body.classList.remove('search-open'); }
   function move(b,d){
     var li=[].slice.call(b.list.querySelectorAll('[role=option]')); if(b.list.hidden||!li.length) return;
     b.on=(b.on+d+li.length+(b.on<0&&d<0?1:0))%li.length;
@@ -34,10 +33,9 @@ var newSearch=(function(){
       else if(e.key==='Enter'){ e.preventDefault(); var a=b.list.hidden?null:b.list.querySelector('.is-on a'); if(a) b.input.value=a.dataset.name; search(); }
     });
     b.list.addEventListener('click',function(e){ var a=e.target.closest('a'); if(a) b.input.value=a.dataset.name; });
-    b.panel.querySelector('.search-panel-close').addEventListener('click',function(){ close(); });
   });
-  small.addEventListener('focus',function(){ if(isNew()){ open(boxes[0]); boxes[0].input.focus(); } });
-  // 點旁邊關閉：看「按下去」的位置。搜尋一按就蓋上來，放開時滑鼠底下已經是別的元素，只看 click 會剛打開就關掉
+  document.querySelectorAll('.search-panel-close').forEach(function(x){ x.addEventListener('click',close); });
+  // 點旁邊關閉：看「按下去」的位置，從框裡拖選文字到外面放開時才不會被當成點旁邊
   var down=null;
   document.addEventListener('pointerdown',function(e){ down=e.target; },true);
   document.addEventListener('click',function(e){ var from=down||e.target; down=null; if(isNew()&&!from.closest('.search-full,#search-web,#search-mob,.devpanel')) close(); });
@@ -58,7 +56,7 @@ function search(){
   }else{ var v=nowSearch.value(); if(v) demoWent(searchUrl(v)); else alert('請輸入關鍵字'); }
 }
 function demoVersion(v){
-  newSearch.close(); nowSearch.reset(); jQuery('#search-input,#search-input-mob,#search-input-content,#search-input-full').val('');
+  newSearch.close(); nowSearch.reset(); jQuery('#search-input,#search-input-mob,#search-input-content').val('');
   document.querySelectorAll('.hdr-fix').forEach(function(l){ l.disabled=v==='now'; });
   nowSearch.ac(v==='now');
   document.querySelector('.top_member-wrap').style.minWidth=v==='now'?'600px':'';
